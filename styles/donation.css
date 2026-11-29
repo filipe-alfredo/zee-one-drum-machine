@@ -1,7 +1,8 @@
 /* ================= DONATION / SUPPORT ================= */
     /* Same toolbar button style as New/Play/Stop, pushed to the far right with
-       a restrained orange tint so it stands out without competing with Save.
-       The longer "Pay me a beer" label is allowed to widen the button. */
+       a pure black surface and a lighter graphite border so it reads clearly
+       without competing with Save. The colorful beer emoji and the full
+       "Pay me a beer" label may widen it; the height stays toolbar-aligned. */
     /* The support button is now the toolbar's last child, so the existing
        :last-child rule no longer reaches the final control section. Keep the
        original borderless end-of-toolbar look. */
@@ -14,25 +15,28 @@
       margin-left: auto;
       flex-shrink: 0;
       color: var(--orange-bright);
-      background-color: rgba(255, 107, 0, 0.12);
-      border-color: rgba(255, 107, 0, 0.45);
+      background-color: #000000;
+      border-color: #55555f;
       box-shadow:
-        inset 0 1px 0 rgba(255, 150, 50, 0.1),
-        0 0 10px rgba(255, 107, 0, 0.12);
+        inset 0 1px 0 rgba(255, 255, 255, 0.03),
+        0 1px 3px rgba(0, 0, 0, 0.6);
     }
 
-    .tb-btn--donation svg {
-      stroke: var(--orange-bright);
+    .tb-btn--donation .donation-icon {
+      font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+      font-size: 18px;
+      line-height: 1;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
     }
 
     .tb-btn--donation:hover,
     .tb-btn--donation:focus-visible {
       color: var(--orange-bright);
-      background-color: rgba(255, 107, 0, 0.2);
+      background-color: var(--bg-surface);
       border-color: var(--orange-primary);
       box-shadow:
-        inset 0 1px 0 rgba(255, 150, 50, 0.16),
-        0 3px 12px rgba(255, 107, 0, 0.2);
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 3px 12px rgba(0, 0, 0, 0.75);
     }
 
     #donationModal .modal-box--donation {
