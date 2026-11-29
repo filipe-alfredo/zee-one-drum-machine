@@ -126,6 +126,7 @@ test('donation markup exposes one accessible dialog with exactly three tabs', as
   const toolbar = html.match(/<section class="main-toolbar">([\s\S]*?)<\/section>/)?.[1] || '';
   const topBar = html.match(/<div class="top-right-group">([\s\S]*?)<\/header>/)?.[1] || '';
   assert.match(toolbar, /class="tb-btn tb-btn--donation" id="btnDonation"/);
+  assert.match(toolbar, /<span class="donation-icon" aria-hidden="true">🍺<\/span>/);
   assert.match(toolbar, /<span>Pay me a beer<\/span>/);
   assert.doesNotMatch(topBar, /btnDonation/);
   assert.match(html, /id="donationModal"[^>]*role="dialog"[^>]*aria-modal="true"/);
