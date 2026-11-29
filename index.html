@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles/themes.css" />
   <link rel="stylesheet" href="styles/main.css" />
   <link rel="stylesheet" href="styles/controls.css" />
+  <link rel="stylesheet" href="styles/donation.css" />
   <link rel="stylesheet" href="styles/sequencer.css" />
   <link rel="stylesheet" href="styles/loop.css" />
 </head>
@@ -55,6 +56,11 @@
     </div>
 
     <div class="top-right-group">
+      <button class="donation-trigger" id="btnDonation" title="Support ZeeOne development" aria-label="Buy me a beer" aria-haspopup="dialog">
+        <span class="donation-emoji" aria-hidden="true">🍺</span>
+        <span class="donation-label">Buy me a beer</span>
+      </button>
+
       <div class="workspace-status-pill" id="workspaceStatusPill">
         <span class="status-dot"></span>
         <span id="workspaceStatusText">Workspace Ready</span>
@@ -514,6 +520,51 @@
       <div class="modal-footer">
         <button class="btn-secondary" id="importKitCancelBtn">Cancel</button>
         <button class="btn-accent" id="importKitConfirmBtn" disabled>Import Kit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DONATION / SUPPORT MODAL ================= -->
+  <div class="modal-backdrop" id="donationModal" role="dialog" aria-modal="true" aria-labelledby="donationModalTitle" aria-hidden="true">
+    <div class="modal-box modal-box--donation">
+      <div class="modal-header">
+        <span id="donationModalTitle">Support ZeeOne Drum Machine</span>
+        <button class="modal-close" id="closeDonationModalBtn" aria-label="Close support dialog">✕</button>
+      </div>
+      <div class="modal-body modal-body--donation">
+        <p class="donation-intro">Enjoying ZeeOne Drum Machine? Support independent development:</p>
+
+        <div class="donation-tabs" role="tablist" aria-label="Donation options">
+          <button class="donation-tab active" id="donationTabKofi" role="tab" aria-selected="true" aria-controls="donationPanelKofi" tabindex="0">Ko-fi</button>
+          <button class="donation-tab" id="donationTabPix" role="tab" aria-selected="false" aria-controls="donationPanelPix" tabindex="-1">Pix</button>
+          <button class="donation-tab" id="donationTabBitcoin" role="tab" aria-selected="false" aria-controls="donationPanelBitcoin" tabindex="-1">Bitcoin</button>
+        </div>
+
+        <section class="donation-panel" id="donationPanelKofi" role="tabpanel" aria-labelledby="donationTabKofi">
+          <p class="donation-note">Buy me a coffee (or a beer) on Ko-fi. Open the page in a new tab:</p>
+          <a class="btn-accent donation-cta" id="donationKofiLink" href="https://ko-fi.com/your-handle" target="_blank" rel="noopener noreferrer">Open Ko-fi ↗</a>
+        </section>
+
+        <section class="donation-panel" id="donationPanelPix" role="tabpanel" aria-labelledby="donationTabPix" hidden>
+          <div class="donation-qr" id="donationPixQr"></div>
+          <div class="donation-copy-row">
+            <input class="donation-copy-field" id="donationPixKey" type="text" readonly aria-label="Pix key or payload" />
+            <button class="btn-secondary donation-copy-btn" id="donationPixCopy" type="button">Copy</button>
+          </div>
+          <span class="donation-feedback" id="donationPixFeedback" role="status" aria-live="polite"></span>
+        </section>
+
+        <section class="donation-panel" id="donationPanelBitcoin" role="tabpanel" aria-labelledby="donationTabBitcoin" hidden>
+          <div class="donation-qr" id="donationBitcoinQr"></div>
+          <div class="donation-copy-row">
+            <input class="donation-copy-field" id="donationBitcoinAddress" type="text" readonly aria-label="Bitcoin address" />
+            <button class="btn-secondary donation-copy-btn" id="donationBitcoinCopy" type="button">Copy</button>
+          </div>
+          <span class="donation-feedback" id="donationBitcoinFeedback" role="status" aria-live="polite"></span>
+        </section>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="doneDonationModalBtn" type="button">Done</button>
       </div>
     </div>
   </div>
