@@ -14,7 +14,7 @@ export class DonationDialog {
     this.modal = document.getElementById('donationModal');
     this.closeButton = document.getElementById('closeDonationModalBtn');
     this.doneButton = document.getElementById('doneDonationModalBtn');
-    this.kofiLink = document.getElementById('donationKofiLink');
+    this.kofiFrame = document.getElementById('donationKofiFrame');
 
     this.pixQr = document.getElementById('donationPixQr');
     this.pixKey = document.getElementById('donationPixKey');
@@ -38,10 +38,17 @@ export class DonationDialog {
   }
 
   applyConfig() {
-    this.kofiLink.href = this.config.kofiUrl;
-    this.kofiLink.setAttribute('target', '_blank');
-    this.kofiLink.setAttribute('rel', 'noopener noreferrer');
-    this.kofiLink.textContent = 'Open Ko-fi ↗';
+    const kofiEmbedUrl = new URL(this.config.kofiUrl);
+    if (!kofiEmbedUrl.pathname.endsWith('/')) kofiEmbedUrl.pathname += '/';
+    for (const [key, value] of Object.entries({
+      hidefeed: 'true',
+      widget: 'true',
+      embed: 'true',
+      preview: 'true',
+    })) {
+      kofiEmbedUrl.searchParams.set(key, value);
+    }
+    this.kofiFrame.src = kofiEmbedUrl.href;
 
     this.pixKey.value = this.config.pixKey;
     this.bitcoinAddress.value = this.config.bitcoinAddress;
