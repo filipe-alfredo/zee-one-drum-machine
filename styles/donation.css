@@ -1,0 +1,189 @@
+/* ================= DONATION / SUPPORT ================= */
+    .donation-trigger {
+      font-family: "Rajdhani", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      color: var(--text-secondary);
+      background-color: rgba(22, 22, 24, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 4px 11px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .donation-trigger:hover,
+    .donation-trigger:focus-visible {
+      color: var(--orange-bright);
+      border-color: var(--orange-primary);
+      background-color: var(--orange-tint);
+      box-shadow: 0 0 10px rgba(255, 107, 0, 0.18);
+      outline: none;
+    }
+
+    .donation-emoji {
+      font-size: 13px;
+      margin-right: 4px;
+    }
+
+    #donationModal .modal-box--donation {
+      max-width: 520px;
+    }
+
+    .modal-body--donation {
+      gap: 14px;
+    }
+
+    .donation-intro {
+      margin: 0;
+      font-family: "Rajdhani", sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .donation-tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .donation-tab {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-secondary);
+      font-family: "Rajdhani", sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .donation-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .donation-tab.active {
+      color: var(--orange-primary);
+      border-bottom-color: var(--orange-primary);
+    }
+
+    .donation-tab:focus-visible {
+      outline: 1px solid var(--orange-bright);
+      outline-offset: -2px;
+    }
+
+    .donation-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      min-height: 226px;
+    }
+
+    .donation-panel[hidden] {
+      display: none;
+    }
+
+    .donation-note {
+      margin: 18px 0 0;
+      font-family: "Rajdhani", sans-serif;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .donation-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 190px;
+      padding: 9px 16px;
+      text-decoration: none;
+      font-family: "Rajdhani", sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .donation-qr {
+      width: 176px;
+      height: 176px;
+      padding: 8px;
+      background-color: #ffffff;
+      border: 1px solid #ffffff;
+      border-radius: 6px;
+      box-shadow: 0 0 0 1px var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .donation-qr svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .donation-qr-empty {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: #161618;
+      text-align: center;
+    }
+
+    .donation-copy-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .donation-copy-field {
+      flex: 1;
+      min-width: 0;
+      background-color: var(--bg-deep);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      color: var(--text-primary);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      padding: 8px 9px;
+      outline: none;
+      text-overflow: ellipsis;
+    }
+
+    .donation-copy-field:focus {
+      border-color: var(--orange-primary);
+    }
+
+    .donation-copy-btn {
+      min-width: 82px;
+    }
+
+    .donation-feedback {
+      min-height: 14px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      color: var(--orange-bright);
+    }
+
+    @media (max-width: 900px) {
+      .donation-label {
+        display: none;
+      }
+
+      .donation-trigger {
+        padding: 4px 9px;
+      }
+
+      .donation-emoji {
+        margin-right: 0;
+      }
+    }
