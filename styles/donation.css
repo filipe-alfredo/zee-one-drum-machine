@@ -2,7 +2,8 @@
     /* Same toolbar button style as New/Play/Stop, pushed to the far right with
        a pure black surface and a lighter graphite border so it reads clearly
        without competing with Save. The colorful beer emoji and the full
-       "Pay me a beer" label may widen it; the height stays toolbar-aligned. */
+       "Pay me a beer" label may widen it; the height stays toolbar-aligned.
+       The emoji gives a short clink every 10s unless reduced motion is on. */
     /* The support button is now the toolbar's last child, so the existing
        :last-child rule no longer reaches the final control section. Keep the
        original borderless end-of-toolbar look. */
@@ -27,6 +28,32 @@
       font-size: 18px;
       line-height: 1;
       filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+      transform-origin: 50% 80%;
+      animation: donation-beer-toast 10s ease-in-out infinite;
+    }
+
+    @keyframes donation-beer-toast {
+      0%, 88%, 100% {
+        transform: translateY(0) rotate(0deg);
+      }
+      90% {
+        transform: translateY(-2px) rotate(-8deg);
+      }
+      92% {
+        transform: translateY(-3px) rotate(7deg);
+      }
+      94% {
+        transform: translateY(-2px) rotate(-4deg);
+      }
+      96% {
+        transform: translateY(-1px) rotate(2deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tb-btn--donation .donation-icon {
+        animation: none;
+      }
     }
 
     .tb-btn--donation:hover,
