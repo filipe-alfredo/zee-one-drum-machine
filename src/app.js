@@ -16,6 +16,7 @@ import { Sequencer } from './sequencer/sequencer.js';
 import { AppState } from './state/app-state.js';
 import { WorkspaceFileController } from './state/workspace-file.js';
 import { Controls } from './ui/controls.js';
+import { DonationDialog } from './ui/donation-dialog.js';
 import { ExportFormatDialog } from './ui/export-format-dialog.js';
 import { SequencerGrid } from './ui/grid.js';
 import { KitImportDialog } from './ui/kit-import.js';
@@ -53,6 +54,7 @@ class DrumMachineApp {
     });
     this.kitManager = new KitManager(this.audioEngine);
     this.confirmDialog = new ConfirmDialog();
+    this.donationDialog = new DonationDialog();
     this.exportFormatDialog = new ExportFormatDialog();
     this.itemEditor = new ItemEditorDialog({
       getGroups: () => this.state.workspace.groups,
@@ -146,6 +148,7 @@ class DrumMachineApp {
       onExportLoop: () => this.promptExport('loop'),
       onToggleSidebar: () => this.toggleSidebar(),
       onToggleTopbar: () => this.toggleTopbar(),
+      onOpenDonation: () => this.donationDialog.open(),
       onOpenKit: () => this.kitPanel.open(),
       onUnloadSamples: () => this.unloadSamples(),
       onResetWorkspace: () => this.resetWorkspace(),

@@ -1,0 +1,256 @@
+/* ================= DONATION / SUPPORT ================= */
+    /* Same toolbar button style as New/Play/Stop, pushed to the far right with
+       a pure black surface and a lighter graphite border so it reads clearly
+       without competing with Save. The colorful beer emoji and the full
+       "Pay me a beer" label may widen it; the height stays toolbar-aligned.
+       The emoji gives a short clink every 10s unless reduced motion is on. */
+    /* The support button is now the toolbar's last child, so the existing
+       :last-child rule no longer reaches the final control section. Keep the
+       original borderless end-of-toolbar look. */
+    .main-toolbar > .toolbar-section:last-of-type {
+      border-right: none;
+      padding-right: 0;
+    }
+
+    .tb-btn--donation {
+      margin-left: auto;
+      flex-shrink: 0;
+      color: var(--orange-bright);
+      background-color: #000000;
+      border-color: #55555f;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.03),
+        0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+
+    .tb-btn--donation .donation-icon {
+      font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+      font-size: 18px;
+      line-height: 1;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+      transform-origin: 50% 80%;
+      animation: donation-beer-toast 10s ease-in-out infinite;
+    }
+
+    @keyframes donation-beer-toast {
+      0%, 88%, 100% {
+        transform: translateY(0) rotate(0deg);
+      }
+      90% {
+        transform: translateY(-2px) rotate(-8deg);
+      }
+      92% {
+        transform: translateY(-3px) rotate(7deg);
+      }
+      94% {
+        transform: translateY(-2px) rotate(-4deg);
+      }
+      96% {
+        transform: translateY(-1px) rotate(2deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tb-btn--donation .donation-icon {
+        animation: none;
+      }
+    }
+
+    .tb-btn--donation:hover,
+    .tb-btn--donation:focus-visible {
+      color: var(--orange-bright);
+      background-color: var(--bg-surface);
+      border-color: var(--orange-primary);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 3px 12px rgba(0, 0, 0, 0.75);
+    }
+
+    #donationModal .modal-box--donation {
+      max-width: 520px;
+    }
+
+    .modal-body--donation {
+      gap: 14px;
+    }
+
+    .donation-intro {
+      margin: 0;
+      font-family: "Rajdhani", sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .donation-tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .donation-tab {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-secondary);
+      font-family: "Rajdhani", sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .donation-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .donation-tab.active {
+      color: var(--orange-primary);
+      border-bottom-color: var(--orange-primary);
+    }
+
+    .donation-tab:focus-visible {
+      outline: 1px solid var(--orange-bright);
+      outline-offset: -2px;
+    }
+
+    .donation-tab-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .donation-tab-icon--globe {
+      border-radius: 50%;
+      overflow: hidden;
+    }
+
+    .donation-tab-icon--flag {
+      border-radius: 1px;
+      overflow: hidden;
+    }
+
+    .donation-tab-icon svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .donation-tab-icon--btc {
+      border-radius: 50%;
+      background-color: #f7931a;
+      color: #ffffff;
+      font-family: sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .donation-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      min-height: 226px;
+    }
+
+    .donation-panel[hidden] {
+      display: none;
+    }
+
+    .donation-kofi-embed {
+      width: 100%;
+      aspect-ratio: 5 / 7;
+      max-height: 70vh;
+      padding: 4px;
+      background-color: #f9f9f9;
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      box-sizing: border-box;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .donation-kofi-frame {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .donation-qr {
+      width: 176px;
+      height: 176px;
+      margin-top: 40px;
+      margin-bottom: 40px;
+      padding: 8px;
+      background-color: #ffffff;
+      border: 1px solid #ffffff;
+      border-radius: 6px;
+      box-shadow: 0 0 0 1px var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .donation-qr svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .donation-qr-empty {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: #161618;
+      text-align: center;
+    }
+
+    .donation-copy-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .donation-copy-field {
+      flex: 1;
+      min-width: 0;
+      background-color: var(--bg-deep);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      color: var(--text-primary);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      padding: 8px 9px;
+      outline: none;
+      text-overflow: ellipsis;
+    }
+
+    .donation-copy-field:focus {
+      border-color: var(--orange-primary);
+    }
+
+    .donation-copy-btn {
+      min-width: 82px;
+    }
+
+    .donation-feedback {
+      min-height: 14px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      color: var(--orange-bright);
+    }

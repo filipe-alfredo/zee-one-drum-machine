@@ -17,6 +17,7 @@ export class Controls {
     onExportLoop,
     onToggleSidebar,
     onToggleTopbar,
+    onOpenDonation,
     onOpenKit,
     onUnloadSamples,
     onResetWorkspace,
@@ -36,6 +37,7 @@ export class Controls {
     this.onExportLoop = onExportLoop || (() => {});
     this.onToggleSidebar = onToggleSidebar || (() => {});
     this.onToggleTopbar = onToggleTopbar || (() => {});
+    this.onOpenDonation = onOpenDonation || (() => {});
     this.onOpenKit = onOpenKit;
     this.onUnloadSamples = onUnloadSamples;
     this.onResetWorkspace = onResetWorkspace;
@@ -128,6 +130,7 @@ export class Controls {
     this.topbarButton = document.getElementById('btnToggleTopbar');
     this.sidebarButton.addEventListener('click', () => this.onToggleSidebar());
     this.topbarButton.addEventListener('click', () => this.onToggleTopbar());
+    document.getElementById('btnDonation').addEventListener('click', () => this.onOpenDonation());
     document.getElementById('btnOpen').addEventListener('click', () => this.openWorkspace());
     document.getElementById('btnSave').addEventListener('click', () => {
       this.onSaveWorkspace();

@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles/themes.css" />
   <link rel="stylesheet" href="styles/main.css" />
   <link rel="stylesheet" href="styles/controls.css" />
+  <link rel="stylesheet" href="styles/donation.css" />
   <link rel="stylesheet" href="styles/sequencer.css" />
   <link rel="stylesheet" href="styles/loop.css" />
 </head>
@@ -176,6 +177,11 @@
         <input type="range" class="orange-range volume-range" id="globalVolumeSlider" min="0" max="100" value="85" />
       </div>
     </div>
+
+    <button class="tb-btn tb-btn--donation" id="btnDonation" title="Pay me a beer — support ZeeOne development" aria-label="Pay me a beer" aria-haspopup="dialog">
+      <span class="donation-icon" aria-hidden="true">🍺</span>
+      <span>Pay me a beer</span>
+    </button>
   </section>
 
   <!-- ================= MAIN WORKSPACE ================= -->
@@ -514,6 +520,87 @@
       <div class="modal-footer">
         <button class="btn-secondary" id="importKitCancelBtn">Cancel</button>
         <button class="btn-accent" id="importKitConfirmBtn" disabled>Import Kit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DONATION / SUPPORT MODAL ================= -->
+  <div class="modal-backdrop" id="donationModal" role="dialog" aria-modal="true" aria-labelledby="donationModalTitle" aria-hidden="true">
+    <div class="modal-box modal-box--donation">
+      <div class="modal-header">
+        <span id="donationModalTitle">Support ZeeOne Drum Machine</span>
+        <button class="modal-close" id="closeDonationModalBtn" aria-label="Close support dialog">✕</button>
+      </div>
+      <div class="modal-body modal-body--donation">
+        <p class="donation-intro">Enjoying ZeeOne Drum Machine? Support independent development:</p>
+
+        <div class="donation-tabs" role="tablist" aria-label="Donation options">
+          <button class="donation-tab active" id="donationTabKofi" role="tab" aria-selected="true" aria-controls="donationPanelKofi" tabindex="0">
+            <span class="donation-tab-icon donation-tab-icon--globe" data-icon="globe" aria-hidden="true">
+              <svg viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                <circle cx="14" cy="14" r="12" fill="#1b78d7" />
+                <path d="M8.3 7.8c1.7-1.6 4.2-1.9 6-.8l-.5 2.5-2.6 1.2-.7 2.4-2.2-.8-1.4-2.1Z" fill="#43a047" />
+                <path d="M16.7 6.7c2.2-.2 4.1.8 4.9 2.4l-1.5 1.7-2.7.3-1.5 2.1-1.9-.7.4-2.8Z" fill="#43a047" />
+                <path d="M12 16.3l2.5 1.1.7 2.8-1.8 2.3-2.1-1.2.2-2.5Z" fill="#43a047" />
+                <path d="M18.3 16.1l2.7.6 1.4 2.2-1.6 2.2-2.6-.9-.5-2.1Z" fill="#43a047" />
+                <circle cx="14" cy="14" r="12" fill="none" stroke="#ffffff" stroke-width="1.2" />
+              </svg>
+            </span>
+            <span class="donation-tab-label">Ko-fi</span>
+          </button>
+          <button class="donation-tab" id="donationTabPix" role="tab" aria-selected="false" aria-controls="donationPanelPix" tabindex="-1">
+            <span class="donation-tab-icon donation-tab-icon--flag" data-icon="brazil-flag" aria-hidden="true">
+              <svg viewBox="0 0 28 20" xmlns="http://www.w3.org/2000/svg" focusable="false">
+                <rect width="28" height="20" fill="#009c3b" />
+                <path d="M14 1 26.6 10 14 19 1.4 10Z" fill="#ffdf00" />
+                <circle cx="14" cy="10" r="5.1" fill="#002776" />
+                <path d="M9.2 12.1c3.1-2.1 6.5-2.3 9.6-.2" fill="none" stroke="#ffffff" stroke-width="1.3" />
+                <circle cx="11.2" cy="8.4" r=".45" fill="#ffffff" />
+                <circle cx="16.6" cy="8" r=".45" fill="#ffffff" />
+                <circle cx="14" cy="12.3" r=".45" fill="#ffffff" />
+              </svg>
+            </span>
+            <span class="donation-tab-label">Pix</span>
+          </button>
+          <button class="donation-tab" id="donationTabBitcoin" role="tab" aria-selected="false" aria-controls="donationPanelBitcoin" tabindex="-1">
+            <span class="donation-tab-icon donation-tab-icon--btc" data-icon="bitcoin" aria-hidden="true">₿</span>
+            <span class="donation-tab-label">Bitcoin</span>
+          </button>
+        </div>
+
+        <section class="donation-panel" id="donationPanelKofi" role="tabpanel" aria-labelledby="donationTabKofi">
+          <div class="donation-kofi-embed">
+            <iframe
+              id="donationKofiFrame"
+              class="donation-kofi-frame"
+              title="Apoio via Ko-fi"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allow="payment"
+            ></iframe>
+          </div>
+        </section>
+
+        <section class="donation-panel" id="donationPanelPix" role="tabpanel" aria-labelledby="donationTabPix" hidden>
+          <div class="donation-qr" id="donationPixQr"></div>
+          <div class="donation-copy-row">
+            <input class="donation-copy-field" id="donationPixKey" type="text" readonly aria-label="Pix key or payload" />
+            <button class="btn-secondary donation-copy-btn" id="donationPixCopy" type="button">Copy</button>
+          </div>
+          <span class="donation-feedback" id="donationPixFeedback" role="status" aria-live="polite"></span>
+        </section>
+
+        <section class="donation-panel" id="donationPanelBitcoin" role="tabpanel" aria-labelledby="donationTabBitcoin" hidden>
+          <div class="donation-qr" id="donationBitcoinQr"></div>
+          <div class="donation-copy-row">
+            <input class="donation-copy-field" id="donationBitcoinAddress" type="text" readonly aria-label="Bitcoin address" />
+            <button class="btn-secondary donation-copy-btn" id="donationBitcoinCopy" type="button">Copy</button>
+          </div>
+          <span class="donation-feedback" id="donationBitcoinFeedback" role="status" aria-live="polite"></span>
+        </section>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="doneDonationModalBtn" type="button">Done</button>
       </div>
     </div>
   </div>
