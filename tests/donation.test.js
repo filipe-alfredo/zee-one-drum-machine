@@ -142,6 +142,14 @@ test('donation markup exposes one accessible dialog with exactly three tabs', as
   assert.equal(tabCount, 3);
 });
 
+test('donation beer emoji clinks every 10s with a reduced-motion opt-out', async () => {
+  const css = await readFile(new URL('../styles/donation.css', import.meta.url), 'utf8');
+
+  assert.match(css, /@keyframes donation-beer-toast/);
+  assert.match(css, /animation:\s*donation-beer-toast\s+10s\s+ease-in-out\s+infinite/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation:\s*none/);
+});
+
 test('app wires the top-bar support button to the donation dialog only', async () => {
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
   const controls = await readFile(new URL('../src/ui/controls.js', import.meta.url), 'utf8');
