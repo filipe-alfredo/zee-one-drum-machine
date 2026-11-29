@@ -50,6 +50,8 @@ test('DONATION_CONFIG exposes only the three editable endpoints and keys', () =>
     assert.ok(value.length > 0);
   }
   assert.match(DONATION_CONFIG.bitcoinAddress, /^bc1/);
+  assert.equal(DONATION_CONFIG.pixKey, 'ccac96ea-136e-40b5-8fa1-7b50e9c03af2');
+  assert.equal(DONATION_CONFIG.bitcoinAddress, 'bc1qp59ulpsjz73tv05sg09lw34m4rvkg9fkpfv8mt');
 });
 
 test('QR matrix is deterministic, square and includes finder patterns', () => {
