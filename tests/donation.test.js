@@ -136,7 +136,14 @@ test('donation markup exposes one accessible dialog with exactly three tabs', as
   assert.match(html, /id="donationTabKofi"/);
   assert.match(html, /id="donationTabPix"/);
   assert.match(html, /id="donationTabBitcoin"/);
-  assert.match(html, /id="donationKofiLink"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
+  assert.ok(html.includes('<span class="donation-tab-icon" aria-hidden="true">🌐</span>'));
+  assert.ok(html.includes('<span class="donation-tab-icon" aria-hidden="true">🇧🇷</span>'));
+  assert.ok(html.includes('<span class="donation-tab-icon donation-tab-icon--btc" aria-hidden="true">₿</span>'));
+  for (const label of ['Ko-fi', 'Pix', 'Bitcoin']) {
+    assert.ok(html.includes(`<span class="donation-tab-label">${label}</span>`));
+  }
+  assert.match(html, /<iframe[^>]*id="donationKofiFrame"[^>]*title="Apoio via Ko-fi"/);
+  assert.doesNotMatch(html, /donationKofiLink/);
   assert.match(html, /id="donationPixQr"/);
   assert.match(html, /id="donationBitcoinQr"/);
   assert.doesNotMatch(html, /Lightning/i);
@@ -151,6 +158,16 @@ test('donation beer emoji clinks every 10s with a reduced-motion opt-out', async
   assert.match(css, /@keyframes donation-beer-toast/);
   assert.match(css, /animation:\s*donation-beer-toast\s+10s\s+ease-in-out\s+infinite/);
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation:\s*none/);
+});
+
+test('Ko-fi tab embeds the widget URL built from DONATION_CONFIG', async () => {
+  const dialog = await readFile(new URL('../src/ui/donation-dialog.js', import.meta.url), 'utf8');
+
+  assert.match(dialog, /new URL\(this\.config\.kofiUrl\)/);
+  assert.match(dialog, /searchParams\.set\(key, value\)/);
+  for (const param of ['hidefeed', 'widget', 'embed', 'preview']) {
+    assert.ok(dialog.includes(`${param}: 'true'`));
+  }
 });
 
 test('app wires the top-bar support button to the donation dialog only', async () => {

@@ -535,14 +535,31 @@
         <p class="donation-intro">Enjoying ZeeOne Drum Machine? Support independent development:</p>
 
         <div class="donation-tabs" role="tablist" aria-label="Donation options">
-          <button class="donation-tab active" id="donationTabKofi" role="tab" aria-selected="true" aria-controls="donationPanelKofi" tabindex="0">Ko-fi</button>
-          <button class="donation-tab" id="donationTabPix" role="tab" aria-selected="false" aria-controls="donationPanelPix" tabindex="-1">Pix</button>
-          <button class="donation-tab" id="donationTabBitcoin" role="tab" aria-selected="false" aria-controls="donationPanelBitcoin" tabindex="-1">Bitcoin</button>
+          <button class="donation-tab active" id="donationTabKofi" role="tab" aria-selected="true" aria-controls="donationPanelKofi" tabindex="0">
+            <span class="donation-tab-icon" aria-hidden="true">🌐</span>
+            <span class="donation-tab-label">Ko-fi</span>
+          </button>
+          <button class="donation-tab" id="donationTabPix" role="tab" aria-selected="false" aria-controls="donationPanelPix" tabindex="-1">
+            <span class="donation-tab-icon" aria-hidden="true">🇧🇷</span>
+            <span class="donation-tab-label">Pix</span>
+          </button>
+          <button class="donation-tab" id="donationTabBitcoin" role="tab" aria-selected="false" aria-controls="donationPanelBitcoin" tabindex="-1">
+            <span class="donation-tab-icon donation-tab-icon--btc" aria-hidden="true">₿</span>
+            <span class="donation-tab-label">Bitcoin</span>
+          </button>
         </div>
 
         <section class="donation-panel" id="donationPanelKofi" role="tabpanel" aria-labelledby="donationTabKofi">
-          <p class="donation-note">Buy me a coffee (or a beer) on Ko-fi. Open the page in a new tab:</p>
-          <a class="btn-accent donation-cta" id="donationKofiLink" href="https://ko-fi.com/your-handle" target="_blank" rel="noopener noreferrer">Open Ko-fi ↗</a>
+          <div class="donation-kofi-embed">
+            <iframe
+              id="donationKofiFrame"
+              class="donation-kofi-frame"
+              title="Apoio via Ko-fi"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allow="payment"
+            ></iframe>
+          </div>
         </section>
 
         <section class="donation-panel" id="donationPanelPix" role="tabpanel" aria-labelledby="donationTabPix" hidden>
