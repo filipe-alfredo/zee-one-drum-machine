@@ -1,5 +1,6 @@
-import { DONATION_CONFIG } from '../config/donation.js';
+import { DONATION_CONFIG, DONATION_FEATURES } from '../config/donation.js';
 import { copyText } from '../utils/clipboard.js';
+import { buildPixBrCode } from '../utils/pix-br-code.js';
 import { buildQrSvgMarkup } from './qr-code.js';
 
 const TABS = [
@@ -9,8 +10,10 @@ const TABS = [
 ];
 
 export class DonationDialog {
-  constructor({ config = DONATION_CONFIG } = {}) {
+  constructor({ config = DONATION_CONFIG, features = DONATION_FEATURES } = {}) {
     this.config = { ...DONATION_CONFIG, ...config };
+    this.features = { ...DONATION_FEATURES, ...features };
+    this.enabledTabs = TABS.filter(tab => tab.id !== 'kofi' || this.features.kofiEnabled);
     this.modal = document.getElementById('donationModal');
     this.closeButton = document.getElementById('closeDonationModalBtn');
     this.doneButton = document.getElementById('doneDonationModalBtn');
@@ -33,26 +36,32 @@ export class DonationDialog {
 
     this.applyConfig();
     this.bindEvents();
-    this.setActiveTab('kofi');
+    this.setActiveTab(this.defaultTabId);
     this.modal.setAttribute('aria-hidden', 'true');
   }
 
+  get defaultTabId() {
+    return this.enabledTabs[0]?.id ?? 'pix';
+  }
+
   applyConfig() {
-    const kofiEmbedUrl = new URL(this.config.kofiUrl);
-    if (!kofiEmbedUrl.pathname.endsWith('/')) kofiEmbedUrl.pathname += '/';
-    for (const [key, value] of Object.entries({
-      hidefeed: 'true',
-      widget: 'true',
-      embed: 'true',
-      preview: 'true',
-    })) {
-      kofiEmbedUrl.searchParams.set(key, value);
+    if (this.features.kofiEnabled) {
+      const kofiEmbedUrl = new URL(this.config.kofiUrl);
+      if (!kofiEmbedUrl.pathname.endsWith('/')) kofiEmbedUrl.pathname += '/';
+      for (const [key, value] of Object.entries({
+        hidefeed: 'true',
+        widget: 'true',
+        embed: 'true',
+        preview: 'true',
+      })) {
+        kofiEmbedUrl.searchParams.set(key, value);
+      }
+      this.kofiFrame.src = kofiEmbedUrl.href;
     }
-    this.kofiFrame.src = kofiEmbedUrl.href;
 
     this.pixKey.value = this.config.pixKey;
     this.bitcoinAddress.value = this.config.bitcoinAddress;
-    this.renderQr(this.pixQr, this.config.pixKey, 'Pix QR code');
+    this.renderQr(this.pixQr, buildPixBrCode(this.config.pixKey), 'Pix QR code');
     this.renderQr(this.bitcoinQr, this.config.bitcoinAddress, 'Bitcoin address QR code');
   }
 
@@ -70,13 +79,17 @@ export class DonationDialog {
       this.tabElements.set(tab.id, tabElement);
       this.panelElements.set(tab.id, panelElement);
 
+      if (!this.enabledTabs.includes(tab)) continue;
+
       tabElement.addEventListener('click', () => this.setActiveTab(tab.id));
       tabElement.addEventListener('keydown', event => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         event.preventDefault();
-        const index = TABS.findIndex(item => item.id === tab.id);
+        const index = this.enabledTabs.findIndex(item => item.id === tab.id);
         const delta = event.key === 'ArrowRight' ? 1 : -1;
-        const next = TABS[(index + delta + TABS.length) % TABS.length];
+        const next = this.enabledTabs[
+          (index + delta + this.enabledTabs.length) % this.enabledTabs.length
+        ];
         this.setActiveTab(next.id, true);
       });
     }
@@ -119,9 +132,11 @@ export class DonationDialog {
 
   setActiveTab(id, focusTab = false) {
     for (const tab of TABS) {
-      const selected = tab.id === id;
+      const enabled = this.enabledTabs.includes(tab);
+      const selected = enabled && tab.id === id;
       const tabElement = this.tabElements.get(tab.id);
       const panelElement = this.panelElements.get(tab.id);
+      tabElement.hidden = !enabled;
       tabElement.classList.toggle('active', selected);
       tabElement.setAttribute('aria-selected', String(selected));
       tabElement.tabIndex = selected ? 0 : -1;
@@ -140,7 +155,7 @@ export class DonationDialog {
       ? active
       : document.getElementById('btnDonation');
     this.resetCopyButtons();
-    this.setActiveTab('kofi');
+    this.setActiveTab(this.defaultTabId);
     this.modal.classList.add('open');
     this.modal.setAttribute('aria-hidden', 'false');
     this.closeButton.focus();

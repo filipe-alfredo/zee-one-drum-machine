@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 
-import { DONATION_CONFIG } from '../src/config/donation.js';
+import { DONATION_CONFIG, DONATION_FEATURES } from '../src/config/donation.js';
 import { buildQrMatrix, buildQrSvgMarkup } from '../src/ui/qr-code.js';
 import { copyText } from '../src/utils/clipboard.js';
+import { buildPixBrCode, crc16CcittFalse } from '../src/utils/pix-br-code.js';
 
 function fakeDocument({ copyResult = true } = {}) {
   const state = { appended: [], selects: 0, commands: [] };
@@ -55,6 +56,11 @@ test('DONATION_CONFIG exposes only the three editable endpoints and keys', () =>
   assert.equal(DONATION_CONFIG.bitcoinAddress, 'bc1qp59ulpsjz73tv05sg09lw34m4rvkg9fkpfv8mt');
 });
 
+test('Ko-fi is disabled by feature flag until the account is ready', () => {
+  assert.deepEqual(Object.keys(DONATION_FEATURES), ['kofiEnabled']);
+  assert.equal(DONATION_FEATURES.kofiEnabled, false);
+});
+
 test('QR matrix is deterministic, square and includes finder patterns', () => {
   const matrix = buildQrMatrix('HELLO WORLD');
   assert.equal(matrix.length, 21);
@@ -77,6 +83,27 @@ test('QR SVG keeps a white quiet zone and uses crisp square modules', () => {
   assert.match(svg, /<path[^>]*fill="#161618"\/>/);
   assert.match(svg, /aria-label="Bitcoin QR code"/);
   assert.doesNotMatch(svg, /<script|href=/);
+});
+
+test('Pix BR Code reproduces the official Banco Central static example', () => {
+  const official = '00020126580014br.gov.bcb.pix0136123e4567-e12b-12d1-a456-426655440000'
+    + '5204000053039865802BR5913Fulano de Tal6008BRASILIA62070503***63041D3D';
+
+  assert.equal(crc16CcittFalse('123456789'), '29B1');
+  assert.equal(buildPixBrCode('123e4567-e12b-12d1-a456-426655440000', {
+    merchantName: 'Fulano de Tal',
+    merchantCity: 'BRASILIA',
+  }), official);
+});
+
+test('Pix BR Code carries the real key with a valid CRC and no amount', () => {
+  const brCode = buildPixBrCode(DONATION_CONFIG.pixKey);
+
+  assert.match(brCode, /^00020126580014br\.gov\.bcb\.pix0136ccac96ea-136e-40b5-8fa1-7b50e9c03af2/);
+  assert.match(brCode, /5204000053039865802BR5907ZEE ONE6009SAO PAULO62070503\*\*\*6304[0-9A-F]{4}$/);
+  assert.equal(crc16CcittFalse(brCode.slice(0, -4)), brCode.slice(-4));
+  assert.doesNotMatch(brCode, /54\d{2}/);
+  assert.throws(() => buildPixBrCode(''), /Pix key is required/);
 });
 
 test('copyText prefers navigator.clipboard.writeText', async () => {
@@ -136,9 +163,13 @@ test('donation markup exposes one accessible dialog with exactly three tabs', as
   assert.match(html, /id="donationTabKofi"/);
   assert.match(html, /id="donationTabPix"/);
   assert.match(html, /id="donationTabBitcoin"/);
-  assert.ok(html.includes('<span class="donation-tab-icon" aria-hidden="true">🌐</span>'));
-  assert.ok(html.includes('<span class="donation-tab-icon" aria-hidden="true">🇧🇷</span>'));
-  assert.ok(html.includes('<span class="donation-tab-icon donation-tab-icon--btc" aria-hidden="true">₿</span>'));
+  assert.ok(html.includes('<span class="donation-tab-icon donation-tab-icon--globe" data-icon="globe" aria-hidden="true">'));
+  assert.match(html, /<svg viewBox="0 0 28 28"[\s\S]*?fill="#1b78d7"[\s\S]*?<\/svg>/);
+  assert.doesNotMatch(html, /🌐/);
+  assert.ok(html.includes('<span class="donation-tab-icon donation-tab-icon--flag" data-icon="brazil-flag" aria-hidden="true">'));
+  assert.match(html, /<svg viewBox="0 0 28 20"[\s\S]*?fill="#009c3b"[\s\S]*?<\/svg>/);
+  assert.doesNotMatch(html, /🇧🇷/);
+  assert.ok(html.includes('<span class="donation-tab-icon donation-tab-icon--btc" data-icon="bitcoin" aria-hidden="true">₿</span>'));
   for (const label of ['Ko-fi', 'Pix', 'Bitcoin']) {
     assert.ok(html.includes(`<span class="donation-tab-label">${label}</span>`));
   }
@@ -160,6 +191,12 @@ test('donation beer emoji clinks every 10s with a reduced-motion opt-out', async
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation:\s*none/);
 });
 
+test('QR codes keep extra vertical breathing room outside the white square', async () => {
+  const css = await readFile(new URL('../styles/donation.css', import.meta.url), 'utf8');
+
+  assert.match(css, /\.donation-qr\s*\{[\s\S]*?margin-top:\s*40px[\s\S]*?margin-bottom:\s*40px/);
+});
+
 test('Ko-fi tab embeds the widget URL built from DONATION_CONFIG', async () => {
   const dialog = await readFile(new URL('../src/ui/donation-dialog.js', import.meta.url), 'utf8');
 
@@ -168,6 +205,25 @@ test('Ko-fi tab embeds the widget URL built from DONATION_CONFIG', async () => {
   for (const param of ['hidefeed', 'widget', 'embed', 'preview']) {
     assert.ok(dialog.includes(`${param}: 'true'`));
   }
+});
+
+test('dialog encodes a Pix BR Code in the QR while Copy keeps the raw key', async () => {
+  const dialog = await readFile(new URL('../src/ui/donation-dialog.js', import.meta.url), 'utf8');
+
+  assert.match(dialog, /import \{ buildPixBrCode \} from '\.\.\/utils\/pix-br-code\.js'/);
+  assert.match(dialog, /buildPixBrCode\(this\.config\.pixKey\)/);
+  assert.match(dialog, /this\.renderQr\(this\.pixQr, buildPixBrCode/);
+  assert.match(dialog, /this\.pixKey\.value = this\.config\.pixKey/);
+});
+
+test('dialog hides the Ko-fi tab when its feature flag is off', async () => {
+  const dialog = await readFile(new URL('../src/ui/donation-dialog.js', import.meta.url), 'utf8');
+
+  assert.match(dialog, /DONATION_FEATURES/);
+  assert.match(dialog, /features\.kofiEnabled/);
+  assert.match(dialog, /this\.enabledTabs/);
+  assert.match(dialog, /tabElement\.hidden = !enabled/);
+  assert.match(dialog, /setActiveTab\(this\.defaultTabId\)/);
 });
 
 test('app wires the top-bar support button to the donation dialog only', async () => {

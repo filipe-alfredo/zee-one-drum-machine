@@ -10,3 +10,8 @@ export const DONATION_CONFIG = {
   pixKey: 'ccac96ea-136e-40b5-8fa1-7b50e9c03af2',
   bitcoinAddress: 'bc1qp59ulpsjz73tv05sg09lw34m4rvkg9fkpfv8mt',
 };
+
+/** Flip back to true when the Ko-fi account is ready to receive support. */
+export const DONATION_FEATURES = Object.freeze({
+  kofiEnabled: false,
+});
