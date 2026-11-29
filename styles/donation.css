@@ -1,31 +1,40 @@
 /* ================= DONATION / SUPPORT ================= */
-    .donation-trigger {
-      font-family: "Rajdhani", sans-serif;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      color: var(--text-secondary);
-      background-color: rgba(22, 22, 24, 0.85);
-      border: 1px solid var(--border-subtle);
-      border-radius: 999px;
-      padding: 4px 11px;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    /* Same footprint as New/Play/Stop, pushed to the far right of the toolbar
+       with a restrained orange tint so it stands out without competing with
+       the Save primary action. */
+    /* The support button is now the toolbar's last child, so the existing
+       :last-child rule no longer reaches the final control section. Keep the
+       original borderless end-of-toolbar look. */
+    .main-toolbar > .toolbar-section:last-of-type {
+      border-right: none;
+      padding-right: 0;
     }
 
-    .donation-trigger:hover,
-    .donation-trigger:focus-visible {
+    .tb-btn--donation {
+      margin-left: auto;
+      flex-shrink: 0;
+      padding-left: 10px;
+      padding-right: 10px;
       color: var(--orange-bright);
-      border-color: var(--orange-primary);
-      background-color: var(--orange-tint);
-      box-shadow: 0 0 10px rgba(255, 107, 0, 0.18);
-      outline: none;
+      background-color: rgba(255, 107, 0, 0.12);
+      border-color: rgba(255, 107, 0, 0.45);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 150, 50, 0.1),
+        0 0 10px rgba(255, 107, 0, 0.12);
     }
 
-    .donation-emoji {
-      font-size: 13px;
-      margin-right: 4px;
+    .tb-btn--donation svg {
+      stroke: var(--orange-bright);
+    }
+
+    .tb-btn--donation:hover,
+    .tb-btn--donation:focus-visible {
+      color: var(--orange-bright);
+      background-color: rgba(255, 107, 0, 0.2);
+      border-color: var(--orange-primary);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 150, 50, 0.16),
+        0 3px 12px rgba(255, 107, 0, 0.2);
     }
 
     #donationModal .modal-box--donation {
@@ -172,18 +181,4 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 10.5px;
       color: var(--orange-bright);
-    }
-
-    @media (max-width: 900px) {
-      .donation-label {
-        display: none;
-      }
-
-      .donation-trigger {
-        padding: 4px 9px;
-      }
-
-      .donation-emoji {
-        margin-right: 0;
-      }
     }
