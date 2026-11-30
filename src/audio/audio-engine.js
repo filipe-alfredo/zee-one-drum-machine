@@ -7,9 +7,10 @@ import { renderInstrumentSound } from './sample-player.js';
  * buffer. Each scheduled note gets a short-lived gain node for its track's
  * volume before reaching the master gain.
  *
- * The context is created lazily from a user gesture (play, audition, or sample
- * load). Audio is always scheduled against AudioContext.currentTime; no audio
- * is triggered directly from a JavaScript interval.
+ * The context is created lazily from a user gesture (any first pointer, touch
+ * or key interaction, or directly by play/audition/sample load). Audio is
+ * always scheduled against AudioContext.currentTime; no audio is triggered
+ * directly from a JavaScript interval.
  */
 export class AudioEngine {
   constructor() {
@@ -18,6 +19,7 @@ export class AudioEngine {
     this.noiseBuffer = null;
     this.initialization = null;
     this.globalVolume = 0.85;
+    this.gestureUnlock = null;
   }
 
   get context() {
@@ -72,6 +74,32 @@ export class AudioEngine {
   async resumeIfSuspended() {
     if (this.audioContext && this.audioContext.state === 'suspended') {
       await this.audioContext.resume();
+    }
+  }
+
+  /**
+   * Prime the single context on the first real user interaction. Mobile
+   * WebViews (WKWebView in particular) can keep a context suspended until a
+   * gesture, even if the page later calls resume() outside one. Listeners are
+   * capture/passive so they never interfere with scrolling or controls, and
+   * they are removed on the first event. Only the context and its master gain
+   * are prepared here — no note is scheduled by the unlock itself.
+   */
+  installFirstGestureUnlock(target = window) {
+    if (this.gestureUnlock) return;
+
+    const events = ['pointerdown', 'touchstart', 'keydown'];
+    const handler = () => {
+      for (const eventName of events) {
+        target.removeEventListener(eventName, handler, true);
+      }
+      this.gestureUnlock = null;
+      this.ensureStarted().catch(() => {});
+    };
+
+    this.gestureUnlock = handler;
+    for (const eventName of events) {
+      target.addEventListener(eventName, handler, { capture: true, passive: true });
     }
   }
 
