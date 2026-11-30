@@ -1,9 +1,10 @@
 /* ================= DONATION / SUPPORT ================= */
-    /* Same toolbar button style as New/Play/Stop, pushed to the far right with
-       a pure black surface and a lighter graphite border so it reads clearly
-       without competing with Save. The colorful beer emoji and the full
-       "Pay me a beer" label may widen it; the height stays toolbar-aligned.
-       The emoji gives a short clink every 10s unless reduced motion is on. */
+    /* Amber-metal support button. It shares the 52px toolbar height, 6px
+       corners and compact padding of the neighboring control boxes, but uses
+       an illuminated amber edge and gradient contained entirely inside its
+       own rectangle: no outer glow, blur or shadow bleeds onto the toolbar.
+       The beer sits above the label; the emoji clinks every 10s unless
+       reduced motion is on. */
     /* The support button is now the toolbar's last child, so the existing
        :last-child rule no longer reaches the final control section. Keep the
        original borderless end-of-toolbar look. */
@@ -15,19 +16,32 @@
     .tb-btn--donation {
       margin-left: auto;
       flex-shrink: 0;
-      color: var(--orange-bright);
-      background-color: #000000;
-      border-color: #55555f;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.03),
-        0 1px 3px rgba(0, 0, 0, 0.6);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+      padding: 8px 12px;
+      border-radius: 6px;
+      color: #fbbf24;
+      background-color: #17110a;
+      background-image: linear-gradient(180deg, rgba(245, 158, 11, 0.22) 0%, rgba(217, 119, 6, 0.14) 100%);
+      border: 1px solid #f59e0b;
+      box-shadow: none;
+      white-space: nowrap;
+      transition: all 0.18s ease-in-out;
+    }
+
+    .tb-btn--donation span {
+      white-space: nowrap;
     }
 
     .tb-btn--donation .donation-icon {
       font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
       font-size: 18px;
       line-height: 1;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
+      color: #fbbf24;
+      filter: none;
       transform-origin: 50% 80%;
       animation: donation-beer-toast 10s ease-in-out infinite;
     }
@@ -57,13 +71,19 @@
     }
 
     .tb-btn--donation:hover,
+    .tb-btn--donation:focus-visible,
+    .tb-btn--donation:active {
+      color: #0b0b0c;
+      background-color: #f59e0b;
+      background-image: none;
+      border-color: #f59e0b;
+      box-shadow: none;
+      transform: translateY(-1px) scale(1.01);
+    }
+
     .tb-btn--donation:focus-visible {
-      color: var(--orange-bright);
-      background-color: var(--bg-surface);
-      border-color: var(--orange-primary);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.05),
-        0 3px 12px rgba(0, 0, 0, 0.75);
+      outline: 2px solid #0b0b0c;
+      outline-offset: -3px;
     }
 
     #donationModal .modal-box--donation {
