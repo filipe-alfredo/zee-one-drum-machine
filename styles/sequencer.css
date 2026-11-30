@@ -721,16 +721,16 @@
     .track-volume-drawer.open { display: block; }
     .track-volume-drawer-inner {
       position: absolute; top: 0; right: 0; height: 100%;
-      width: min(132px, calc(100vw - 24px));
+      width: min(140px, calc(100vw - 16px));
       background: var(--bg-surface);
       border-left: 1px solid var(--border-strong);
       box-shadow: -8px 0 24px rgba(0,0,0,0.45);
       display: flex; flex-direction: column;
-      padding: 20px 16px calc(20px + var(--safe-bottom)); gap: 16px;
+      padding: 16px 12px calc(20px + var(--safe-bottom)); gap: 12px;
     }
-    .track-volume-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--text-secondary); font-family: "Rajdhani", sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; }
-    .track-volume-drawer-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .track-volume-drawer-head { display: flex; align-items: center; justify-content: flex-end; gap: 8px; color: var(--text-secondary); font-family: "Rajdhani", sans-serif; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    .track-volume-drawer-title { display: none; }
     .track-volume-drawer-close { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--bg-deep); color: var(--text-secondary); cursor: pointer; flex-shrink: 0; }
     .track-volume-drawer-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 0; }
-    .track-volume-drawer-slider { -webkit-appearance: slider-vertical; appearance: slider-vertical; writing-mode: bt-lr; width: 56px; height: min(360px, 55vh); accent-color: var(--orange-primary); cursor: pointer; }
+    .track-volume-drawer-slider { -webkit-appearance: slider-vertical; appearance: slider-vertical; writing-mode: bt-lr; width: 72px; height: min(520px, 68vh); accent-color: var(--orange-primary); cursor: pointer; }
     .track-volume-drawer-readout { font-family: "JetBrains Mono", monospace; font-size: 14px; font-weight: 700; color: var(--orange-bright); }
