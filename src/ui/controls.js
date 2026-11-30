@@ -128,8 +128,21 @@ export class Controls {
   bindToolbar() {
     this.sidebarButton = document.getElementById('btnToggleSidebar');
     this.topbarButton = document.getElementById('btnToggleTopbar');
+    this.patternsDrawerButton = document.getElementById('btnPatternsDrawer');
     this.sidebarButton.addEventListener('click', () => this.onToggleSidebar());
     this.topbarButton.addEventListener('click', () => this.onToggleTopbar());
+    if (this.patternsDrawerButton) {
+      this.patternsDrawerButton.addEventListener('click', () => this.onToggleSidebar());
+    }
+    this.toolbarMoreButton = document.getElementById('btnToolbarMore');
+    if (this.toolbarMoreButton) {
+      this.toolbarMoreButton.addEventListener('click', () => {
+        const toolbar = document.querySelector('.main-toolbar');
+        const expanded = toolbar.classList.toggle('toolbar-expanded');
+        this.toolbarMoreButton.setAttribute('aria-expanded', String(expanded));
+        this.toolbarMoreButton.classList.toggle('active', expanded);
+      });
+    }
     document.getElementById('btnDonation').addEventListener('click', () => this.onOpenDonation());
     document.getElementById('btnOpen').addEventListener('click', () => this.openWorkspace());
     document.getElementById('btnSave').addEventListener('click', () => {
@@ -230,6 +243,11 @@ export class Controls {
       'Expand the pattern sidebar',
       'Collapse the pattern sidebar',
     );
+    if (this.patternsDrawerButton) {
+      const isCollapsed = Boolean(collapsed);
+      this.patternsDrawerButton.setAttribute('aria-expanded', String(!isCollapsed));
+      this.patternsDrawerButton.classList.toggle('active', !isCollapsed);
+    }
   }
 
   setTopbarCollapsed(collapsed) {
