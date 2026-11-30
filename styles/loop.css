@@ -161,21 +161,6 @@ body.loop-maximized .loop-restore-icon {
   border-color: var(--orange-primary);
 }
 
-.loop-more-wrap {
-  display: contents;
-}
-
-.loop-btn--more {
-  display: none;
-  min-width: 44px;
-  padding: 0 10px;
-  font-size: 18px;
-  line-height: 1;
-}
-
-.loop-actions-menu {
-  display: contents;
-}
 
 .loop-grid-viewport {
   flex: 1;
@@ -684,44 +669,23 @@ body.loop-maximized .loop-toolbar {
     min-width: 44px;
     padding: 0 10px;
     flex: 1 1 auto;
+    gap: 6px;
   }
 
-  .loop-more-wrap {
-    display: block;
-    position: relative;
-    margin-left: auto;
-    flex: 0 0 auto;
+  .loop-btn .loop-btn-label {
+    display: none;
   }
 
-  .loop-btn--more {
-    display: inline-flex;
+  .loop-btn--mode,
+  #btnClearLoop,
+  #btnExportLoop {
+    flex: 0 0 44px;
     width: 44px;
-    min-width: 44px;
     padding: 0;
   }
 
-  .loop-actions-menu {
+  .loop-btn--mode::before {
     display: none;
-    position: fixed;
-    z-index: 1200;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-strong);
-    border-radius: 6px;
-    padding: 4px;
-    gap: 4px;
-    flex-direction: column;
-    min-width: 180px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  }
-
-  .loop-actions-menu.open {
-    display: flex;
-  }
-
-  .loop-actions-menu .loop-btn {
-    width: 100%;
-    justify-content: flex-start;
-    flex: 0 0 auto;
   }
 
   .loop-grid-viewport {

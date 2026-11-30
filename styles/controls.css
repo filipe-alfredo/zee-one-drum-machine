@@ -343,6 +343,10 @@
       filter: none;
     }
 
+    .tb-btn.play-btn .icon-stop { display: none; }
+    .tb-btn.play-btn.active-playing .icon-play { display: none; }
+    .tb-btn.play-btn.active-playing .icon-stop { display: block; }
+
     /* Play stays neutral until it is actually playing. */
     .tb-btn.play-btn.active-playing {
       background-color: var(--orange-primary);
@@ -858,7 +862,7 @@
 
     @media (max-width: 640px) {
       .top-menubar {
-        padding: 0 8px;
+        padding: 0 0 0 8px;
         gap: 6px;
       }
 
@@ -940,18 +944,15 @@
         margin-left: auto;
       }
 
-      /* Mobile main bar order: patterns -> play -> more -> hide -> clear */
+      /* Mobile main bar order: patterns -> play -> signature -> more(last) */
       #btnPatternsDrawer { order: 1; }
       #btnPlay { order: 2; }
-      #btnToolbarMore { order: 3; }
-      #btnClearKit { order: 4; }
-      #btnClearAll { order: 5; }
+      .toolbar-section--sig .control-box--sig { order: 3; }
+      #btnToolbarMore { order: 6; }
 
       #btnPatternsDrawer,
       #btnPlay,
-      #btnToolbarMore,
-      #btnClearKit,
-      #btnClearAll {
+      #btnToolbarMore {
         flex: 1 1 0;
         min-width: 44px;
         padding: 6px 4px;
@@ -959,10 +960,26 @@
 
       #btnPatternsDrawer span,
       #btnPlay span,
-      #btnToolbarMore span,
-      #btnClearKit span,
-      #btnClearAll span {
+      #btnToolbarMore span {
         display: none;
+      }
+
+      .toolbar-section--sig .control-box--sig {
+        flex: 0 1 auto;
+        min-width: 0;
+        height: 52px;
+        padding: 4px 8px;
+        gap: 2px;
+      }
+
+      .toolbar-section--sig .control-box--sig .control-label {
+        display: none;
+      }
+
+      .toolbar-section--sig .control-box--sig .sig-select {
+        min-width: 64px;
+        height: 30px;
+        padding: 0 6px;
       }
 
       #btnToolbarMore svg {
@@ -985,23 +1002,42 @@
         order: 10;
       }
 
-      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo {
-        flex-direction: column;
-        align-items: stretch;
+      .main-toolbar.toolbar-expanded #btnClearKit,
+      .main-toolbar.toolbar-expanded #btnClearAll {
+        display: flex;
+        flex: 1 1 calc(50% - 4px);
+        min-width: 0;
+        order: 11;
+        min-height: 44px;
       }
 
-      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo .control-label {
+      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo,
+      .main-toolbar.toolbar-expanded .toolbar-section--more .global-volume-box {
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo .tempo-header,
+      .main-toolbar.toolbar-expanded .toolbar-section--more .global-volume-box .volume-header {
+        width: auto;
+        margin-bottom: 0;
+        gap: 6px;
+        flex: 0 0 auto;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo .control-label,
+      .main-toolbar.toolbar-expanded .toolbar-section--more .global-volume-box .control-label {
         display: inline;
         font-size: 10px;
+        min-width: 42px;
       }
 
-      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo .tempo-header {
-        width: 100%;
-        justify-content: space-between;
-      }
-
-      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo input[type="range"].orange-range {
-        width: 100%;
+      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo input[type="range"].orange-range,
+      .main-toolbar.toolbar-expanded .toolbar-section--more .global-volume-box input[type="range"].orange-range {
+        width: auto;
+        flex: 1 1 80px;
+        min-width: 0;
       }
 
       .tb-btn {
