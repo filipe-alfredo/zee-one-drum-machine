@@ -637,7 +637,7 @@ export class SequencerGrid {
     const ds = drawer.querySelector('.track-volume-drawer-slider');
     ds.value = String(pct);
     drawer.querySelector('.track-volume-drawer-num').textContent = String(pct);
-    drawer.querySelector('.track-volume-drawer-title').textContent = track.name;
+    drawer.querySelector('.track-volume-drawer-title').textContent = 'Volume';
     drawer.classList.add('open');
   }
 
