@@ -857,6 +857,48 @@
     }
 
     @media (max-width: 640px) {
+      .top-menubar {
+        padding: 0 8px;
+        gap: 6px;
+      }
+
+      .brand-left {
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .zeeone-brand {
+        gap: 6px;
+        padding-right: 8px;
+      }
+
+      .zeeone-logo-svg {
+        width: 26px;
+        height: 26px;
+      }
+
+      .zeeone-title {
+        font-size: 13px;
+        letter-spacing: 1px;
+      }
+
+      .zeeone-sub {
+        display: none;
+      }
+
+      .menubar-items {
+        gap: 2px;
+      }
+
+      .menu-trigger {
+        padding: 6px 8px;
+        font-size: 13px;
+      }
+
+      .top-right-group {
+        gap: 4px;
+      }
+
       .main-toolbar {
         gap: 6px;
         padding: 6px 8px;

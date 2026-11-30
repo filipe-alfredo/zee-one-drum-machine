@@ -525,6 +525,31 @@
       .track-volume-slider {
         width: 36px;
       }
+
+      .drum-panel .panel-bar {
+        align-items: flex-start;
+        gap: 6px;
+      }
+
+      .grid-header-right {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+
+      .pattern-meta-pill {
+        grid-column: 1 / -1;
+        width: 100%;
+        padding: 6px 10px;
+      }
+
+      .tracks-btn,
+      .kit-modal-btn {
+        min-height: 44px;
+        padding: 8px 10px;
+        width: 100%;
+      }
     }
 
     @media (pointer: coarse) and (max-width: 900px) {
