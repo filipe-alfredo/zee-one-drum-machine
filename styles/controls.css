@@ -888,6 +888,8 @@
 
       .menubar-items {
         gap: 2px;
+        flex: 1;
+        align-items: center;
       }
 
       .menu-trigger {
@@ -896,7 +898,7 @@
       }
 
       .top-right-group {
-        gap: 4px;
+        display: none;
       }
 
       .main-toolbar {
@@ -935,7 +937,7 @@
 
       .topbar-donation-btn {
         display: inline-flex;
-        margin-left: 2px;
+        margin-left: auto;
       }
 
       .main-toolbar.toolbar-expanded .toolbar-section--more {

@@ -81,8 +81,12 @@ export class LoopPanel {
         if (willOpen) {
           const rect = this.moreButton.getBoundingClientRect();
           const menuW = 190;
+          const menuH = 110;
           const left = Math.max(8, Math.min(rect.right - menuW, window.innerWidth - menuW - 8));
-          const top = Math.min(rect.bottom + 4, window.innerHeight - 110);
+          const spaceBelow = window.innerHeight - rect.bottom - 8;
+          const top = spaceBelow >= menuH
+            ? rect.bottom + 4
+            : Math.max(8, rect.top - menuH - 4);
           this.actionsMenu.style.left = `${left}px`;
           this.actionsMenu.style.top = `${top}px`;
           this.actionsMenu.classList.add('open');
