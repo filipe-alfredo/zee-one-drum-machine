@@ -161,6 +161,7 @@ export class SequencerGrid {
       header.classList.remove('dragging');
       this.clearDropIndicators();
     });
+    this.bindTouchReorder(dragGrip, track, header);
 
     const nameWrap = createElement('div', {
       className: 'track-name-wrap',
@@ -267,6 +268,93 @@ export class SequencerGrid {
     for (const row of this.matrix.querySelectorAll('.seq-row')) {
       row.classList.remove('drop-before', 'drop-after');
     }
+  }
+
+  /**
+   * Touch/pen fallback for row reordering. Mouse input keeps the existing
+   * HTML5 drag/drop path; touch pointers cannot reliably start a native drag,
+   * so the same grip drives a small pointer session and reuses moveTrack().
+   */
+  bindTouchReorder(grip, track, header) {
+    grip.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' || (event.button !== 0 && event.pointerType !== 'touch')) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const sourceRow = grip.closest('.seq-row');
+      const sourceId = sourceRow?.dataset.trackId || track.id;
+      const pointerId = event.pointerId;
+      let targetId = null;
+      let insertAfter = false;
+      let active = true;
+
+      try {
+        if (grip.setPointerCapture) grip.setPointerCapture(pointerId);
+      } catch (_) {
+        // Capture is an enhancement; elementFromPoint still tracks the finger.
+      }
+
+      header.classList.add('dragging');
+      document.body.classList.add('reordering-track');
+
+      const updateTarget = pointerEvent => {
+        this.clearDropIndicators();
+        const hit = document.elementFromPoint(pointerEvent.clientX, pointerEvent.clientY);
+        const row = hit && hit.closest ? hit.closest('.seq-row') : null;
+        targetId = row && row.dataset.trackId !== sourceId ? row.dataset.trackId : null;
+        insertAfter = false;
+        if (!row || !targetId) return;
+
+        const rect = row.getBoundingClientRect();
+        insertAfter = pointerEvent.clientY > rect.top + rect.height / 2;
+        row.classList.add(insertAfter ? 'drop-after' : 'drop-before');
+      };
+
+      let finish;
+      const cleanup = () => {
+        grip.removeEventListener('pointermove', onMove);
+        grip.removeEventListener('pointerup', onUp);
+        grip.removeEventListener('pointercancel', onCancel);
+        grip.removeEventListener('lostpointercapture', onLost);
+        header.classList.remove('dragging');
+        document.body.classList.remove('reordering-track');
+        this.clearDropIndicators();
+        try {
+          if (grip.hasPointerCapture && grip.hasPointerCapture(pointerId)) {
+            grip.releasePointerCapture(pointerId);
+          }
+        } catch (_) {}
+      };
+      const onMove = pointerEvent => {
+        if (!active || pointerEvent.pointerId !== pointerId) return;
+        pointerEvent.preventDefault();
+        updateTarget(pointerEvent);
+      };
+      const onUp = pointerEvent => finish(pointerEvent, true);
+      const onCancel = pointerEvent => finish(pointerEvent, false);
+      const onLost = pointerEvent => finish(pointerEvent, false);
+
+      finish = (pointerEvent, commit) => {
+        if (!active || pointerEvent.pointerId !== pointerId) return;
+        active = false;
+        const destination = targetId;
+        const after = insertAfter;
+        cleanup();
+        if (!commit || !destination) return;
+        if (this.state.moveTrack(sourceId, destination, after)) {
+          this.render();
+          const moved = this.state.getTrack(sourceId);
+          this.toast.show(`Reordered: ${moved ? moved.name : 'Track'}`);
+        }
+      };
+
+      grip.addEventListener('pointermove', onMove);
+      grip.addEventListener('pointerup', onUp);
+      grip.addEventListener('pointercancel', onCancel);
+      grip.addEventListener('lostpointercapture', onLost);
+      updateTarget(event);
+    });
   }
 
   bindRowReorder(row, track) {

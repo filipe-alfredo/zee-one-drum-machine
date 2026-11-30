@@ -164,6 +164,7 @@ body.loop-maximized .loop-restore-icon {
 .loop-grid-viewport {
   flex: 1;
   overflow: auto;
+  touch-action: pan-x pan-y;
   padding: 6px 8px 2px;
 }
 
@@ -340,6 +341,7 @@ body.loop-maximized .loop-restore-icon {
   position: relative;
   z-index: 1;
   padding: 0;
+  touch-action: manipulation;
   background: transparent;
   border: none;
   border-right: 1px solid rgba(255, 255, 255, 0.035);
@@ -581,5 +583,69 @@ body.loop-maximized .loop-toolbar {
 @media (max-height: 760px) {
   :root {
     --loop-height: 148px;
+  }
+
+  .loop-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .loop-title-group {
+    min-width: auto;
+    flex-shrink: 0;
+  }
+
+  .loop-button-group,
+  .loop-panel-actions {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --loop-height: clamp(150px, 24dvh, 220px);
+    --loop-cell-size: 18px;
+    --loop-label-width: 110px;
+  }
+
+  .loop-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .loop-title-group {
+    min-width: auto;
+    flex-shrink: 0;
+  }
+
+  .loop-button-group,
+  .loop-panel-actions {
+    flex-wrap: nowrap;
+  }
+
+  .loop-btn {
+    height: 32px;
+    min-width: 44px;
+    padding: 0 8px;
+  }
+
+  .loop-grid-viewport {
+    padding: 6px 8px 4px;
+  }
+
+  .loop-row {
+    height: 32px;
+    margin-bottom: 4px;
+  }
+
+  .loop-row-bpm {
+    height: 28px;
+  }
+
+  .loop-row-remove {
+    width: 28px;
+    height: 28px;
   }
 }
