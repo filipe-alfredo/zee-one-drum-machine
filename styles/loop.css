@@ -608,6 +608,34 @@ body.loop-maximized .loop-toolbar {
     --loop-label-width: 110px;
   }
 
+  /* M7: sidebar becomes a drawer; override the desktop rail rules. */
+  .patterns-sidebar,
+  body.sidebar-collapsed .patterns-sidebar {
+    width: min(320px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+    min-width: 0;
+    max-width: 320px;
+  }
+
+  body.sidebar-collapsed .patterns-sidebar .panel-title,
+  body.sidebar-collapsed .patterns-sidebar .sidebar-actions,
+  body.sidebar-collapsed .patterns-sidebar .search-box-wrap,
+  body.sidebar-collapsed .patterns-sidebar .patterns-col-head,
+  body.sidebar-collapsed .patterns-sidebar .patterns-scroll {
+    display: flex;
+  }
+
+  body.sidebar-collapsed .patterns-sidebar .patterns-scroll {
+    display: block;
+  }
+
+  body.sidebar-collapsed .patterns-sidebar .panel-bar {
+    min-height: 0;
+    padding: 8px 10px;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
   .loop-toolbar {
     flex-wrap: nowrap;
     overflow-x: auto;

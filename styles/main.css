@@ -774,3 +774,64 @@
         max-height: min(80dvh, calc(100dvh - 40px - var(--safe-top) - var(--safe-bottom)));
       }
     }
+
+    /* M7 mobile: stacked layout + patterns drawer. Desktop remains unchanged. */
+    .sidebar-backdrop {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      .workspace {
+        flex-direction: column;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 6px;
+        gap: 6px;
+      }
+
+      .layout-splitter--vertical,
+      .layout-splitter--horizontal {
+        display: none;
+      }
+
+      .drum-panel {
+        min-height: 52dvh;
+        flex: 0 0 auto;
+      }
+
+      .loop-panel {
+        flex: 0 0 auto;
+        min-height: 180px;
+      }
+
+      .sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 520;
+      }
+
+      body:not(.sidebar-collapsed) .sidebar-backdrop {
+        display: block;
+      }
+
+      .patterns-sidebar {
+        position: fixed;
+        top: calc(44px + var(--safe-top));
+        bottom: var(--safe-bottom);
+        left: var(--safe-left);
+        width: min(320px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+        min-width: 0;
+        max-width: 320px;
+        z-index: 530;
+        box-shadow: 8px 0 32px rgba(0, 0, 0, 0.6);
+        transform: translateX(0);
+        transition: transform 0.18s ease;
+      }
+
+      body.sidebar-collapsed .patterns-sidebar {
+        transform: translateX(calc(-100% - 16px));
+        box-shadow: none;
+      }
+    }

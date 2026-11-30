@@ -178,6 +178,16 @@ class DrumMachineApp {
     installResizeHandles();
     installTrackNameResize();
     window.addEventListener('resize', () => this.onViewportResize());
+    document.getElementById('sidebarBackdrop')?.addEventListener('click', () => {
+      if (this.sidebarCompact) this.setSidebarCollapsed(true);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && this.sidebarCompact && !this.sidebarCollapsed) {
+        const modalOpen = document.querySelector('.modal-backdrop.open');
+        if (modalOpen) return;
+        this.setSidebarCollapsed(true);
+      }
+    });
     this.setSidebarCollapsed(this.sidebarCollapsed);
     this.refreshAllUI();
     this.startup.open();
@@ -260,6 +270,11 @@ class DrumMachineApp {
 
   afterPatternSelected(pattern, hiddenTracks = []) {
     this.refreshWorkspaceUI();
+    // On mobile the patterns sidebar is a drawer; close it after selection so
+    // the user lands on the grid without an extra tap.
+    if (this.sidebarCompact && !this.sidebarCollapsed) {
+      this.setSidebarCollapsed(true);
+    }
     if (!pattern || !Array.isArray(hiddenTracks) || hiddenTracks.length === 0) return;
 
     const names = hiddenTracks.map(track => track.name).join(', ');

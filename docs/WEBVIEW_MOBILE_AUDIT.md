@@ -300,3 +300,24 @@ Reproduced with CDP using the exact same server as `npm start`, first at 1440×9
 `DrumMachineApp` now tracks the compact breakpoint and listens for `resize`. Entering phone width collapses the rail and leaving it restores the state that was active before the switch. A manual toggle is kept as the user's choice and is not overwritten while the width stays in the same range. The collapse logic was centralized in `setSidebarCollapsed()` so the toggle button, the DOM class and the controls aria state cannot drift apart.
 
 The harness adds a live-resize scenario after the audio checks: it loads at 1440, switches to 390 without reloading, and asserts the rail is 42px and the matrix is at least 300px. Verification after the fix: mobile harness **18/18**, `npm test` **103/103**, `run-all-status.mjs` 13 harnesses all status 0, visual comparison at 1440×900 unchanged (0 / 1,296,000 pixels). The report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-resize-fix.json`.
+
+## M7 implementation (applied)
+
+M7 addressed the mobile UX feedback that the responsive layout was functional but dense. On `<=640px`, the app now uses a stacked layout and drawer navigation; desktop/tablet/landscape behavior remains unchanged.
+
+- **Stacked layout**: `.workspace` becomes a vertical column (`overflow-y: auto`), the sidebar splitter is hidden, and the drum grid and loop panel stack full-width.
+- **Patterns drawer**: the pattern sidebar becomes a fixed left drawer (off-canvas by default). A `Patterns` toolbar button opens it; backdrop click, Escape, or selecting a pattern closes it. The old 42px rail is no longer used on phone width.
+- **Compact toolbar**: toolbar wraps on mobile. Always-visible controls are Patterns, Play, Stop, Tempo, and More. File/clear/Time Signature/Master Volume/Donation move behind `More`. No horizontal toolbar scroll-snap.
+- **Layout safety**: the tempo range had a specificity bug causing 16px document overflow at 390px; fixed with `input[type="range"].orange-range` scoped under `.control-box--tempo` and `max-width: 100%`.
+
+Verification after M7:
+
+| Check | Result |
+| --- | --- |
+| Mobile layout harness (`18/18` checks, M7 drawer/toolbar assertions) | PASS |
+| `npm test` | 102/102 |
+| `run-all-status.mjs` | 13 harnesses, all status 0 |
+| Visual comparison at 1440×900 | 0 computed-style differences, 0 / 1,296,000 changed pixels |
+| Console/runtime errors | None |
+
+The M7 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-baseline.json`.

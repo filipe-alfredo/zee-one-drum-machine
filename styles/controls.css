@@ -306,6 +306,10 @@
       stroke: var(--orange-bright);
     }
 
+    .tb-btn--mobile-only {
+      display: none;
+    }
+
     .tb-btn--muted {
       background-color: #1b1b20;
       border-color: #2e2e36;
@@ -848,34 +852,85 @@
       .main-toolbar {
         gap: 6px;
         padding: 6px 8px;
-        scroll-snap-type: x proximity;
+        flex-wrap: wrap;
+        overflow-x: visible;
+        scroll-snap-type: none;
       }
 
       .main-toolbar > .toolbar-section {
         gap: 6px;
-        padding-right: 6px;
-        scroll-snap-align: start;
+        padding-right: 0;
+        border-right: none;
+        scroll-snap-align: none;
+      }
+
+      .toolbar-section--more,
+      .control-box--more,
+      .toolbar-item--more {
+        display: none;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more,
+      .main-toolbar.toolbar-expanded .control-box--more,
+      .main-toolbar.toolbar-expanded .toolbar-item--more {
+        display: flex;
       }
 
       .tb-btn {
-        min-width: 60px;
-        padding: 6px 9px;
+        min-width: 52px;
+        padding: 6px 8px;
       }
 
-      /* Avoid a large auto gap inside the horizontally scrolling toolbar. */
+      .tb-btn--mobile-only {
+        display: flex;
+      }
+
+      .tb-btn--more-toggle.active {
+        border-color: var(--orange-primary);
+        color: var(--orange-bright);
+      }
+
       #btnDonation {
-        margin-left: 8px;
+        margin-left: auto;
+      }
+
+      .control-box--tempo {
+        padding: 6px 8px;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      .control-box--tempo input[type="range"].orange-range {
+        width: 72px;
+        max-width: 100%;
+      }
+
+      .control-box--tempo .tempo-readout span {
+        display: none;
+      }
+
+      .control-box--tempo .num-input {
+        width: 44px;
+        min-width: 44px;
+        padding: 0 2px;
+      }
+
+      .control-box--tempo .control-label {
+        display: none;
+      }
+
+      .control-box--tempo .tempo-header {
+        margin-bottom: 0;
+      }
+
+      .control-box--tempo {
+        max-width: 124px;
       }
 
       .collapse-toggle {
         width: 44px;
         height: 44px;
         flex-basis: 44px;
-      }
-
-      .patterns-sidebar {
-        width: clamp(190px, min(52vw, var(--sidebar-width, 315px)), 315px);
-        min-width: 190px;
       }
 
       .mini-pill-btn,
