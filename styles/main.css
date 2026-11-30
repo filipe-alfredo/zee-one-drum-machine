@@ -11,10 +11,21 @@
       background-color: var(--bg-deep);
       color: var(--text-primary);
       height: 100vh;
+      height: 100dvh;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
       display: flex;
       flex-direction: column;
       overflow: hidden;
       font-size: 12px;
+    }
+
+    /* Keep native pull-to-refresh/rubber-banding from hijacking app panes. */
+    .main-toolbar,
+    .patterns-scroll,
+    .matrix-viewport,
+    .loop-grid-viewport,
+    .modal-body {
+      overscroll-behavior: contain;
     }
 
 /* ================= MAIN WORKSPACE ================= */
@@ -100,7 +111,7 @@
       align-items: center;
       justify-content: center;
       z-index: 600;
-      padding: 16px;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
     }
 
     .modal-backdrop.open {
@@ -114,6 +125,7 @@
       width: 100%;
       max-width: 620px;
       max-height: 85vh;
+      max-height: min(85vh, calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom)));
       display: flex;
       flex-direction: column;
       box-shadow: 0 24px 52px rgba(0, 0, 0, 0.85);
@@ -341,8 +353,8 @@
 
     .toast {
       position: fixed;
-      bottom: 18px;
-      right: 18px;
+      bottom: calc(18px + var(--safe-bottom));
+      right: calc(18px + var(--safe-right));
       background-color: var(--bg-elevated);
       border-left: 4px solid var(--orange-primary);
       border-top: 1px solid var(--border-strong);

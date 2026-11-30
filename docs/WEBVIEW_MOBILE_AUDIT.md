@@ -90,3 +90,25 @@ Before changing UI code, confirm the baseline document and harness results. M1 w
 - no content is hidden by a simulated notch/status bar;
 - landscape at 844×390 keeps loop and modal content reachable;
 - `npm test` remains green and the visual diff remains 0 at desktop size.
+
+## M1 implementation (applied)
+
+M1 kept the changes to the responsive foundation:
+
+- `index.html`: `viewport-fit=cover` added to the existing viewport meta, with zoom left enabled.
+- `styles/themes.css`: `--safe-top`, `--safe-right`, `--safe-bottom` and `--safe-left` tokens using `env(safe-area-inset-*, 0px)`.
+- `styles/main.css`: `100vh` fallback followed by `100dvh`; safe-area padding on the app shell; safe-area padding on `.modal-backdrop`; safe-area offsets on `.toast`; `overscroll-behavior: contain` on the toolbar, patterns scroll, matrix, loop and modal body.
+- The modal `max-height` keeps `85vh` as fallback and uses `min(85vh, calc(100dvh - 32px - safe areas))` where supported, so desktop and no-notch rendering stay unchanged.
+
+Verification after M1:
+
+| Check | Result |
+| --- | --- |
+| Mobile layout harness (`5/5` checks) | PASS |
+| Viewport/modal overflow vs M0 | Unchanged at all 7 viewports |
+| `npm test` | 102/102 |
+| `run-all-status.mjs` | 13 harnesses, all status 0 |
+| Visual comparison at 1440×900 | 0 computed-style differences, 0 / 1,296,000 changed pixels |
+| Console/runtime errors | None |
+
+The M1 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M1.json`; the pre-M0 snapshot is preserved as `mobile-layout-baseline-M0.json`. Headless emulation confirms the CSS tokens and `viewport-fit` declaration, but a real notch/cutout and virtual keyboard still need a device/emulator check in the final WebView gate.
