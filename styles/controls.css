@@ -306,8 +306,16 @@
       stroke: var(--orange-bright);
     }
 
-    .tb-btn--mobile-only {
+    .tb-btn--mobile-only,
+    .toolbar-section--mobile-only {
       display: none;
+    }
+
+    /* Keep desktop layout identical after splitting tempo from TS/volume. */
+    .toolbar-section--tempo {
+      border-right: none;
+      padding-right: 0;
+      margin-right: -2px;
     }
 
     .tb-btn--muted {
@@ -861,6 +869,7 @@
         gap: 6px;
         padding-right: 0;
         border-right: none;
+        margin-right: 0;
         scroll-snap-align: none;
       }
 
@@ -881,9 +890,15 @@
         padding: 6px 8px;
       }
 
-      .tb-btn--mobile-only {
+      .tb-btn--mobile-only,
+      .toolbar-section--mobile-only {
         display: flex;
       }
+
+      .toolbar-section--primary { order: 0; }
+      .toolbar-section--mobile-only { order: -1; }
+      .toolbar-section--more { order: 10; width: 100%; }
+      .toolbar-item--more { order: 11; }
 
       .tb-btn--more-toggle.active {
         border-color: var(--orange-primary);

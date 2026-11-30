@@ -73,7 +73,7 @@
 
   <!-- ================= MAIN TOOLBAR ================= -->
   <section class="main-toolbar">
-    <div class="toolbar-section toolbar-section--more">
+    <div class="toolbar-section toolbar-section--primary toolbar-section--mobile-only">
       <button class="tb-btn tb-btn--mobile-only" id="btnPatternsDrawer" title="Open patterns" aria-label="Open patterns" aria-expanded="false" aria-controls="patternsSidebar">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -81,6 +81,9 @@
         </svg>
         <span>Patterns</span>
       </button>
+    </div>
+
+    <div class="toolbar-section toolbar-section--more">
       <button class="tb-btn" id="btnNew" title="Create a new workspace (blank grid or default synth kit)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -152,7 +155,7 @@
       </button>
     </div>
 
-    <div class="toolbar-section toolbar-section--primary">
+    <div class="toolbar-section toolbar-section--primary toolbar-section--tempo">
       <div class="control-box control-box--tempo">
         <div class="tempo-header">
           <span class="control-label">Tempo</span>
@@ -163,8 +166,10 @@
         </div>
         <input type="range" class="orange-range" id="tempoSlider" min="40" max="240" value="100" />
       </div>
+    </div>
 
-      <div class="control-box control-box--more">
+    <div class="toolbar-section toolbar-section--more">
+      <div class="control-box">
         <label class="control-label" for="timeSigSelect">Time Signature</label>
         <div class="sig-control-row">
           <select class="sig-select" id="timeSigSelect">
@@ -179,7 +184,7 @@
         </div>
       </div>
 
-      <div class="control-box control-box--more global-volume-box" id="globalVolumeBox" title="Master output volume (applies to playback, audition and WAV export)">
+      <div class="control-box global-volume-box" id="globalVolumeBox" title="Master output volume (applies to playback, audition and WAV export)">
         <div class="volume-header">
           <label class="control-label" for="globalVolumeSlider">Master Volume</label>
           <div class="volume-readout">
