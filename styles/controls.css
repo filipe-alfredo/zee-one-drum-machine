@@ -869,6 +869,7 @@
       .brand-left {
         gap: 8px;
         min-width: 0;
+        flex: 1;
       }
 
       .zeeone-brand {
