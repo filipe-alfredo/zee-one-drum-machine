@@ -182,3 +182,41 @@ Verification after M3:
 | Console/runtime errors | None |
 
 The M3 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M3.json`. The harness now adds one loop row before measuring loop cells and performs a synthetic CDP touch drag from the first row's grip to the third row, verifying the DOM order after release.
+
+## M4 implementation (applied)
+
+M4 focused on modal safe areas, footer reachability and 44px touch targets. It uses `@media (pointer: coarse) and (max-width: 900px)` for touch sizing, so mouse-driven desktop layouts keep their original dimensions even at narrower widths.
+
+- Buttons, selects, text inputs and textareas now have at least 44px height on coarse-pointer devices. Native checkboxes/radios are intentionally excluded because their containing rows are the touch target.
+- Sliders keep their thin visual track but expose a 44px-high input hit area using `::-webkit-slider-runnable-track` / `::-moz-range-track` and larger thumbs. Track rows grow to 48px and the name column to `clamp(320px, min(82vw, 360px), 360px)` so the reorder grip stays clear of the enlarged controls.
+- Modal headers/footers are non-shrinking and modal bodies use `min-height: 0`, so the body scrolls instead of pushing the footer out of view. Phone and short-viewport modals use tighter header/body/footer padding.
+- Short viewports (`max-height: 560px`) cap modal height at `80dvh` and keep `20px + safe-area` padding on both vertical edges. In 844×390 landscape emulation this gives 39px top/bottom gaps and a footer bottom of 350px inside a 390px viewport.
+- `input`, `textarea` and `select` now restore `user-select: text`, overriding the shell-wide selection lock so values can be selected in WebViews.
+
+Touch-target counts (visible controls, both sidebar states):
+
+| Viewport | Coarse pointer | Small targets M3 → M4 |
+| --- | --- | ---: |
+| Tablet 768×1024 | yes | at least 60 sampled → 0 |
+| Phone large 430×932 | yes | at least 60 sampled → 0 |
+| Phone 390×844 | yes | at least 60 sampled → 0 |
+| Phone small 360×780 | yes | at least 60 sampled → 0 |
+| Landscape 844×390 | yes | at least 60 sampled → 0 |
+| Desktop 1440×900 | no | unchanged mouse layout |
+| Small desktop 860×740 | no | unchanged mouse layout |
+
+Matrix overflow increased on phones because the enlarged row controls need a wider name column; it remains contained inside `.matrix-viewport` and does not create document overflow. At 390×844 it moves from 366px to 406px; at 360×780 from 375px to 436px.
+
+Verification after M4:
+
+| Check | Result |
+| --- | --- |
+| Mobile layout harness (`13/13` checks) | PASS |
+| Touch-target count on all coarse-pointer viewports | 0 below 44px |
+| Landscape modal top/bottom gaps | >=39px for all 12 dialogs |
+| `npm test` | 102/102 |
+| `run-all-status.mjs` | 13 harnesses, all status 0 |
+| Visual comparison at 1440×900 | 0 computed-style differences, 0 / 1,296,000 changed pixels |
+| Console/runtime errors | None |
+
+The M4 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M4.json`. A real device/emulator check is still required for the virtual keyboard and physical cutout insets; the harness validates the CSS tokens, coarse-pointer behavior and geometry only.
