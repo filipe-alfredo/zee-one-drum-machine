@@ -3,8 +3,7 @@
        corners and compact padding of the neighboring control boxes, but uses
        layered gold-orange gradients and a lit inner edge contained entirely
        inside its own rectangle: no outer glow, blur or shadow bleeds onto the
-       toolbar. The beer sits above the label; the emoji clinks every 10s unless
-       reduced motion is on. */
+       toolbar. The face is a local image scaled to the available content box. */
     /* The support button is now the toolbar's last child, so the existing
        :last-child rule no longer reaches the final control section. Keep the
        original borderless end-of-toolbar look. */
@@ -16,78 +15,44 @@
     .tb-btn--donation {
       margin-left: auto;
       flex-shrink: 0;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
+      background: none;
+      background-image: none;
+      border: none;
+      box-shadow: none;
+      padding: 0;
       min-width: 0;
-      padding: 8px 12px;
-      border-radius: 6px;
-      color: #f6c66a;
-      background-color: #1a1206;
-      background-image:
-        linear-gradient(105deg, rgba(255, 226, 150, 0.14) 0%, rgba(255, 226, 150, 0) 42%),
-        linear-gradient(180deg, rgba(255, 198, 106, 0.30) 0%, rgba(217, 154, 43, 0.20) 48%, rgba(122, 74, 18, 0.18) 100%);
-      border: 1px solid #d99a2b;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 218, 145, 0.30),
-        inset 0 0 0 1px rgba(217, 154, 43, 0.18);
-      white-space: nowrap;
-      transition: all 0.18s ease-in-out;
+      height: auto;
+      line-height: 0;
+      cursor: pointer;
+      transition: transform 0.18s ease, opacity 0.18s ease;
     }
 
-    .tb-btn--donation span {
-      white-space: nowrap;
-    }
-
-    .tb-btn--donation .donation-icon {
-      font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
-      font-size: 18px;
-      line-height: 1;
-      color: #f6c66a;
+    .tb-btn--donation .donation-image {
+      display: block;
+      /* 52px button - 2px border - 16px padding = 34px of content. The source
+         is 2110x745, so the intrinsic width is about 96px at this height. */
+      height: 52px;
+      width: auto;
+      max-width: 150px;
+      object-fit: contain;
       filter: none;
-      transform-origin: 50% 80%;
-      animation: donation-beer-toast 10s ease-in-out infinite;
-    }
-
-    @keyframes donation-beer-toast {
-      0%, 88%, 100% {
-        transform: translateY(0) rotate(0deg);
-      }
-      90% {
-        transform: translateY(-2px) rotate(-8deg);
-      }
-      92% {
-        transform: translateY(-3px) rotate(7deg);
-      }
-      94% {
-        transform: translateY(-2px) rotate(-4deg);
-      }
-      96% {
-        transform: translateY(-1px) rotate(2deg);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .tb-btn--donation .donation-icon {
-        animation: none;
-      }
     }
 
     .tb-btn--donation:hover,
     .tb-btn--donation:focus-visible,
     .tb-btn--donation:active {
-      color: #160e04;
-      background-color: #d99a2b;
+      background: none;
+      background-color: transparent;
       background-image: none;
-      border-color: #f6c66a;
+      border: none;
       box-shadow: none;
-      transform: translateY(-1px) scale(1.01);
+      transform: scale(1.03);
+      opacity: 0.92;
     }
 
     .tb-btn--donation:focus-visible {
-      outline: 2px solid #160e04;
-      outline-offset: -3px;
+      outline: 2px solid var(--orange-bright);
+      outline-offset: 3px;
     }
 
     #donationModal .modal-box--donation {

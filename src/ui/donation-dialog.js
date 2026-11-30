@@ -48,11 +48,16 @@ export class DonationDialog {
     if (this.features.kofiEnabled) {
       const kofiEmbedUrl = new URL(this.config.kofiUrl);
       if (!kofiEmbedUrl.pathname.endsWith('/')) kofiEmbedUrl.pathname += '/';
+      // Keep the widget aligned with the app's dark/orange theme.
       for (const [key, value] of Object.entries({
         hidefeed: 'true',
         widget: 'true',
         embed: 'true',
         preview: 'true',
+        'primary-color': '#ff6b00',
+        'primary-text-color': '#1a1206',
+        'background-color': '#161618',
+        'text-color': '#f6f6f6',
       })) {
         kofiEmbedUrl.searchParams.set(key, value);
       }
