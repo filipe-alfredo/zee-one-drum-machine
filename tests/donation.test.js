@@ -191,6 +191,30 @@ test('donation beer emoji clinks every 10s with a reduced-motion opt-out', async
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation:\s*none/);
 });
 
+test('support button uses a self-contained amber metal style with the icon above the label', async () => {
+  const css = await readFile(new URL('../styles/donation.css', import.meta.url), 'utf8');
+  const buttonBlock = css.match(/\.tb-btn--donation\s*\{([\s\S]*?)\n\s*\}/)?.[1] ?? '';
+  const hoverBlock = css.match(
+    /\.tb-btn--donation:hover,\s*\.tb-btn--donation:focus-visible,\s*\.tb-btn--donation:active\s*\{([\s\S]*?)\n\s*\}/
+  )?.[1] ?? '';
+
+  assert.match(buttonBlock, /flex-direction:\s*column/);
+  assert.match(buttonBlock, /gap:\s*2px/);
+  assert.match(buttonBlock, /padding:\s*8px 12px/);
+  assert.match(buttonBlock, /border-radius:\s*6px/);
+  assert.match(buttonBlock, /background-image:\s*linear-gradient\(180deg,\s*rgba\(245, 158, 11, 0\.22\)/);
+  assert.match(buttonBlock, /border:\s*1px solid #f59e0b/);
+  assert.match(buttonBlock, /color:\s*#fbbf24/);
+  assert.match(buttonBlock, /box-shadow:\s*none/);
+  assert.match(buttonBlock, /transition:\s*all 0\.18s ease-in-out/);
+
+  assert.match(hoverBlock, /background-color:\s*#f59e0b/);
+  assert.match(hoverBlock, /background-image:\s*none/);
+  assert.match(hoverBlock, /color:\s*#0b0b0c/);
+  assert.match(hoverBlock, /box-shadow:\s*none/);
+  assert.match(hoverBlock, /transform:\s*translateY\(-1px\) scale\(1\.01\)/);
+});
+
 test('QR codes keep extra vertical breathing room outside the white square', async () => {
   const css = await readFile(new URL('../styles/donation.css', import.meta.url), 'utf8');
 
