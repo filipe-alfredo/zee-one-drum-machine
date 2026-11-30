@@ -252,3 +252,34 @@ Verification after M5:
 | Console/runtime errors | None |
 
 The M5 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M5.json`. Headless touch emulation confirms gesture wiring only; an actual iOS/Android device is still needed to confirm audible output, cutout insets, virtual keyboard and native file-download handling.
+
+## M6 implementation (applied)
+
+M6 was the final milestone: persistence and offline hardening.
+
+- Debounced auto-save now reports a blocked write once with a "Use Save As to retry" hint, keeps retrying silently on later mutations, and clears the notice after the next successful write. This avoids toast storms when a WebView download or native file write is repeatedly denied.
+- `openLast()` validates the stored handle shape before using it. A stale or non-cloneable IndexedDB handle produces "No usable recent workspace to open" instead of a raw `TypeError`.
+- The lazy MP3 encoder import clears its cached promise on failure. An offline first attempt fails with "MP3 encoder could not be loaded. Check the connection and try again."; selecting MP3 again after connectivity returns succeeds without reloading the page.
+- `docs/WEBVIEW_INTEGRATION.md` gained an offline-behavior section and documents both failure paths. `docs/AUDIO_ENGINE.md` records the encoder retry.
+
+The harness now uses CDP network emulation after the M5 audio checks:
+
+| Measurement | Result |
+| --- | --- |
+| Step toggle while offline | changed state, no asset requests |
+| Playback while offline | scheduled 2 more notes, transport active |
+| Asset requests during offline editing/playback | 0 |
+| MP3 export while offline | actionable encoder-load message |
+| MP3 export after network restored | `Exported MP3: zeeone_rock_1_100bpm.mp3` |
+
+Verification after M6:
+
+| Check | Result |
+| --- | --- |
+| Mobile layout harness (`17/17` checks) | PASS |
+| `npm test` | 103/103 (new auto-save recovery test) |
+| `run-all-status.mjs` | 13 harnesses, all status 0 |
+| Visual comparison at 1440×900 | 0 computed-style differences, 0 / 1,296,000 changed pixels |
+| Console/runtime errors | None beyond the deliberately blocked offline module request |
+
+The M6 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M6.json`. The rollout is complete; only the real-device/WebView release gate remains (audible output, notch/home-indicator insets, virtual keyboard, native downloads).

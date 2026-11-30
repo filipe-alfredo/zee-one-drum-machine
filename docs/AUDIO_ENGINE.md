@@ -78,7 +78,7 @@ The format modal in `src/ui/export-format-dialog.js` selects one of three encode
 
 - **WAV**: `encodeWavBlob()` writes 16-bit stereo PCM at 44.1 kHz immediately.
 - **M4A**: `MediaRecorder` records the rendered buffer into a live `AudioContext` as `audio/mp4;codecs=mp4a.40.2`; the recorder is stopped by `sourceNode.onended`, and progress is shown in a toast.
-- **MP3**: the lazily imported LAME module converts both channels to 16-bit PCM and encodes them at 192 kbps.
+- **MP3**: the lazily imported LAME module converts both channels to 16-bit PCM and encodes them at 192 kbps. If that import fails (for example an offline WebView with a cold cache), the module promise is cleared so the next attempt can retry instead of failing for the rest of the session.
 
 File stems keep the previous shape — `zeeone_<pattern>_<bpm>bpm` and `zeeone_loop_<rows>rows_<beats>beats` — with the extension following the chosen format.
 

@@ -85,9 +85,18 @@ For WKWebView specifically:
 - IndexedDB is origin-scoped. Changing the app scheme/host/port loses the stored handle.
 - WebViews may evict IndexedDB under storage pressure. Treat **Open Last** as best-effort and keep the plain Open/Save flows available.
 - In WKWebView, where no File System Access handle can be obtained, there is no handle to store, so **Open Last** is not offered. The workspace JSON itself can still be downloaded and reopened through the file input.
-- Custom samples are serialized as base64 data URLs inside the workspace JSON; `AudioBuffer`s are rebuilt by decoding those bytes on load. Large sample kits increase the workspace file size and decode time.
+- A stale or non-cloneable stored handle is ignored with a "No usable recent workspace" message instead of a raw `TypeError`.
+- When a write-back fails (revoked permission, blocked native download, full disk), the user gets one actionable message and further mutations keep retrying silently. The next successful write clears the notice and restores the normal `Auto-Saved` status.
 
-## 5. Donation UI
+## 5. Offline behavior
+
+Once the page has loaded, editing, playback, WAV/M4A export and workspace import continue to work with the network disconnected: fonts, icons, styles, modules and the MP3 encoder are all bundled locally. No service worker is installed and no runtime asset is fetched from a CDN.
+
+The one lazy asset is `src/vendor/lamejs.js`, imported only when MP3 is selected. If that import fails (offline WebView with a cold cache), the export reports "MP3 encoder could not be loaded" and the failed module promise is discarded, so selecting MP3 again after connectivity returns succeeds in the same session.
+
+For a fully offline-first WebView, preload/bundle the app with the host's asset handler so module URLs resolve without a network round trip. Do not assume the browser HTTP cache will hold the lazy encoder on a first launch.
+
+## 6. Donation UI
 
 The support button opens a dialog with Pix, Bitcoin and Ko-fi tabs. `DONATION_CONFIG` contains only public destinations (Pix key, Bitcoin address, Ko-fi URL); there is no token, backend or secret in the repository.
 
@@ -95,9 +104,9 @@ The support button opens a dialog with Pix, Bitcoin and Ko-fi tabs. `DONATION_CO
 - Pix and Bitcoin QR codes are generated locally by `src/ui/qr-code.js`. They need no network access. Both QR containers keep a `40px` white quiet margin.
 - The button keeps the warm gold-orange full-color 🍺 styling from PR #27/#29: `border-radius: 6px`, `padding: 8px 12px`, height `52px`, inset-only highlights, and no outer glow/shadow. Do not restyle it in the WebView host.
 
-## 6. Validation status
+## 7. Validation status
 
-Headless validation covers CSS tokens, touch geometry, coarse-pointer behavior, safe-area math and the audio unlock with synthetic CDP touch events. The M5 harness result is `15/15`; a first touch in a `390×844` touch emulation created exactly one running `AudioContext`, scheduled no audio by itself, and Play subsequently scheduled notes on that same context. The desktop visual comparison remains pixel-identical.
+Headless validation covers CSS tokens, touch geometry, coarse-pointer behavior, safe-area math, the audio unlock with synthetic CDP touch events, and offline behavior with CDP network emulation. The final harness result is `17/17`: a first touch in a `390×844` touch emulation created exactly one running `AudioContext`, scheduled no audio by itself, and Play subsequently scheduled notes on that same context. With the network offline, editing and playback made zero asset requests, MP3 export failed with the actionable message, and the same export succeeded after connectivity was restored. The desktop visual comparison remains pixel-identical.
 
 A real device/emulator pass is still required before release for:
 
