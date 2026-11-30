@@ -927,6 +927,17 @@
         display: flex;
       }
 
+      .toolbar-section--file-actions,
+      .main-toolbar.toolbar-expanded .toolbar-section--file-actions,
+      #btnDonation {
+        display: none !important;
+      }
+
+      .topbar-donation-btn {
+        display: inline-flex;
+        margin-left: 2px;
+      }
+
       .main-toolbar.toolbar-expanded .toolbar-section--more {
         flex-wrap: wrap;
         align-items: stretch;
@@ -962,16 +973,29 @@
       }
 
       .control-box--tempo {
-        padding: 6px 8px;
-        gap: 4px;
+        padding: 4px 8px;
+        gap: 6px;
         min-width: 0;
-        flex: 1 1 120px;
+        flex: 1 1 140px;
         max-width: none;
+        height: 52px;
+        flex-direction: row;
+        align-items: center;
       }
 
-      .control-box--tempo input[type="range"].orange-range {
-        width: 100%;
-        max-width: 100%;
+      .control-box--tempo .tempo-header {
+        margin-bottom: 0;
+        gap: 4px;
+        flex: 0 0 auto;
+        align-items: center;
+      }
+
+      .control-box--tempo .control-label {
+        display: none;
+      }
+
+      .control-box--tempo .tempo-readout {
+        gap: 2px;
       }
 
       .control-box--tempo .tempo-readout span {
@@ -980,19 +1004,17 @@
       }
 
       .control-box--tempo .num-input {
-        width: 48px;
-        min-width: 48px;
+        width: 44px;
+        min-width: 44px;
         padding: 0 2px;
+        height: 30px;
       }
 
-      .control-box--tempo .control-label {
-        display: inline;
-        font-size: 9px;
-      }
-
-      .control-box--tempo .tempo-header {
-        margin-bottom: 0;
-        gap: 6px;
+      .control-box--tempo input[type="range"].orange-range {
+        width: auto;
+        flex: 1 1 60px;
+        min-width: 50px;
+        max-width: 100%;
       }
 
       .collapse-toggle {

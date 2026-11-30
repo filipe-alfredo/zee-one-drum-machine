@@ -144,6 +144,7 @@ export class Controls {
       });
     }
     document.getElementById('btnDonation').addEventListener('click', () => this.onOpenDonation());
+    document.getElementById('btnDonationMobile')?.addEventListener('click', () => this.onOpenDonation());
     document.getElementById('btnOpen').addEventListener('click', () => this.openWorkspace());
     document.getElementById('btnSave').addEventListener('click', () => {
       this.onSaveWorkspace();
