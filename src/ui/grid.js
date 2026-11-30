@@ -36,6 +36,41 @@ export class SequencerGrid {
     document.getElementById('openKitModalBtn').addEventListener('click', () => {
       this.onOpenKit();
     });
+
+    document.addEventListener('click', event => {
+      if (!event.target.closest('.track-more-btn') && !event.target.closest('.track-actions-menu')) {
+        this.closeTrackMenus();
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') this.closeTrackMenus();
+    });
+    this.matrix.closest('.matrix-viewport')?.addEventListener('scroll', () => this.closeTrackMenus(), { passive: true });
+    window.addEventListener('resize', () => this.closeTrackMenus(), { passive: true });
+  }
+
+  closeTrackMenus(exceptMenu = null) {
+    for (const menu of this.matrix.querySelectorAll('.track-actions-menu.open')) {
+      if (menu === exceptMenu) continue;
+      menu.classList.remove('open');
+      const btn = menu.parentElement?.querySelector('.track-more-btn');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  toggleTrackMenu(button, menu) {
+    const willOpen = !menu.classList.contains('open');
+    this.closeTrackMenus(willOpen ? menu : null);
+    menu.classList.toggle('open', willOpen);
+    button.setAttribute('aria-expanded', String(willOpen));
+    if (willOpen) {
+      const rect = button.getBoundingClientRect();
+      const menuW = 196;
+      const left = Math.max(8, Math.min(rect.right - menuW, window.innerWidth - menuW - 8));
+      const top = Math.min(rect.bottom + 4, window.innerHeight - 56);
+      menu.style.left = `${left}px`;
+      menu.style.top = `${top}px`;
+    }
   }
 
   render() {
@@ -241,7 +276,28 @@ export class SequencerGrid {
       dataset: { act: 'hide' },
     });
 
-    controls.append(volumeWrap, muteButton, soloButton, loadButton, hideButton);
+    const actionsMenu = createElement('div', {
+      className: 'track-actions-menu',
+      attributes: { role: 'menu', 'aria-label': `Actions for ${track.name}` },
+    });
+    actionsMenu.append(muteButton, soloButton, loadButton, hideButton);
+
+    const moreButton = createElement('button', {
+      className: 'track-more-btn',
+      text: '⋮',
+      title: `More actions for ${track.name}`,
+      attributes: {
+        'aria-haspopup': 'menu',
+        'aria-expanded': 'false',
+        'aria-label': `More actions for ${track.name}`,
+      },
+    });
+    moreButton.addEventListener('click', event => {
+      event.stopPropagation();
+      this.toggleTrackMenu(moreButton, actionsMenu);
+    });
+
+    controls.append(volumeWrap, moreButton, actionsMenu);
     header.append(nameWrap, nameResizer, controls);
 
     volumeWrap.addEventListener('click', event => event.stopPropagation());
@@ -431,6 +487,7 @@ export class SequencerGrid {
   }
 
   handleTrackAction(track, action) {
+    this.closeTrackMenus();
     if (action === 'mute') {
       this.state.toggleMute(track.id);
       this.render();

@@ -226,6 +226,34 @@
       align-items: center;
       gap: 3px;
       flex-shrink: 0;
+      position: relative;
+    }
+
+    .track-more-btn {
+      display: none;
+      background-color: var(--bg-deep);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      font-size: 16px;
+      font-weight: 700;
+      width: 28px;
+      height: 28px;
+      border-radius: 4px;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .track-more-btn:hover,
+    .track-more-btn[aria-expanded="true"] {
+      border-color: var(--orange-primary);
+      color: var(--orange-bright);
+    }
+
+    .track-actions-menu {
+      display: contents;
     }
 
     .track-volume-wrap {
@@ -509,17 +537,41 @@
       }
 
       .track-header {
-        width: clamp(240px, min(72vw, var(--track-header-width, 280px)), 280px);
-        min-width: clamp(240px, min(72vw, var(--track-header-width, 280px)), 280px);
+        width: min(var(--track-header-width, 280px), calc(100vw - 96px));
+        min-width: 140px;
+        max-width: calc(100vw - 96px);
       }
 
       .leds-bar {
-        margin-left: clamp(240px, min(72vw, var(--track-header-width, 280px)), 280px);
+        margin-left: min(var(--track-header-width, 280px), calc(100vw - 96px));
       }
 
-      .track-mini-btn {
-        width: 28px;
-        height: 28px;
+      .track-more-btn {
+        display: inline-flex;
+        width: 44px;
+        height: 44px;
+      }
+
+      .track-actions-menu {
+        display: none;
+        position: fixed;
+        z-index: 1200;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        padding: 4px;
+        gap: 4px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      }
+
+      .track-actions-menu.open {
+        display: flex;
+      }
+
+      .track-actions-menu .track-mini-btn {
+        width: 44px;
+        height: 44px;
+        opacity: 1;
       }
 
       .track-volume-slider {
@@ -554,16 +606,22 @@
 
     @media (pointer: coarse) and (max-width: 900px) {
       :root {
-        --row-height: 48px;
+        --row-height: 44px;
       }
 
       .track-header {
-        width: clamp(320px, min(82vw, 360px), 360px);
-        min-width: clamp(320px, min(82vw, 360px), 360px);
+        width: min(var(--track-header-width, 320px), calc(100vw - 96px));
+        min-width: 140px;
+        max-width: calc(100vw - 96px);
       }
 
       .leds-bar {
-        margin-left: clamp(320px, min(82vw, 360px), 360px);
+        margin-left: min(var(--track-header-width, 320px), calc(100vw - 96px));
+      }
+
+      .step-pad {
+        min-width: 44px;
+        flex: 0 0 44px;
       }
 
       .track-drag-grip {
@@ -574,9 +632,32 @@
         min-height: 44px;
       }
 
-      .track-mini-btn {
+      .track-more-btn {
+        display: inline-flex;
         width: 44px;
         height: 44px;
+      }
+
+      .track-actions-menu {
+        display: none;
+        position: fixed;
+        z-index: 1200;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        padding: 4px;
+        gap: 4px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      }
+
+      .track-actions-menu.open {
+        display: flex;
+      }
+
+      .track-actions-menu .track-mini-btn {
+        width: 44px;
+        height: 44px;
+        opacity: 1;
       }
 
       .track-volume-slider {
