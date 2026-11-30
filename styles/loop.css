@@ -606,7 +606,7 @@ body.loop-maximized .loop-toolbar {
 @media (max-width: 640px) {
   :root {
     --loop-height: clamp(150px, 24dvh, 220px);
-    --loop-cell-size: 18px;
+    --loop-cell-size: 24px;
     --loop-label-width: 110px;
   }
 
@@ -665,6 +665,9 @@ body.loop-maximized .loop-toolbar {
   }
 
   .loop-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     height: 44px;
     min-width: 44px;
     padding: 0 10px;
@@ -698,7 +701,7 @@ body.loop-maximized .loop-toolbar {
   }
 
   .loop-row {
-    height: 32px;
+    height: 28px;
     margin-bottom: 4px;
   }
 
