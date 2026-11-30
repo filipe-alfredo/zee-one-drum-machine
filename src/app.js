@@ -34,7 +34,13 @@ import { requestSaveTarget, writeSaveTarget } from './utils/file-output.js';
 class DrumMachineApp {
   constructor() {
     this.playRequestToken = 0;
-    this.sidebarCollapsed = false;
+    // Phones start with the pattern rail collapsed so the grid and loop get
+    // usable width. This is a visual-only default, like the collapse buttons.
+    // The breakpoint is tracked separately so a DevTools device-toolbar change
+    // (which resizes without reloading) can reapply the default at runtime.
+    this.sidebarCompact = typeof window !== 'undefined' && window.innerWidth <= 640;
+    this.sidebarCollapsed = this.sidebarCompact;
+    this.sidebarBeforeCompact = null;
     this.topbarCollapsed = false;
     this.loopCollapsed = false;
     this.loopMaximized = false;
@@ -168,8 +174,21 @@ class DrumMachineApp {
   }
 
   init() {
+    this.audioEngine.installFirstGestureUnlock();
     installResizeHandles();
     installTrackNameResize();
+    window.addEventListener('resize', () => this.onViewportResize());
+    document.getElementById('sidebarBackdrop')?.addEventListener('click', () => {
+      if (this.sidebarCompact) this.setSidebarCollapsed(true);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && this.sidebarCompact && !this.sidebarCollapsed) {
+        const modalOpen = document.querySelector('.modal-backdrop.open');
+        if (modalOpen) return;
+        this.setSidebarCollapsed(true);
+      }
+    });
+    this.setSidebarCollapsed(this.sidebarCollapsed);
     this.refreshAllUI();
     this.startup.open();
   }
@@ -251,6 +270,11 @@ class DrumMachineApp {
 
   afterPatternSelected(pattern, hiddenTracks = []) {
     this.refreshWorkspaceUI();
+    // On mobile the patterns sidebar is a drawer; close it after selection so
+    // the user lands on the grid without an extra tap.
+    if (this.sidebarCompact && !this.sidebarCollapsed) {
+      this.setSidebarCollapsed(true);
+    }
     if (!pattern || !Array.isArray(hiddenTracks) || hiddenTracks.length === 0) return;
 
     const names = hiddenTracks.map(track => track.name).join(', ');
@@ -371,10 +395,33 @@ class DrumMachineApp {
       : 'Loop Mode off: the active pattern will play');
   }
 
-  toggleSidebar() {
-    this.sidebarCollapsed = !this.sidebarCollapsed;
+  setSidebarCollapsed(collapsed) {
+    this.sidebarCollapsed = Boolean(collapsed);
     document.body.classList.toggle('sidebar-collapsed', this.sidebarCollapsed);
     this.controls.setSidebarCollapsed(this.sidebarCollapsed);
+  }
+
+  /**
+   * DevTools' device toolbar and a real orientation change resize the page
+   * without reloading it. The phone rail default must follow the new width,
+   * otherwise the desktop-width sidebar squeezes the grid into an unusable
+   * strip. The state from before entering phone width is restored on exit.
+   */
+  onViewportResize() {
+    const compact = window.innerWidth <= 640;
+    if (compact === this.sidebarCompact) return;
+    this.sidebarCompact = compact;
+    if (compact) {
+      this.sidebarBeforeCompact = this.sidebarCollapsed;
+      this.setSidebarCollapsed(true);
+    } else {
+      this.setSidebarCollapsed(this.sidebarBeforeCompact ?? false);
+      this.sidebarBeforeCompact = null;
+    }
+  }
+
+  toggleSidebar() {
+    this.setSidebarCollapsed(!this.sidebarCollapsed);
   }
 
   toggleTopbar() {

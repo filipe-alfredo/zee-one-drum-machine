@@ -9,7 +9,14 @@ let encoderModulePromise = null;
 
 function loadEncoder() {
   if (!encoderModulePromise) {
-    encoderModulePromise = import(new URL('../vendor/lamejs.js', import.meta.url).href);
+    encoderModulePromise = import(new URL('../vendor/lamejs.js', import.meta.url).href)
+      .catch(error => {
+        // A failed fetch (offline WebView, cold cache) must not poison the
+        // module promise for the rest of the session.
+        encoderModulePromise = null;
+        const detail = error && error.message ? ` ${error.message}` : '';
+        throw new Error(`MP3 encoder could not be loaded. Check the connection and try again.${detail}`);
+      });
   }
   return encoderModulePromise;
 }

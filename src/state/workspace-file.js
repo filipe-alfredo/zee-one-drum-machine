@@ -140,6 +140,7 @@ export class WorkspaceFileController {
     this.writeTimer = null;
     this.writing = false;
     this.writeQueued = false;
+    this.autoSaveFailed = false;
   }
 
   get fileName() {
@@ -159,6 +160,7 @@ export class WorkspaceFileController {
 
   setHandle(handle) {
     this.handle = handle;
+    this.autoSaveFailed = false;
     this.onStatus(handle ? `Saved: ${handle.name}` : 'No workspace file');
     const desktop = getDesktopApi();
     if (desktop && handle && handle.filePath) {
@@ -173,6 +175,7 @@ export class WorkspaceFileController {
     this.writeTimer = null;
     this.handle = null;
     this.writeQueued = false;
+    this.autoSaveFailed = false;
     this.onStatus('No workspace file');
   }
 
@@ -222,9 +225,15 @@ export class WorkspaceFileController {
     this.writing = true;
     try {
       await this.writeTo(this.handle);
+      this.autoSaveFailed = false;
       this.onStatus(`Auto-Saved: ${this.handle.name}`);
     } catch (error) {
-      this.toast.show(`Could not auto-save: ${error.message}`);
+      // A revoked permission or blocked file can fail on every mutation. Tell
+      // the user once and keep retrying silently until a write succeeds.
+      if (!this.autoSaveFailed) {
+        this.toast.show(`Could not auto-save: ${error.message}. Use Save As to retry.`);
+        this.autoSaveFailed = true;
+      }
     } finally {
       this.writing = false;
       if (this.writeQueued) {
@@ -364,8 +373,9 @@ export class WorkspaceFileController {
     }
 
     const handle = await readLastHandle();
-    if (!handle) {
-      this.toast.show('No recent workspace to open');
+    if (!handle || typeof handle.getFile !== 'function') {
+      // A stale or non-cloneable handle must not surface as a raw TypeError.
+      this.toast.show('No usable recent workspace to open');
       return false;
     }
 

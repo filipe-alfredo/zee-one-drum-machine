@@ -36,6 +36,41 @@ export class SequencerGrid {
     document.getElementById('openKitModalBtn').addEventListener('click', () => {
       this.onOpenKit();
     });
+
+    document.addEventListener('click', event => {
+      if (!event.target.closest('.track-more-btn') && !event.target.closest('.track-actions-menu')) {
+        this.closeTrackMenus();
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') this.closeTrackMenus();
+    });
+    this.matrix.closest('.matrix-viewport')?.addEventListener('scroll', () => this.closeTrackMenus(), { passive: true });
+    window.addEventListener('resize', () => this.closeTrackMenus(), { passive: true });
+  }
+
+  closeTrackMenus(exceptMenu = null) {
+    for (const menu of this.matrix.querySelectorAll('.track-actions-menu.open')) {
+      if (menu === exceptMenu) continue;
+      menu.classList.remove('open');
+      const btn = menu.parentElement?.querySelector('.track-more-btn');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  toggleTrackMenu(button, menu) {
+    const willOpen = !menu.classList.contains('open');
+    this.closeTrackMenus(willOpen ? menu : null);
+    menu.classList.toggle('open', willOpen);
+    button.setAttribute('aria-expanded', String(willOpen));
+    if (willOpen) {
+      const rect = button.getBoundingClientRect();
+      const menuW = 196;
+      const left = Math.max(8, Math.min(rect.right - menuW, window.innerWidth - menuW - 8));
+      const top = Math.min(rect.bottom + 4, window.innerHeight - 56);
+      menu.style.left = `${left}px`;
+      menu.style.top = `${top}px`;
+    }
   }
 
   render() {
@@ -161,6 +196,7 @@ export class SequencerGrid {
       header.classList.remove('dragging');
       this.clearDropIndicators();
     });
+    this.bindTouchReorder(dragGrip, track, header);
 
     const nameWrap = createElement('div', {
       className: 'track-name-wrap',
@@ -213,7 +249,16 @@ export class SequencerGrid {
       className: 'track-volume-value',
       text: `${volumePercent}%`,
     });
-    volumeWrap.append(volumeSlider, volumeValue);
+    const volumeBtn = createElement('button', {
+      className: 'track-volume-btn',
+      attributes: {
+        type: 'button',
+        'aria-label': `Volume for ${track.name}`,
+        title: `Volume for ${track.name}`,
+      },
+    });
+    volumeBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg><span class="track-volume-btn-val">${volumePercent}%</span>`;
+    volumeWrap.append(volumeSlider, volumeValue, volumeBtn);
 
     const muteButton = createElement('button', {
       className: 'track-mini-btn' + (isMuted ? ' muted-active' : ''),
@@ -240,14 +285,42 @@ export class SequencerGrid {
       dataset: { act: 'hide' },
     });
 
-    controls.append(volumeWrap, muteButton, soloButton, loadButton, hideButton);
+    const actionsMenu = createElement('div', {
+      className: 'track-actions-menu',
+      attributes: { role: 'menu', 'aria-label': `Actions for ${track.name}` },
+    });
+    actionsMenu.append(muteButton, soloButton, loadButton, hideButton);
+
+    const moreButton = createElement('button', {
+      className: 'track-more-btn',
+      text: '⋮',
+      title: `More actions for ${track.name}`,
+      attributes: {
+        'aria-haspopup': 'menu',
+        'aria-expanded': 'false',
+        'aria-label': `More actions for ${track.name}`,
+      },
+    });
+    moreButton.addEventListener('click', event => {
+      event.stopPropagation();
+      this.toggleTrackMenu(moreButton, actionsMenu);
+    });
+
+    controls.append(volumeWrap, moreButton, actionsMenu);
     header.append(nameWrap, nameResizer, controls);
 
     volumeWrap.addEventListener('click', event => event.stopPropagation());
     volumeSlider.addEventListener('click', event => event.stopPropagation());
     volumeSlider.addEventListener('input', event => {
       const volume = this.state.setTrackVolume(track.id, Number(event.target.value) / 100);
-      volumeValue.textContent = `${Math.round(volume * 100)}%`;
+      const pct = Math.round(volume * 100);
+      volumeValue.textContent = `${pct}%`;
+      const valEl = volumeBtn.querySelector('.track-volume-btn-val');
+      if (valEl) valEl.textContent = `${pct}%`;
+    });
+    volumeBtn.addEventListener('click', event => {
+      event.stopPropagation();
+      this.openVolumeDrawer(track, volumeSlider, volumeValue, volumeBtn);
     });
 
     header.addEventListener('click', event => {
@@ -267,6 +340,93 @@ export class SequencerGrid {
     for (const row of this.matrix.querySelectorAll('.seq-row')) {
       row.classList.remove('drop-before', 'drop-after');
     }
+  }
+
+  /**
+   * Touch/pen fallback for row reordering. Mouse input keeps the existing
+   * HTML5 drag/drop path; touch pointers cannot reliably start a native drag,
+   * so the same grip drives a small pointer session and reuses moveTrack().
+   */
+  bindTouchReorder(grip, track, header) {
+    grip.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'mouse' || (event.button !== 0 && event.pointerType !== 'touch')) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const sourceRow = grip.closest('.seq-row');
+      const sourceId = sourceRow?.dataset.trackId || track.id;
+      const pointerId = event.pointerId;
+      let targetId = null;
+      let insertAfter = false;
+      let active = true;
+
+      try {
+        if (grip.setPointerCapture) grip.setPointerCapture(pointerId);
+      } catch (_) {
+        // Capture is an enhancement; elementFromPoint still tracks the finger.
+      }
+
+      header.classList.add('dragging');
+      document.body.classList.add('reordering-track');
+
+      const updateTarget = pointerEvent => {
+        this.clearDropIndicators();
+        const hit = document.elementFromPoint(pointerEvent.clientX, pointerEvent.clientY);
+        const row = hit && hit.closest ? hit.closest('.seq-row') : null;
+        targetId = row && row.dataset.trackId !== sourceId ? row.dataset.trackId : null;
+        insertAfter = false;
+        if (!row || !targetId) return;
+
+        const rect = row.getBoundingClientRect();
+        insertAfter = pointerEvent.clientY > rect.top + rect.height / 2;
+        row.classList.add(insertAfter ? 'drop-after' : 'drop-before');
+      };
+
+      let finish;
+      const cleanup = () => {
+        grip.removeEventListener('pointermove', onMove);
+        grip.removeEventListener('pointerup', onUp);
+        grip.removeEventListener('pointercancel', onCancel);
+        grip.removeEventListener('lostpointercapture', onLost);
+        header.classList.remove('dragging');
+        document.body.classList.remove('reordering-track');
+        this.clearDropIndicators();
+        try {
+          if (grip.hasPointerCapture && grip.hasPointerCapture(pointerId)) {
+            grip.releasePointerCapture(pointerId);
+          }
+        } catch (_) {}
+      };
+      const onMove = pointerEvent => {
+        if (!active || pointerEvent.pointerId !== pointerId) return;
+        pointerEvent.preventDefault();
+        updateTarget(pointerEvent);
+      };
+      const onUp = pointerEvent => finish(pointerEvent, true);
+      const onCancel = pointerEvent => finish(pointerEvent, false);
+      const onLost = pointerEvent => finish(pointerEvent, false);
+
+      finish = (pointerEvent, commit) => {
+        if (!active || pointerEvent.pointerId !== pointerId) return;
+        active = false;
+        const destination = targetId;
+        const after = insertAfter;
+        cleanup();
+        if (!commit || !destination) return;
+        if (this.state.moveTrack(sourceId, destination, after)) {
+          this.render();
+          const moved = this.state.getTrack(sourceId);
+          this.toast.show(`Reordered: ${moved ? moved.name : 'Track'}`);
+        }
+      };
+
+      grip.addEventListener('pointermove', onMove);
+      grip.addEventListener('pointerup', onUp);
+      grip.addEventListener('pointercancel', onCancel);
+      grip.addEventListener('lostpointercapture', onLost);
+      updateTarget(event);
+    });
   }
 
   bindRowReorder(row, track) {
@@ -343,6 +503,7 @@ export class SequencerGrid {
   }
 
   handleTrackAction(track, action) {
+    this.closeTrackMenus();
     if (action === 'mute') {
       this.state.toggleMute(track.id);
       this.render();
@@ -432,5 +593,56 @@ export class SequencerGrid {
     const currentLed = this.ledElements[stepIndex];
     if (currentLed) currentLed.classList.add('on');
     this.currentPlayheadStep = stepIndex;
+  }
+
+  ensureVolumeDrawer() {
+    if (this.volumeDrawer) return this.volumeDrawer;
+    const drawer = document.createElement('div');
+    drawer.className = 'track-volume-drawer';
+    drawer.innerHTML = `
+      <div class="track-volume-drawer-inner">
+        <div class="track-volume-drawer-head">
+          <span class="track-volume-drawer-title">Volume</span>
+          <button type="button" class="track-volume-drawer-close" aria-label="Close volume">✕</button>
+        </div>
+        <div class="track-volume-drawer-body">
+          <input type="range" class="track-volume-drawer-slider" min="0" max="100" value="85" orient="vertical" />
+          <div class="track-volume-drawer-readout"><span class="track-volume-drawer-num">85</span>%</div>
+        </div>
+      </div>`;
+    document.body.appendChild(drawer);
+    drawer.addEventListener('click', e => { if (e.target === drawer) this.closeVolumeDrawer(); });
+    drawer.querySelector('.track-volume-drawer-close').addEventListener('click', () => this.closeVolumeDrawer());
+    const slider = drawer.querySelector('.track-volume-drawer-slider');
+    slider.addEventListener('input', e => {
+      if (!this.activeVolumeTrack) return;
+      const pct = Math.max(0, Math.min(100, Number(e.target.value)));
+      const vol = this.state.setTrackVolume(this.activeVolumeTrack.id, pct / 100);
+      const p = Math.round(vol * 100);
+      this.activeVolumeTrack.slider.value = String(p);
+      this.activeVolumeTrack.valueEl.textContent = `${p}%`;
+      const btnVal = this.activeVolumeTrack.btn.querySelector('.track-volume-btn-val');
+      if (btnVal) btnVal.textContent = `${p}%`;
+      drawer.querySelector('.track-volume-drawer-num').textContent = String(p);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') this.closeVolumeDrawer(); });
+    this.volumeDrawer = drawer;
+    return drawer;
+  }
+
+  openVolumeDrawer(track, slider, valueEl, btn) {
+    const drawer = this.ensureVolumeDrawer();
+    this.activeVolumeTrack = { id: track.id, slider, valueEl, btn };
+    const pct = Math.round(getChannelVolume(this.state.workspace, track.id) * 100);
+    const ds = drawer.querySelector('.track-volume-drawer-slider');
+    ds.value = String(pct);
+    drawer.querySelector('.track-volume-drawer-num').textContent = String(pct);
+    drawer.querySelector('.track-volume-drawer-title').textContent = '';
+    drawer.classList.add('open');
+  }
+
+  closeVolumeDrawer() {
+    if (this.volumeDrawer) this.volumeDrawer.classList.remove('open');
+    this.activeVolumeTrack = null;
   }
 }

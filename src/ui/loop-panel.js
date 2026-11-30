@@ -71,6 +71,7 @@ export class LoopPanel {
     document.getElementById('cancelLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
     this.pickerAccept.addEventListener('click', () => this.addSelectedPatterns());
 
+
     this.clearButton.addEventListener('click', () => {
       this.clearModal.classList.add('open');
     });
@@ -217,12 +218,15 @@ export class LoopPanel {
     const patterns = this.state.workspace.patterns;
     const patternById = new Map(patterns.map(pattern => [pattern.id, pattern]));
 
-    this.modeButton.textContent = arrangement.enabled ? 'Loop Mode: On' : 'Loop Mode: Off';
-    this.modeButton.classList.toggle('is-active', arrangement.enabled);
-    this.modeButton.setAttribute('aria-pressed', String(arrangement.enabled));
+    const modeLabel = arrangement.enabled ? 'On' : 'Off';
     const modeTitle = arrangement.enabled
       ? 'Loop Mode on: click to return to the active pattern'
       : 'Loop Mode off: click to play the painted loop';
+    const labelEl = this.modeButton.querySelector('.loop-btn-label');
+    if (labelEl) labelEl.textContent = 'Loop';
+    else this.modeButton.textContent = modeLabel;
+    this.modeButton.classList.toggle('is-active', arrangement.enabled);
+    this.modeButton.setAttribute('aria-pressed', String(arrangement.enabled));
     this.modeButton.title = modeTitle;
     this.modeButton.setAttribute('aria-label', modeTitle);
     this.panel.classList.toggle('loop-active', arrangement.enabled);

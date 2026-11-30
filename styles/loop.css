@@ -161,9 +161,11 @@ body.loop-maximized .loop-restore-icon {
   border-color: var(--orange-primary);
 }
 
+
 .loop-grid-viewport {
   flex: 1;
   overflow: auto;
+  touch-action: pan-x pan-y;
   padding: 6px 8px 2px;
 }
 
@@ -340,6 +342,7 @@ body.loop-maximized .loop-restore-icon {
   position: relative;
   z-index: 1;
   padding: 0;
+  touch-action: manipulation;
   background: transparent;
   border: none;
   border-right: 1px solid rgba(255, 255, 255, 0.035);
@@ -538,7 +541,8 @@ body.sidebar-collapsed .patterns-sidebar .patterns-scroll {
 }
 
 body.loop-collapsed .loop-panel {
-  flex-basis: 40px;
+  flex: 0 0 auto;
+  min-height: 0;
 }
 
 body.loop-collapsed .loop-toolbar {
@@ -581,5 +585,132 @@ body.loop-maximized .loop-toolbar {
 @media (max-height: 760px) {
   :root {
     --loop-height: 148px;
+  }
+
+  .loop-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .loop-title-group {
+    min-width: auto;
+    flex-shrink: 0;
+  }
+
+  .loop-button-group,
+  .loop-panel-actions {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --loop-height: clamp(150px, 24dvh, 220px);
+    --loop-cell-size: 24px;
+    --loop-label-width: 110px;
+  }
+
+  /* M7: sidebar becomes a drawer; override the desktop rail rules. */
+  .patterns-sidebar,
+  body.sidebar-collapsed .patterns-sidebar {
+    width: min(320px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+    min-width: 0;
+    max-width: 320px;
+  }
+
+  body.sidebar-collapsed .patterns-sidebar .panel-title,
+  body.sidebar-collapsed .patterns-sidebar .sidebar-actions,
+  body.sidebar-collapsed .patterns-sidebar .search-box-wrap,
+  body.sidebar-collapsed .patterns-sidebar .patterns-col-head,
+  body.sidebar-collapsed .patterns-sidebar .patterns-scroll {
+    display: flex;
+  }
+
+  body.sidebar-collapsed .patterns-sidebar .patterns-scroll {
+    display: block;
+  }
+
+  body.sidebar-collapsed .patterns-sidebar .panel-bar {
+    min-height: 0;
+    padding: 8px 10px;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .loop-toolbar {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .loop-title-group {
+    flex: 1 1 auto;
+    min-width: 0;
+    order: 0;
+  }
+
+  .loop-panel-actions {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    order: 1;
+  }
+
+  .loop-button-group {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    order: 2;
+  }
+
+  .loop-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+    flex: 1 1 auto;
+    gap: 6px;
+  }
+
+  .loop-btn .loop-btn-label {
+    display: inline;
+  }
+
+  .loop-btn--mode {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0 10px;
+  }
+
+  #btnClearLoop,
+  #btnExportLoop {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0 10px;
+  }
+
+  .loop-btn--mode::before {
+    display: none;
+  }
+
+  .loop-grid-viewport {
+    padding: 6px 8px 4px;
+  }
+
+  .loop-row {
+    height: 28px;
+    margin-bottom: 4px;
+  }
+
+  .loop-row-bpm {
+    height: 28px;
+  }
+
+  .loop-row-remove {
+    width: 28px;
+    height: 28px;
   }
 }

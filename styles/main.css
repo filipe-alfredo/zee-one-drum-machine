@@ -7,14 +7,33 @@
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
+    /* The shell disables selection to make dragging feel native, but text
+       fields still need normal caret/selection behavior in WebViews. */
+    input:not([type="range"]),
+    textarea,
+    select {
+      user-select: text;
+    }
+
     body {
       background-color: var(--bg-deep);
       color: var(--text-primary);
       height: 100vh;
+      height: 100dvh;
+      padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
       display: flex;
       flex-direction: column;
       overflow: hidden;
       font-size: 12px;
+    }
+
+    /* Keep native pull-to-refresh/rubber-banding from hijacking app panes. */
+    .main-toolbar,
+    .patterns-scroll,
+    .matrix-viewport,
+    .loop-grid-viewport,
+    .modal-body {
+      overscroll-behavior: contain;
     }
 
 /* ================= MAIN WORKSPACE ================= */
@@ -100,7 +119,7 @@
       align-items: center;
       justify-content: center;
       z-index: 600;
-      padding: 16px;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
     }
 
     .modal-backdrop.open {
@@ -114,6 +133,7 @@
       width: 100%;
       max-width: 620px;
       max-height: 85vh;
+      max-height: min(85vh, calc(100dvh - 32px - var(--safe-top) - var(--safe-bottom)));
       display: flex;
       flex-direction: column;
       box-shadow: 0 24px 52px rgba(0, 0, 0, 0.85);
@@ -341,8 +361,8 @@
 
     .toast {
       position: fixed;
-      bottom: 18px;
-      right: 18px;
+      bottom: calc(18px + var(--safe-bottom));
+      right: calc(18px + var(--safe-right));
       background-color: var(--bg-elevated);
       border-left: 4px solid var(--orange-primary);
       border-top: 1px solid var(--border-strong);
@@ -655,4 +675,163 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 10px;
       white-space: nowrap;
+    }
+
+/* ================= MOBILE TOUCH TARGETS & MODAL SAFE AREAS ================= */
+    @media (pointer: coarse) and (max-width: 900px) {
+      button,
+      [role="button"],
+      input:not([type="checkbox"]):not([type="radio"]),
+      select,
+      textarea,
+      .modal-input,
+      .modal-select,
+      .search-box,
+      .pattern-item,
+      .track-check-item,
+      .sample-slot-row,
+      .loop-picker-item,
+      .export-format-option {
+        min-height: 44px;
+      }
+
+      .menu-trigger,
+      .collapse-toggle,
+      .mini-pill-btn--icon,
+      .icon-micro-btn,
+      .track-mini-btn,
+      .modal-close,
+      .loop-btn,
+      .donation-tab,
+      .loop-picker-preview,
+      .kit-slot-actions button,
+      .btn-small {
+        min-width: 44px;
+      }
+
+      /* Keep the native slider thumb large without stretching the visible
+         track: the input becomes a 44px hit area, the track stays 5px/3px. */
+      input[type="range"] {
+        height: 44px;
+        background: transparent;
+        border: 0;
+      }
+
+      input[type="range"].orange-range::-webkit-slider-runnable-track,
+      input[type="range"].volume-range::-webkit-slider-runnable-track {
+        height: 5px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-subtle);
+        border-radius: 3px;
+      }
+
+      input[type="range"].orange-range::-webkit-slider-thumb,
+      input[type="range"].volume-range::-webkit-slider-thumb {
+        width: 20px;
+        height: 20px;
+        margin-top: -7px;
+      }
+
+      input[type="range"].orange-range::-moz-range-track,
+      input[type="range"].volume-range::-moz-range-track {
+        height: 5px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-subtle);
+        border-radius: 3px;
+      }
+
+      input[type="range"].orange-range::-moz-range-thumb,
+      input[type="range"].volume-range::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        border-radius: 3px;
+        background: var(--orange-primary);
+        border: 1px solid var(--orange-bright);
+      }
+    }
+
+    @media (max-width: 640px), (max-height: 560px) {
+      .modal-header,
+      .modal-footer {
+        flex: 0 0 auto;
+        padding: 8px 14px;
+      }
+
+      .modal-body {
+        min-height: 0;
+        padding: 12px 14px;
+        gap: 8px;
+      }
+    }
+
+    @media (max-height: 560px) {
+      .modal-backdrop {
+        padding-top: calc(20px + var(--safe-top));
+        padding-bottom: calc(20px + var(--safe-bottom));
+      }
+
+      .modal-box {
+        max-height: min(80dvh, calc(100dvh - 40px - var(--safe-top) - var(--safe-bottom)));
+      }
+    }
+
+    /* M7 mobile: stacked layout + patterns drawer. Desktop remains unchanged. */
+    .sidebar-backdrop {
+      display: none;
+    }
+
+    @media (max-width: 640px) {
+      .workspace {
+        flex-direction: column;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 6px;
+        gap: 6px;
+      }
+
+      .layout-splitter--vertical,
+      .layout-splitter--horizontal {
+        display: none;
+      }
+
+      .drum-panel {
+        min-height: 52dvh;
+        flex: 0 0 auto;
+      }
+
+      .loop-panel {
+        flex: 0 0 auto;
+        min-height: 180px;
+      }
+
+      .sidebar-backdrop {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.45);
+        z-index: 520;
+      }
+
+      body:not(.sidebar-collapsed) .sidebar-backdrop {
+        display: block;
+      }
+
+      .patterns-sidebar {
+        position: fixed;
+        top: calc(44px + var(--safe-top));
+        bottom: var(--safe-bottom);
+        left: var(--safe-left);
+        width: min(320px, calc(100vw - 24px - var(--safe-left) - var(--safe-right)));
+        min-width: 0;
+        max-width: 320px;
+        z-index: 530;
+        box-shadow: 8px 0 32px rgba(0, 0, 0, 0.6);
+        transform: translateX(0);
+        transition: transform 0.18s ease;
+      }
+
+      body.sidebar-collapsed .patterns-sidebar {
+        transform: translateX(calc(-100% - 16px));
+        box-shadow: none;
+      }
     }

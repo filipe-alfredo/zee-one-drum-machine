@@ -127,8 +127,12 @@ export function installTrackNameResize() {
   if (!matrix) return () => {};
 
   const defaultWidth = () => window.innerWidth <= 860 ? 280 : 320;
-  const minWidth = () => 180;
-  const maxWidth = () => Math.max(defaultWidth(), Math.min(520, window.innerWidth - 420));
+  const minWidth = () => window.innerWidth <= 640 ? 140 : 180;
+  const maxWidth = () => {
+    const vw = window.innerWidth;
+    if (vw <= 640) return Math.max(minWidth(), vw - 96);
+    return Math.max(defaultWidth(), Math.min(520, vw - 420));
+  };
   let current = null;
   let active = null;
 

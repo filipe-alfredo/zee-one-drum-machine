@@ -1,9 +1,9 @@
 /* ================= DONATION / SUPPORT ================= */
-    /* Same toolbar button style as New/Play/Stop, pushed to the far right with
-       a pure black surface and a lighter graphite border so it reads clearly
-       without competing with Save. The colorful beer emoji and the full
-       "Pay me a beer" label may widen it; the height stays toolbar-aligned.
-       The emoji gives a short clink every 10s unless reduced motion is on. */
+    /* Warm gold-metal support button. It shares the 52px toolbar height, 6px
+       corners and compact padding of the neighboring control boxes, but uses
+       layered gold-orange gradients and a lit inner edge contained entirely
+       inside its own rectangle: no outer glow, blur or shadow bleeds onto the
+       toolbar. The face is a local image scaled to the available content box. */
     /* The support button is now the toolbar's last child, so the existing
        :last-child rule no longer reaches the final control section. Keep the
        original borderless end-of-toolbar look. */
@@ -15,55 +15,83 @@
     .tb-btn--donation {
       margin-left: auto;
       flex-shrink: 0;
-      color: var(--orange-bright);
-      background-color: #000000;
-      border-color: #55555f;
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.03),
-        0 1px 3px rgba(0, 0, 0, 0.6);
+      background: none;
+      background-image: none;
+      border: none;
+      box-shadow: none;
+      padding: 0;
+      min-width: 0;
+      height: auto;
+      line-height: 0;
+      cursor: pointer;
+      transition: transform 0.18s ease, opacity 0.18s ease;
     }
 
-    .tb-btn--donation .donation-icon {
-      font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
-      font-size: 18px;
-      line-height: 1;
-      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.9));
-      transform-origin: 50% 80%;
-      animation: donation-beer-toast 10s ease-in-out infinite;
-    }
-
-    @keyframes donation-beer-toast {
-      0%, 88%, 100% {
-        transform: translateY(0) rotate(0deg);
-      }
-      90% {
-        transform: translateY(-2px) rotate(-8deg);
-      }
-      92% {
-        transform: translateY(-3px) rotate(7deg);
-      }
-      94% {
-        transform: translateY(-2px) rotate(-4deg);
-      }
-      96% {
-        transform: translateY(-1px) rotate(2deg);
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .tb-btn--donation .donation-icon {
-        animation: none;
-      }
+    .tb-btn--donation .donation-image {
+      display: block;
+      /* 52px button - 2px border - 16px padding = 34px of content. The source
+         is 2110x745, so the intrinsic width is about 96px at this height. */
+      height: 52px;
+      width: auto;
+      max-width: 150px;
+      object-fit: contain;
+      filter: none;
     }
 
     .tb-btn--donation:hover,
+    .tb-btn--donation:focus-visible,
+    .tb-btn--donation:active {
+      background: none;
+      background-color: transparent;
+      background-image: none;
+      border: none;
+      box-shadow: none;
+      transform: scale(1.03);
+      opacity: 0.92;
+    }
+
     .tb-btn--donation:focus-visible {
-      color: var(--orange-bright);
-      background-color: var(--bg-surface);
-      border-color: var(--orange-primary);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.05),
-        0 3px 12px rgba(0, 0, 0, 0.75);
+      outline: 2px solid var(--orange-bright);
+      outline-offset: 3px;
+    }
+
+    .topbar-donation-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      line-height: 0;
+      flex-shrink: 0;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    .topbar-donation-btn .donation-image {
+      display: block;
+      height: 32px;
+      width: auto;
+      max-width: 100px;
+      object-fit: contain;
+    }
+
+    .topbar-donation-btn:hover,
+    .topbar-donation-btn:focus-visible {
+      transform: scale(1.03);
+      opacity: 0.92;
+    }
+
+    .topbar-donation-btn:focus-visible {
+      outline: 2px solid var(--orange-bright);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 640px) {
+      .topbar-donation-btn {
+        display: inline-flex;
+        margin-left: auto;
+      }
     }
 
     #donationModal .modal-box--donation {

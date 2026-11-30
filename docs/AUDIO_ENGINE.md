@@ -4,14 +4,15 @@
 
 `src/audio/audio-engine.js` owns the single live `AudioContext` for the page:
 
-- The context is created lazily on the first user gesture (Play, pad audition, or sample load) via `ensureStarted()`. A pending `initialization` promise prevents duplicate contexts when several actions arrive at once.
+- The context is created lazily via `ensureStarted()`. A pending `initialization` promise prevents duplicate contexts when several actions arrive at once. `DrumMachineApp.init()` installs a one-shot global gesture unlock, so the first real `pointerdown`, `touchstart` or `keydown` anywhere on the page primes the context. Play, pad audition and sample load still call `ensureStarted()` directly, so they work even if the unlock has not fired (for example with synthetic `.click()`).
 - A suspended context (autoplay policy) is resumed before use. `resumeIfSuspended()` is called on every `ensureStarted()`.
+- The unlock listeners use capture + passive options and remove themselves on the first event. They only create/resume the context and its master chain — **no note is scheduled by the gesture itself**. See [WEBVIEW_INTEGRATION.md](WEBVIEW_INTEGRATION.md) for the WKWebView rationale.
 - One master `GainNode` connects to `audioContext.destination`. Its value is `workspace.globalVolume` (default `0.85`) and can be changed at any time with `setMasterVolume()`, including before the context exists. There are **no** other persistent routing nodes, and no effects (no reverb/delay/filter chain).
 - Every scheduled note creates a short-lived per-track `GainNode` (value from `workspace.trackVolumes[trackId]`, default `1`) connected to the master gain. It is disconnected after the sound ends (at least 2 s, or the sample duration + 0.5 s). This is the only per-note routing node.
 - A shared two-second noise `AudioBuffer` (`createNoiseBuffer()` in `audio-utils.js`) is generated once and reused by noise-based instruments.
 - The context is never closed during a session; Stop ends scheduling, not the context itself.
 
-If `AudioContext`/`webkitAudioContext` is unavailable, `ensureStarted()` throws a descriptive error. `app.togglePlayback()` catches initialization errors and shows a toast instead of leaving the UI in a playing state.
+If `AudioContext`/`webkitAudioContext` is unavailable, `ensureStarted()` throws a descriptive error. `app.togglePlayback()` catches initialization errors and shows a toast instead of leaving the UI in a playing state. The global gesture swallow silently ignores unlock failures with `.catch(() => {})`, because the user's next Play press will retry through the normal error path.
 
 ## Volume model
 
@@ -77,7 +78,7 @@ The format modal in `src/ui/export-format-dialog.js` selects one of three encode
 
 - **WAV**: `encodeWavBlob()` writes 16-bit stereo PCM at 44.1 kHz immediately.
 - **M4A**: `MediaRecorder` records the rendered buffer into a live `AudioContext` as `audio/mp4;codecs=mp4a.40.2`; the recorder is stopped by `sourceNode.onended`, and progress is shown in a toast.
-- **MP3**: the lazily imported LAME module converts both channels to 16-bit PCM and encodes them at 192 kbps.
+- **MP3**: the lazily imported LAME module converts both channels to 16-bit PCM and encodes them at 192 kbps. If that import fails (for example an offline WebView with a cold cache), the module promise is cleared so the next attempt can retry instead of failing for the rest of the session.
 
 File stems keep the previous shape — `zeeone_<pattern>_<bpm>bpm` and `zeeone_loop_<rows>rows_<beats>beats` — with the extension following the chosen format.
 

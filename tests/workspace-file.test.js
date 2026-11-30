@@ -188,6 +188,38 @@ test('Electron Save remembers the chosen path and auto-save reuses it', async ()
   delete globalThis.window;
 });
 
+test('auto-save reports a blocked write once and recovers silently on the next success', async () => {
+  const { api } = createDesktop();
+  let attempts = 0;
+  api.writeFile = async () => {
+    attempts += 1;
+    if (attempts <= 2) throw new Error('disk unavailable');
+    return { saved: true };
+  };
+  const { controller, messages, statuses } = createController(api);
+  controller.setHandle({
+    name: 'saved.json',
+    filePath: 'virtual/saved.json',
+    createWritable: async () => ({ write() {}, close() {}, abort() {} }),
+  });
+
+  await controller.flush();
+  await controller.flush();
+  assert.equal(attempts, 2);
+  assert.deepEqual(messages, ['Could not auto-save: disk unavailable. Use Save As to retry.']);
+
+  await controller.flush();
+  assert.equal(attempts, 3);
+  assert.equal(messages.length, 1, 'a successful write clears the one-shot failure notice');
+  assert.match(statuses.at(-1), /^Auto-Saved:/);
+
+  await controller.flush();
+  assert.equal(attempts, 4);
+  assert.equal(messages.length, 1);
+
+  delete globalThis.window;
+});
+
 test('Electron Open uses the native picker and keeps the selected file writable', async () => {
   const filePath = 'virtual/opened.json';
   const { api, calls } = createDesktop({

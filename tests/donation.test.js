@@ -56,9 +56,9 @@ test('DONATION_CONFIG exposes only the three editable endpoints and keys', () =>
   assert.equal(DONATION_CONFIG.bitcoinAddress, 'bc1qp59ulpsjz73tv05sg09lw34m4rvkg9fkpfv8mt');
 });
 
-test('Ko-fi is disabled by feature flag until the account is ready', () => {
+test('Ko-fi is enabled by feature flag', () => {
   assert.deepEqual(Object.keys(DONATION_FEATURES), ['kofiEnabled']);
-  assert.equal(DONATION_FEATURES.kofiEnabled, false);
+  assert.equal(DONATION_FEATURES.kofiEnabled, true);
 });
 
 test('QR matrix is deterministic, square and includes finder patterns', () => {
@@ -155,17 +155,17 @@ test('donation markup exposes one accessible dialog with exactly three tabs', as
 
   const toolbar = html.match(/<section class="main-toolbar">([\s\S]*?)<\/section>/)?.[1] || '';
   const topBar = html.match(/<div class="top-right-group">([\s\S]*?)<\/header>/)?.[1] || '';
-  assert.match(toolbar, /class="tb-btn tb-btn--donation" id="btnDonation"/);
-  assert.match(toolbar, /<span class="donation-icon" aria-hidden="true">🍺<\/span>/);
-  assert.match(toolbar, /<span>Pay me a beer<\/span>/);
+  assert.match(toolbar, /class="tb-btn tb-btn--donation[^"]*" id="btnDonation"/);
+  assert.match(toolbar, /<img class="donation-image" src="assets\/buttons\/pay-me\.png" alt="" aria-hidden="true" \/>/);
+  assert.doesNotMatch(toolbar, /🍺/);
   assert.doesNotMatch(topBar, /btnDonation/);
   assert.match(html, /id="donationModal"[^>]*role="dialog"[^>]*aria-modal="true"/);
   assert.match(html, /id="donationTabKofi"/);
   assert.match(html, /id="donationTabPix"/);
   assert.match(html, /id="donationTabBitcoin"/);
   assert.ok(html.includes('<span class="donation-tab-icon donation-tab-icon--globe" data-icon="globe" aria-hidden="true">'));
-  assert.match(html, /<svg viewBox="0 0 28 28"[\s\S]*?fill="#1b78d7"[\s\S]*?<\/svg>/);
-  assert.doesNotMatch(html, /🌐/);
+  assert.match(html, /<svg viewBox="0 0 28 28"[\s\S]*?fill="#ff6b00"[\s\S]*?<ellipse cx="14" cy="14" rx="5\.4" ry="12" \/>[\s\S]*?<\/svg>/);
+  assert.doesNotMatch(html, /#1b78d7|#43a047|🌐/);
   assert.ok(html.includes('<span class="donation-tab-icon donation-tab-icon--flag" data-icon="brazil-flag" aria-hidden="true">'));
   assert.match(html, /<svg viewBox="0 0 28 20"[\s\S]*?fill="#009c3b"[\s\S]*?<\/svg>/);
   assert.doesNotMatch(html, /🇧🇷/);
@@ -183,12 +183,16 @@ test('donation markup exposes one accessible dialog with exactly three tabs', as
   assert.equal(tabCount, 3);
 });
 
-test('donation beer emoji clinks every 10s with a reduced-motion opt-out', async () => {
+test('support control is the image itself, with no gold frame', async () => {
   const css = await readFile(new URL('../styles/donation.css', import.meta.url), 'utf8');
 
-  assert.match(css, /@keyframes donation-beer-toast/);
-  assert.match(css, /animation:\s*donation-beer-toast\s+10s\s+ease-in-out\s+infinite/);
-  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation:\s*none/);
+  assert.ok(css.includes('background: none;'));
+  assert.ok(css.includes('border: none;'));
+  assert.ok(css.includes('box-shadow: none;'));
+  assert.ok(css.includes('padding: 0;'));
+  assert.ok(css.includes('height: auto;'));
+  assert.ok(css.includes('height: 52px;'));
+  assert.ok(css.includes('object-fit: contain;'));
 });
 
 test('QR codes keep extra vertical breathing room outside the white square', async () => {
@@ -197,13 +201,21 @@ test('QR codes keep extra vertical breathing room outside the white square', asy
   assert.match(css, /\.donation-qr\s*\{[\s\S]*?margin-top:\s*40px[\s\S]*?margin-bottom:\s*40px/);
 });
 
-test('Ko-fi tab embeds the widget URL built from DONATION_CONFIG', async () => {
+test('Ko-fi tab embeds the widget URL built from DONATION_CONFIG with theme colors', async () => {
   const dialog = await readFile(new URL('../src/ui/donation-dialog.js', import.meta.url), 'utf8');
 
   assert.match(dialog, /new URL\(this\.config\.kofiUrl\)/);
   assert.match(dialog, /searchParams\.set\(key, value\)/);
   for (const param of ['hidefeed', 'widget', 'embed', 'preview']) {
     assert.ok(dialog.includes(`${param}: 'true'`));
+  }
+  for (const [key, value] of Object.entries({
+    'primary-color': '#ff6b00',
+    'primary-text-color': '#1a1206',
+    'background-color': '#161618',
+    'text-color': '#f6f6f6',
+  })) {
+    assert.ok(dialog.includes(`'${key}': '${value}'`));
   }
 });
 
@@ -216,7 +228,7 @@ test('dialog encodes a Pix BR Code in the QR while Copy keeps the raw key', asyn
   assert.match(dialog, /this\.pixKey\.value = this\.config\.pixKey/);
 });
 
-test('dialog hides the Ko-fi tab when its feature flag is off', async () => {
+test('dialog respects the Ko-fi feature flag', async () => {
   const dialog = await readFile(new URL('../src/ui/donation-dialog.js', import.meta.url), 'utf8');
 
   assert.match(dialog, /DONATION_FEATURES/);
