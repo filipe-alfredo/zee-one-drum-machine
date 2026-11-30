@@ -7,6 +7,14 @@
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
+    /* The shell disables selection to make dragging feel native, but text
+       fields still need normal caret/selection behavior in WebViews. */
+    input:not([type="range"]),
+    textarea,
+    select {
+      user-select: text;
+    }
+
     body {
       background-color: var(--bg-deep);
       color: var(--text-primary);
@@ -667,4 +675,102 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 10px;
       white-space: nowrap;
+    }
+
+/* ================= MOBILE TOUCH TARGETS & MODAL SAFE AREAS ================= */
+    @media (pointer: coarse) and (max-width: 900px) {
+      button,
+      [role="button"],
+      input:not([type="checkbox"]):not([type="radio"]),
+      select,
+      textarea,
+      .modal-input,
+      .modal-select,
+      .search-box,
+      .pattern-item,
+      .track-check-item,
+      .sample-slot-row,
+      .loop-picker-item,
+      .export-format-option {
+        min-height: 44px;
+      }
+
+      .menu-trigger,
+      .collapse-toggle,
+      .mini-pill-btn--icon,
+      .icon-micro-btn,
+      .track-mini-btn,
+      .modal-close,
+      .loop-btn,
+      .donation-tab,
+      .loop-picker-preview,
+      .kit-slot-actions button,
+      .btn-small {
+        min-width: 44px;
+      }
+
+      /* Keep the native slider thumb large without stretching the visible
+         track: the input becomes a 44px hit area, the track stays 5px/3px. */
+      input[type="range"] {
+        height: 44px;
+        background: transparent;
+        border: 0;
+      }
+
+      input[type="range"].orange-range::-webkit-slider-runnable-track,
+      input[type="range"].volume-range::-webkit-slider-runnable-track {
+        height: 5px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-subtle);
+        border-radius: 3px;
+      }
+
+      input[type="range"].orange-range::-webkit-slider-thumb,
+      input[type="range"].volume-range::-webkit-slider-thumb {
+        width: 20px;
+        height: 20px;
+        margin-top: -7px;
+      }
+
+      input[type="range"].orange-range::-moz-range-track,
+      input[type="range"].volume-range::-moz-range-track {
+        height: 5px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-subtle);
+        border-radius: 3px;
+      }
+
+      input[type="range"].orange-range::-moz-range-thumb,
+      input[type="range"].volume-range::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        border-radius: 3px;
+        background: var(--orange-primary);
+        border: 1px solid var(--orange-bright);
+      }
+    }
+
+    @media (max-width: 640px), (max-height: 560px) {
+      .modal-header,
+      .modal-footer {
+        flex: 0 0 auto;
+        padding: 8px 14px;
+      }
+
+      .modal-body {
+        min-height: 0;
+        padding: 12px 14px;
+        gap: 8px;
+      }
+    }
+
+    @media (max-height: 560px) {
+      .modal-backdrop {
+        padding-top: calc(20px + var(--safe-top));
+        padding-bottom: calc(20px + var(--safe-bottom));
+      }
+
+      .modal-box {
+        max-height: min(80dvh, calc(100dvh - 40px - var(--safe-top) - var(--safe-bottom)));
+      }
     }

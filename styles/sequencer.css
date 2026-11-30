@@ -526,3 +526,61 @@
         width: 36px;
       }
     }
+
+    @media (pointer: coarse) and (max-width: 900px) {
+      :root {
+        --row-height: 48px;
+      }
+
+      .track-header {
+        width: clamp(320px, min(82vw, 360px), 360px);
+        min-width: clamp(320px, min(82vw, 360px), 360px);
+      }
+
+      .leds-bar {
+        margin-left: clamp(320px, min(82vw, 360px), 360px);
+      }
+
+      .track-drag-grip {
+        min-height: 44px;
+      }
+
+      .track-volume-wrap {
+        min-height: 44px;
+      }
+
+      .track-mini-btn {
+        width: 44px;
+        height: 44px;
+      }
+
+      .track-volume-slider {
+        width: 44px;
+      }
+
+      .track-volume-slider::-webkit-slider-runnable-track {
+        height: 3px;
+        background: var(--bg-elevated);
+        border-radius: 2px;
+      }
+
+      .track-volume-slider::-webkit-slider-thumb {
+        width: 18px;
+        height: 18px;
+        margin-top: -8px;
+      }
+
+      .track-volume-slider::-moz-range-track {
+        height: 3px;
+        background: var(--bg-elevated);
+        border-radius: 2px;
+      }
+
+      .track-volume-slider::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 2px;
+        background: var(--orange-primary);
+        border: 1px solid var(--orange-bright);
+      }
+    }
