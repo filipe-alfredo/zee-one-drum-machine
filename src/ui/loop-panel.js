@@ -40,8 +40,6 @@ export class LoopPanel {
     this.addButton = document.getElementById('btnAddLoopPattern');
     this.clearButton = document.getElementById('btnClearLoop');
     this.exportButton = document.getElementById('btnExportLoop');
-    this.moreButton = document.getElementById('btnLoopMore');
-    this.actionsMenu = document.getElementById('loopActionsMenu');
     this.grid = document.getElementById('loopGrid');
     this.meta = document.getElementById('loopMeta');
 
@@ -73,39 +71,8 @@ export class LoopPanel {
     document.getElementById('cancelLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
     this.pickerAccept.addEventListener('click', () => this.addSelectedPatterns());
 
-    if (this.moreButton && this.actionsMenu) {
-      this.moreButton.addEventListener('click', event => {
-        event.stopPropagation();
-        const willOpen = !this.actionsMenu.classList.contains('open');
-        this.closeActionsMenu();
-        if (willOpen) {
-          const rect = this.moreButton.getBoundingClientRect();
-          const menuW = 190;
-          const menuH = 110;
-          const left = Math.max(8, Math.min(rect.right - menuW, window.innerWidth - menuW - 8));
-          const spaceBelow = window.innerHeight - rect.bottom - 8;
-          const top = spaceBelow >= menuH
-            ? rect.bottom + 4
-            : Math.max(8, rect.top - menuH - 4);
-          this.actionsMenu.style.left = `${left}px`;
-          this.actionsMenu.style.top = `${top}px`;
-          this.actionsMenu.classList.add('open');
-          this.moreButton.setAttribute('aria-expanded', 'true');
-        }
-      });
-      document.addEventListener('click', event => {
-        if (!event.target.closest('#btnLoopMore') && !event.target.closest('#loopActionsMenu')) {
-          this.closeActionsMenu();
-        }
-      });
-      document.addEventListener('keydown', event => {
-        if (event.key === 'Escape') this.closeActionsMenu();
-      });
-      window.addEventListener('resize', () => this.closeActionsMenu(), { passive: true });
-    }
 
     this.clearButton.addEventListener('click', () => {
-      this.closeActionsMenu();
       this.clearModal.classList.add('open');
     });
     document.getElementById('closeClearLoopBtn').addEventListener('click', () => this.closeClearLoop());
@@ -123,16 +90,7 @@ export class LoopPanel {
       this.toast.show(cleared ? 'Loop rows and cells cleared' : 'The loop is already empty');
     });
 
-    this.exportButton.addEventListener('click', () => {
-      this.closeActionsMenu();
-      this.onExportWav();
-    });
-  }
-
-  closeActionsMenu() {
-    if (!this.actionsMenu || !this.moreButton) return;
-    this.actionsMenu.classList.remove('open');
-    this.moreButton.setAttribute('aria-expanded', 'false');
+    this.exportButton.addEventListener('click', () => this.onExportWav());
   }
 
   closeClearLoop() {
@@ -260,12 +218,15 @@ export class LoopPanel {
     const patterns = this.state.workspace.patterns;
     const patternById = new Map(patterns.map(pattern => [pattern.id, pattern]));
 
-    this.modeButton.textContent = arrangement.enabled ? 'Loop Mode: On' : 'Loop Mode: Off';
-    this.modeButton.classList.toggle('is-active', arrangement.enabled);
-    this.modeButton.setAttribute('aria-pressed', String(arrangement.enabled));
+    const modeLabel = arrangement.enabled ? 'On' : 'Off';
     const modeTitle = arrangement.enabled
       ? 'Loop Mode on: click to return to the active pattern'
       : 'Loop Mode off: click to play the painted loop';
+    const labelEl = this.modeButton.querySelector('.loop-btn-label');
+    if (labelEl) labelEl.textContent = 'Loop';
+    else this.modeButton.textContent = modeLabel;
+    this.modeButton.classList.toggle('is-active', arrangement.enabled);
+    this.modeButton.setAttribute('aria-pressed', String(arrangement.enabled));
     this.modeButton.title = modeTitle;
     this.modeButton.setAttribute('aria-label', modeTitle);
     this.panel.classList.toggle('loop-active', arrangement.enabled);
