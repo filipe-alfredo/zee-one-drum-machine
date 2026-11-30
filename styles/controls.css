@@ -843,3 +843,65 @@
         display: none;
       }
     }
+
+    @media (max-width: 640px) {
+      .main-toolbar {
+        gap: 6px;
+        padding: 6px 8px;
+        scroll-snap-type: x proximity;
+      }
+
+      .main-toolbar > .toolbar-section {
+        gap: 6px;
+        padding-right: 6px;
+        scroll-snap-align: start;
+      }
+
+      .tb-btn {
+        min-width: 60px;
+        padding: 6px 9px;
+      }
+
+      /* Avoid a large auto gap inside the horizontally scrolling toolbar. */
+      #btnDonation {
+        margin-left: 8px;
+      }
+
+      .collapse-toggle {
+        width: 44px;
+        height: 44px;
+        flex-basis: 44px;
+      }
+
+      .patterns-sidebar {
+        width: clamp(190px, min(52vw, var(--sidebar-width, 315px)), 315px);
+        min-width: 190px;
+      }
+
+      .mini-pill-btn,
+      .icon-micro-btn {
+        min-height: 44px;
+      }
+
+      .mini-pill-btn--icon,
+      .icon-micro-btn {
+        width: 44px;
+      }
+
+      .search-box,
+      .pattern-item {
+        min-height: 44px;
+      }
+
+      .layout-splitter--vertical::before {
+        left: -12px;
+        width: 25px;
+        touch-action: none;
+      }
+
+      .layout-splitter--horizontal::before {
+        top: -12px;
+        height: 25px;
+        touch-action: none;
+      }
+    }
