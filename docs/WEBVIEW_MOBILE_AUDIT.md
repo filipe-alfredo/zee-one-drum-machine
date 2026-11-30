@@ -321,3 +321,15 @@ Verification after M7:
 | Console/runtime errors | None |
 
 The M7 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-baseline.json`.
+
+## Post-M7 smartphone UX polish (applied)
+
+Follow-up fixes for real smartphone view (`<=640px` / coarse pointer):
+
+- **Square steps**: coarse mobile step pads use fixed 44×44 sizing for clearer tapping/editing.
+- **Track actions menu**: Mute/Solo/Load/Hide moved behind a per-row 3-dots menu on mobile; desktop keeps inline buttons.
+- **Track name resize**: mobile header width clamp now respects `--track-header-width` and allows drag resize up to `vw - 96px`, so long kit names can be revealed.
+- **Loop actions menu**: Clear Loop and Export Loop moved behind a 3-dots menu on mobile; Loop Mode and +Pattern remain visible.
+- **Toolbar readability**: Tempo shows label/BPM readout on mobile and remains flexible in row 1; Time Signature, Master Volume, and Pay me remain behind More with wrapped, full-width layout when expanded.
+
+Validation: `npm test` 102/102; mobile harness 18/18; `run-all-status.mjs` 13/13 status 0; visual 1440×900 = 0 px diff.

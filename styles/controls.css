@@ -927,6 +927,15 @@
         display: flex;
       }
 
+      .main-toolbar.toolbar-expanded .toolbar-section--more {
+        flex-wrap: wrap;
+        align-items: stretch;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box {
+        flex: 1 1 140px;
+      }
+
       .tb-btn {
         min-width: 52px;
         padding: 6px 8px;
@@ -939,6 +948,7 @@
 
       .toolbar-section--primary { order: 0; }
       .toolbar-section--mobile-only { order: -1; }
+      .toolbar-section--tempo { flex: 1 1 120px; min-width: 0; }
       .toolbar-section--more { order: 10; width: 100%; }
       .toolbar-item--more { order: 11; }
 
@@ -955,33 +965,34 @@
         padding: 6px 8px;
         gap: 4px;
         min-width: 0;
+        flex: 1 1 120px;
+        max-width: none;
       }
 
       .control-box--tempo input[type="range"].orange-range {
-        width: 72px;
+        width: 100%;
         max-width: 100%;
       }
 
       .control-box--tempo .tempo-readout span {
-        display: none;
+        display: inline;
+        font-size: 10px;
       }
 
       .control-box--tempo .num-input {
-        width: 44px;
-        min-width: 44px;
+        width: 48px;
+        min-width: 48px;
         padding: 0 2px;
       }
 
       .control-box--tempo .control-label {
-        display: none;
+        display: inline;
+        font-size: 9px;
       }
 
       .control-box--tempo .tempo-header {
         margin-bottom: 0;
-      }
-
-      .control-box--tempo {
-        max-width: 124px;
+        gap: 6px;
       }
 
       .collapse-toggle {

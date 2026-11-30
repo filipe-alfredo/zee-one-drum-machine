@@ -296,8 +296,13 @@
       <div class="loop-button-group">
         <button class="loop-btn loop-btn--mode" id="btnLoopMode" title="Loop Mode off: click to play the painted loop" aria-pressed="false">Loop Mode: Off</button>
         <button class="loop-btn loop-btn--accent" id="btnAddLoopPattern" title="Choose workspace patterns to add as loop rows">+ Pattern</button>
-        <button class="loop-btn" id="btnClearLoop" title="Clear painted blocks or reset the whole loop grid">Clear Loop</button>
-        <button class="loop-btn loop-btn--export" id="btnExportLoop" title="Render one full loop cycle to WAV, M4A or MP3">Export Loop...</button>
+        <div class="loop-more-wrap">
+          <button class="loop-btn loop-btn--more" id="btnLoopMore" title="More loop actions" aria-label="More loop actions" aria-haspopup="menu" aria-expanded="false">⋮</button>
+          <div class="loop-actions-menu" id="loopActionsMenu" role="menu" aria-label="More loop actions">
+            <button class="loop-btn loop-menu-item" id="btnClearLoop" title="Clear painted blocks or reset the whole loop grid">Clear Loop</button>
+            <button class="loop-btn loop-btn--export loop-menu-item" id="btnExportLoop" title="Render one full loop cycle to WAV, M4A or MP3">Export Loop...</button>
+          </div>
+        </div>
       </div>
 
       <div class="loop-panel-actions">
