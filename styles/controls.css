@@ -943,10 +943,35 @@
       .main-toolbar.toolbar-expanded .toolbar-section--more {
         flex-wrap: wrap;
         align-items: stretch;
+        gap: 8px;
       }
 
       .main-toolbar.toolbar-expanded .toolbar-section--more .control-box {
-        flex: 1 1 140px;
+        flex: 1 1 100%;
+        min-width: 0;
+        height: auto;
+        min-height: 52px;
+        padding: 8px 10px;
+        gap: 6px;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo .control-label {
+        display: inline;
+        font-size: 10px;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo .tempo-header {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo input[type="range"].orange-range {
+        width: 100%;
       }
 
       .tb-btn {
