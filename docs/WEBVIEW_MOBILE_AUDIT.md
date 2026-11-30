@@ -282,4 +282,4 @@ Verification after M6:
 | Visual comparison at 1440×900 | 0 computed-style differences, 0 / 1,296,000 changed pixels |
 | Console/runtime errors | None beyond the deliberately blocked offline module request |
 
-The M6 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M6.json`. The rollout is complete; only the real-device/WebView release gate remains (audible output, notch/home-indicator insets, virtual keyboard, native downloads).
+The M6 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M6.json`. The rollout is complete; only the real-device/WebView release gate remains. The executable checklist is [WEBVIEW_RELEASE_GATE.md](WEBVIEW_RELEASE_GATE.md).
