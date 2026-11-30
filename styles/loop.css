@@ -673,15 +673,20 @@ body.loop-maximized .loop-toolbar {
   }
 
   .loop-btn .loop-btn-label {
-    display: none;
+    display: inline;
   }
 
-  .loop-btn--mode,
+  .loop-btn--mode {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0 10px;
+  }
+
   #btnClearLoop,
   #btnExportLoop {
-    flex: 0 0 44px;
-    width: 44px;
-    padding: 0;
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0 10px;
   }
 
   .loop-btn--mode::before {

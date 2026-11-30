@@ -249,7 +249,16 @@ export class SequencerGrid {
       className: 'track-volume-value',
       text: `${volumePercent}%`,
     });
-    volumeWrap.append(volumeSlider, volumeValue);
+    const volumeBtn = createElement('button', {
+      className: 'track-volume-btn',
+      attributes: {
+        type: 'button',
+        'aria-label': `Volume for ${track.name}`,
+        title: `Volume for ${track.name}`,
+      },
+    });
+    volumeBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg><span class="track-volume-btn-val">${volumePercent}%</span>`;
+    volumeWrap.append(volumeSlider, volumeValue, volumeBtn);
 
     const muteButton = createElement('button', {
       className: 'track-mini-btn' + (isMuted ? ' muted-active' : ''),
@@ -304,7 +313,14 @@ export class SequencerGrid {
     volumeSlider.addEventListener('click', event => event.stopPropagation());
     volumeSlider.addEventListener('input', event => {
       const volume = this.state.setTrackVolume(track.id, Number(event.target.value) / 100);
-      volumeValue.textContent = `${Math.round(volume * 100)}%`;
+      const pct = Math.round(volume * 100);
+      volumeValue.textContent = `${pct}%`;
+      const valEl = volumeBtn.querySelector('.track-volume-btn-val');
+      if (valEl) valEl.textContent = `${pct}%`;
+    });
+    volumeBtn.addEventListener('click', event => {
+      event.stopPropagation();
+      this.openVolumeDrawer(track, volumeSlider, volumeValue, volumeBtn);
     });
 
     header.addEventListener('click', event => {
@@ -577,5 +593,56 @@ export class SequencerGrid {
     const currentLed = this.ledElements[stepIndex];
     if (currentLed) currentLed.classList.add('on');
     this.currentPlayheadStep = stepIndex;
+  }
+
+  ensureVolumeDrawer() {
+    if (this.volumeDrawer) return this.volumeDrawer;
+    const drawer = document.createElement('div');
+    drawer.className = 'track-volume-drawer';
+    drawer.innerHTML = `
+      <div class="track-volume-drawer-inner">
+        <div class="track-volume-drawer-head">
+          <span class="track-volume-drawer-title">Volume</span>
+          <button type="button" class="track-volume-drawer-close" aria-label="Close volume">✕</button>
+        </div>
+        <div class="track-volume-drawer-body">
+          <input type="range" class="track-volume-drawer-slider" min="0" max="100" value="85" orient="vertical" />
+          <div class="track-volume-drawer-readout"><span class="track-volume-drawer-num">85</span>%</div>
+        </div>
+      </div>`;
+    document.body.appendChild(drawer);
+    drawer.addEventListener('click', e => { if (e.target === drawer) this.closeVolumeDrawer(); });
+    drawer.querySelector('.track-volume-drawer-close').addEventListener('click', () => this.closeVolumeDrawer());
+    const slider = drawer.querySelector('.track-volume-drawer-slider');
+    slider.addEventListener('input', e => {
+      if (!this.activeVolumeTrack) return;
+      const pct = Math.max(0, Math.min(100, Number(e.target.value)));
+      const vol = this.state.setTrackVolume(this.activeVolumeTrack.id, pct / 100);
+      const p = Math.round(vol * 100);
+      this.activeVolumeTrack.slider.value = String(p);
+      this.activeVolumeTrack.valueEl.textContent = `${p}%`;
+      const btnVal = this.activeVolumeTrack.btn.querySelector('.track-volume-btn-val');
+      if (btnVal) btnVal.textContent = `${p}%`;
+      drawer.querySelector('.track-volume-drawer-num').textContent = String(p);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') this.closeVolumeDrawer(); });
+    this.volumeDrawer = drawer;
+    return drawer;
+  }
+
+  openVolumeDrawer(track, slider, valueEl, btn) {
+    const drawer = this.ensureVolumeDrawer();
+    this.activeVolumeTrack = { id: track.id, slider, valueEl, btn };
+    const pct = Math.round(getChannelVolume(this.state.workspace, track.id) * 100);
+    const ds = drawer.querySelector('.track-volume-drawer-slider');
+    ds.value = String(pct);
+    drawer.querySelector('.track-volume-drawer-num').textContent = String(pct);
+    drawer.querySelector('.track-volume-drawer-title').textContent = track.name;
+    drawer.classList.add('open');
+  }
+
+  closeVolumeDrawer() {
+    if (this.volumeDrawer) this.volumeDrawer.classList.remove('open');
+    this.activeVolumeTrack = null;
   }
 }
