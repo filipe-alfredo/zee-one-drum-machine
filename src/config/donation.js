@@ -11,7 +11,7 @@ export const DONATION_CONFIG = {
   bitcoinAddress: 'bc1qp59ulpsjz73tv05sg09lw34m4rvkg9fkpfv8mt',
 };
 
-/** Flip back to true when the Ko-fi account is ready to receive support. */
+/** Ko-fi tab visibility. The embedded widget URL is built in donation-dialog. */
 export const DONATION_FEATURES = Object.freeze({
-  kofiEnabled: false,
+  kofiEnabled: true,
 });
