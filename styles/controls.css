@@ -910,20 +910,19 @@
       }
 
       .main-toolbar > .toolbar-section {
-        gap: 6px;
-        padding-right: 0;
-        border-right: none;
-        margin-right: 0;
-        scroll-snap-align: none;
+        display: contents;
       }
 
-      .toolbar-section--more,
+      .main-toolbar > .toolbar-section--more,
       .control-box--more,
       .toolbar-item--more {
         display: none;
       }
 
-      .main-toolbar.toolbar-expanded .toolbar-section--more,
+      .main-toolbar.toolbar-expanded .toolbar-section--more {
+        display: contents;
+      }
+
       .main-toolbar.toolbar-expanded .control-box--more,
       .main-toolbar.toolbar-expanded .toolbar-item--more {
         display: flex;
@@ -931,13 +930,43 @@
 
       .toolbar-section--file-actions,
       .main-toolbar.toolbar-expanded .toolbar-section--file-actions,
-      #btnDonation {
+      #btnDonation,
+      #btnStop {
         display: none !important;
       }
 
       .topbar-donation-btn {
         display: inline-flex;
         margin-left: auto;
+      }
+
+      /* Mobile main bar order: patterns -> play -> more -> hide -> clear */
+      #btnPatternsDrawer { order: 1; }
+      #btnPlay { order: 2; }
+      #btnToolbarMore { order: 3; }
+      #btnClearKit { order: 4; }
+      #btnClearAll { order: 5; }
+
+      #btnPatternsDrawer,
+      #btnPlay,
+      #btnToolbarMore,
+      #btnClearKit,
+      #btnClearAll {
+        flex: 1 1 0;
+        min-width: 44px;
+        padding: 6px 4px;
+      }
+
+      #btnPatternsDrawer span,
+      #btnPlay span,
+      #btnToolbarMore span,
+      #btnClearKit span,
+      #btnClearAll span {
+        display: none;
+      }
+
+      #btnToolbarMore svg {
+        display: block;
       }
 
       .main-toolbar.toolbar-expanded .toolbar-section--more {
@@ -953,6 +982,7 @@
         min-height: 52px;
         padding: 8px 10px;
         gap: 6px;
+        order: 10;
       }
 
       .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo {
