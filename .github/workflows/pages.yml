@@ -23,7 +23,7 @@ jobs:
           mkdir -p _site/assets
           cp index.html _site/
           cp -R styles src _site/
-          cp -R assets/fonts assets/icons _site/assets/
+          cp -R assets/fonts assets/icons assets/buttons _site/assets/
           printf '%s\n' "${GITHUB_REF_NAME}" > _site/VERSION.txt
 
       - uses: actions/configure-pages@v6
