@@ -36,7 +36,11 @@ class DrumMachineApp {
     this.playRequestToken = 0;
     // Phones start with the pattern rail collapsed so the grid and loop get
     // usable width. This is a visual-only default, like the collapse buttons.
-    this.sidebarCollapsed = typeof window !== 'undefined' && window.innerWidth <= 640;
+    // The breakpoint is tracked separately so a DevTools device-toolbar change
+    // (which resizes without reloading) can reapply the default at runtime.
+    this.sidebarCompact = typeof window !== 'undefined' && window.innerWidth <= 640;
+    this.sidebarCollapsed = this.sidebarCompact;
+    this.sidebarBeforeCompact = null;
     this.topbarCollapsed = false;
     this.loopCollapsed = false;
     this.loopMaximized = false;
@@ -173,10 +177,8 @@ class DrumMachineApp {
     this.audioEngine.installFirstGestureUnlock();
     installResizeHandles();
     installTrackNameResize();
-    if (this.sidebarCollapsed) {
-      document.body.classList.add('sidebar-collapsed');
-      this.controls.setSidebarCollapsed(true);
-    }
+    window.addEventListener('resize', () => this.onViewportResize());
+    this.setSidebarCollapsed(this.sidebarCollapsed);
     this.refreshAllUI();
     this.startup.open();
   }
@@ -378,10 +380,33 @@ class DrumMachineApp {
       : 'Loop Mode off: the active pattern will play');
   }
 
-  toggleSidebar() {
-    this.sidebarCollapsed = !this.sidebarCollapsed;
+  setSidebarCollapsed(collapsed) {
+    this.sidebarCollapsed = Boolean(collapsed);
     document.body.classList.toggle('sidebar-collapsed', this.sidebarCollapsed);
     this.controls.setSidebarCollapsed(this.sidebarCollapsed);
+  }
+
+  /**
+   * DevTools' device toolbar and a real orientation change resize the page
+   * without reloading it. The phone rail default must follow the new width,
+   * otherwise the desktop-width sidebar squeezes the grid into an unusable
+   * strip. The state from before entering phone width is restored on exit.
+   */
+  onViewportResize() {
+    const compact = window.innerWidth <= 640;
+    if (compact === this.sidebarCompact) return;
+    this.sidebarCompact = compact;
+    if (compact) {
+      this.sidebarBeforeCompact = this.sidebarCollapsed;
+      this.setSidebarCollapsed(true);
+    } else {
+      this.setSidebarCollapsed(this.sidebarBeforeCompact ?? false);
+      this.sidebarBeforeCompact = null;
+    }
+  }
+
+  toggleSidebar() {
+    this.setSidebarCollapsed(!this.sidebarCollapsed);
   }
 
   toggleTopbar() {

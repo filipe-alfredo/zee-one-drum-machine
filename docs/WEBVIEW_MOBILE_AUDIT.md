@@ -283,3 +283,20 @@ Verification after M6:
 | Console/runtime errors | None beyond the deliberately blocked offline module request |
 
 The M6 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M6.json`. The rollout is complete; only the real-device/WebView release gate remains. The executable checklist is [WEBVIEW_RELEASE_GATE.md](WEBVIEW_RELEASE_GATE.md).
+
+## Post-rollout fix: resizing without a reload
+
+The headless harness reloaded the page at every viewport, which hid a real-world failure: Chrome/Edge's **device toolbar resizes the viewport without reloading**. `DrumMachineApp` computed the phone rail default once in its constructor (`window.innerWidth <= 640`), so a page opened at desktop width kept the 315px sidebar after switching to a phone preset. CSS media queries applied, but the grid was squeezed to 161px at 390px width — the panels looked stacked on top of each other.
+
+Reproduced with CDP using the exact same server as `npm start`, first at 1440×900 and then at 390×844 with DPR 3, touch input and a mobile user agent, with no reload between the two:
+
+| State | Sidebar | Matrix width |
+| --- | ---: | ---: |
+| 1440×900 desktop load | 315px | 1099px |
+| 390×844 device toolbar, no reload (before fix) | 203px | 161px |
+| 390×844 after reload | 42px | 322px |
+| 390×844 device toolbar, no reload (after fix) | 42px | 322px |
+
+`DrumMachineApp` now tracks the compact breakpoint and listens for `resize`. Entering phone width collapses the rail and leaving it restores the state that was active before the switch. A manual toggle is kept as the user's choice and is not overwritten while the width stays in the same range. The collapse logic was centralized in `setSidebarCollapsed()` so the toggle button, the DOM class and the controls aria state cannot drift apart.
+
+The harness adds a live-resize scenario after the audio checks: it loads at 1440, switches to 390 without reloading, and asserts the rail is 42px and the matrix is at least 300px. Verification after the fix: mobile harness **18/18**, `npm test` **103/103**, `run-all-status.mjs` 13 harnesses all status 0, visual comparison at 1440×900 unchanged (0 / 1,296,000 pixels). The report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-resize-fix.json`.
