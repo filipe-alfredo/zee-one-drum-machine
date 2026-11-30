@@ -156,7 +156,9 @@ test('donation markup exposes one accessible dialog with exactly three tabs', as
   const toolbar = html.match(/<section class="main-toolbar">([\s\S]*?)<\/section>/)?.[1] || '';
   const topBar = html.match(/<div class="top-right-group">([\s\S]*?)<\/header>/)?.[1] || '';
   assert.match(toolbar, /class="tb-btn tb-btn--donation" id="btnDonation"/);
-  assert.match(toolbar, /<span class="donation-icon" aria-hidden="true">🍺<\/span>/);
+  assert.match(toolbar, /<svg class="donation-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">[\s\S]*?<\/svg>/);
+  assert.match(toolbar, /stroke="currentColor"/);
+  assert.doesNotMatch(toolbar, /🍺/);
   assert.match(toolbar, /<span>Pay me a beer<\/span>/);
   assert.doesNotMatch(topBar, /btnDonation/);
   assert.match(html, /id="donationModal"[^>]*role="dialog"[^>]*aria-modal="true"/);
@@ -183,7 +185,7 @@ test('donation markup exposes one accessible dialog with exactly three tabs', as
   assert.equal(tabCount, 3);
 });
 
-test('donation beer emoji clinks every 10s with a reduced-motion opt-out', async () => {
+test('donation beer icon clinks every 10s with a reduced-motion opt-out', async () => {
   const css = await readFile(new URL('../styles/donation.css', import.meta.url), 'utf8');
 
   assert.match(css, /@keyframes donation-beer-toast/);
@@ -191,9 +193,10 @@ test('donation beer emoji clinks every 10s with a reduced-motion opt-out', async
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*?animation:\s*none/);
 });
 
-test('support button uses a self-contained warm gold style with the icon above the label', async () => {
+test('support button uses a self-contained brushed warm gold style with the icon above the label', async () => {
   const css = await readFile(new URL('../styles/donation.css', import.meta.url), 'utf8');
   const buttonBlock = css.match(/\.tb-btn--donation\s*\{([\s\S]*?)\n\s*\}/)?.[1] ?? '';
+  const iconBlock = css.match(/\.tb-btn--donation \.donation-icon\s*\{([\s\S]*?)\n\s*\}/)?.[1] ?? '';
   const hoverBlock = css.match(
     /\.tb-btn--donation:hover,\s*\.tb-btn--donation:focus-visible,\s*\.tb-btn--donation:active\s*\{([\s\S]*?)\n\s*\}/
   )?.[1] ?? '';
@@ -203,21 +206,27 @@ test('support button uses a self-contained warm gold style with the icon above t
   assert.match(buttonBlock, /gap:\s*2px/);
   assert.match(buttonBlock, /padding:\s*8px 12px/);
   assert.match(buttonBlock, /border-radius:\s*6px/);
-  assert.match(buttonBlock, /color:\s*#f6c66a/);
-  assert.match(buttonBlock, /background-color:\s*#1a1206/);
-  assert.match(buttonBlock, /background-image:\s*\n\s*linear-gradient\(105deg,\s*rgba\(255, 226, 150, 0\.14\)/);
-  assert.match(buttonBlock, /linear-gradient\(180deg,\s*rgba\(255, 198, 106, 0\.30\)/);
-  assert.match(buttonBlock, /border:\s*1px solid #d99a2b/);
+  assert.match(buttonBlock, /color:\s*#ffe0a0/);
+  assert.match(buttonBlock, /background-color:\s*#3a2a12/);
+  assert.match(buttonBlock, /linear-gradient\(105deg,\s*rgba\(255, 236, 190, 0\.18\)/);
+  assert.match(buttonBlock, /repeating-linear-gradient\(90deg,\s*rgba\(255, 235, 190, 0\.055\) 0 1px/);
+  assert.match(buttonBlock, /linear-gradient\(180deg,\s*rgba\(255, 214, 140, 0\.38\)/);
+  assert.match(buttonBlock, /border:\s*1px solid #e6a93b/);
   assert.match(buttonBlock, /transition:\s*all 0\.18s ease-in-out/);
   assert.ok(shadowValues.length > 0);
   const shadowParts = shadowValues.replace(/rgba?\([^)]*\)/g, 'COLOR').split(',');
-  assert.equal(shadowParts.length, 2);
+  assert.equal(shadowParts.length, 3);
   assert.ok(shadowParts.every(part => part.trim().startsWith('inset')));
 
-  assert.match(hoverBlock, /color:\s*#160e04/);
+  assert.match(iconBlock, /display:\s*block/);
+  assert.match(iconBlock, /width:\s*18px/);
+  assert.match(iconBlock, /height:\s*18px/);
+  assert.match(iconBlock, /color:\s*#ffe0a0/);
+
+  assert.match(hoverBlock, /color:\s*#1a1004/);
   assert.match(hoverBlock, /background-color:\s*#d99a2b/);
   assert.match(hoverBlock, /background-image:\s*none/);
-  assert.match(hoverBlock, /border-color:\s*#f6c66a/);
+  assert.match(hoverBlock, /border-color:\s*#ffe0a0/);
   assert.match(hoverBlock, /box-shadow:\s*none/);
   assert.match(hoverBlock, /transform:\s*translateY\(-1px\) scale\(1\.01\)/);
 });

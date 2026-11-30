@@ -1,10 +1,10 @@
 /* ================= DONATION / SUPPORT ================= */
-    /* Warm gold-metal support button. It shares the 52px toolbar height, 6px
-       corners and compact padding of the neighboring control boxes, but uses
-       layered gold-orange gradients and a lit inner edge contained entirely
-       inside its own rectangle: no outer glow, blur or shadow bleeds onto the
-       toolbar. The beer sits above the label; the emoji clinks every 10s unless
-       reduced motion is on. */
+    /* Brushed warm-gold support button. It shares the 52px toolbar height, 6px
+       corners and compact padding of the neighboring control boxes, but gets
+       its depth from fine vertical grain, a diagonal sheen and an inset bevel.
+       Every highlight stays inside its own rectangle: no outer glow, blur or
+       shadow bleeds onto the toolbar. The beer icon sits above the label and
+       clinks every 10s unless reduced motion is on. */
     /* The support button is now the toolbar's last child, so the existing
        :last-child rule no longer reaches the final control section. Keep the
        original borderless end-of-toolbar look. */
@@ -23,15 +23,17 @@
       min-width: 0;
       padding: 8px 12px;
       border-radius: 6px;
-      color: #f6c66a;
-      background-color: #1a1206;
+      color: #ffe0a0;
+      background-color: #3a2a12;
       background-image:
-        linear-gradient(105deg, rgba(255, 226, 150, 0.14) 0%, rgba(255, 226, 150, 0) 42%),
-        linear-gradient(180deg, rgba(255, 198, 106, 0.30) 0%, rgba(217, 154, 43, 0.20) 48%, rgba(122, 74, 18, 0.18) 100%);
-      border: 1px solid #d99a2b;
+        linear-gradient(105deg, rgba(255, 236, 190, 0.18) 0%, rgba(255, 236, 190, 0) 38%),
+        repeating-linear-gradient(90deg, rgba(255, 235, 190, 0.055) 0 1px, rgba(0, 0, 0, 0.045) 1px 3px),
+        linear-gradient(180deg, rgba(255, 214, 140, 0.38) 0%, rgba(191, 137, 55, 0.26) 45%, rgba(74, 45, 16, 0.30) 100%);
+      border: 1px solid #e6a93b;
       box-shadow:
-        inset 0 1px 0 rgba(255, 218, 145, 0.30),
-        inset 0 0 0 1px rgba(217, 154, 43, 0.18);
+        inset 0 1px 0 rgba(255, 236, 190, 0.45),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+        inset 0 0 0 1px rgba(230, 169, 59, 0.22);
       white-space: nowrap;
       transition: all 0.18s ease-in-out;
     }
@@ -41,10 +43,11 @@
     }
 
     .tb-btn--donation .donation-icon {
-      font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
-      font-size: 18px;
-      line-height: 1;
-      color: #f6c66a;
+      display: block;
+      flex: 0 0 18px;
+      width: 18px;
+      height: 18px;
+      color: #ffe0a0;
       filter: none;
       transform-origin: 50% 80%;
       animation: donation-beer-toast 10s ease-in-out infinite;
@@ -77,16 +80,16 @@
     .tb-btn--donation:hover,
     .tb-btn--donation:focus-visible,
     .tb-btn--donation:active {
-      color: #160e04;
+      color: #1a1004;
       background-color: #d99a2b;
       background-image: none;
-      border-color: #f6c66a;
+      border-color: #ffe0a0;
       box-shadow: none;
       transform: translateY(-1px) scale(1.01);
     }
 
     .tb-btn--donation:focus-visible {
-      outline: 2px solid #160e04;
+      outline: 2px solid #1a1004;
       outline-offset: -3px;
     }
 
