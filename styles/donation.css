@@ -1,9 +1,9 @@
 /* ================= DONATION / SUPPORT ================= */
-    /* Amber-metal support button. It shares the 52px toolbar height, 6px
+    /* Warm gold-metal support button. It shares the 52px toolbar height, 6px
        corners and compact padding of the neighboring control boxes, but uses
-       an illuminated amber edge and gradient contained entirely inside its
-       own rectangle: no outer glow, blur or shadow bleeds onto the toolbar.
-       The beer sits above the label; the emoji clinks every 10s unless
+       layered gold-orange gradients and a lit inner edge contained entirely
+       inside its own rectangle: no outer glow, blur or shadow bleeds onto the
+       toolbar. The beer sits above the label; the emoji clinks every 10s unless
        reduced motion is on. */
     /* The support button is now the toolbar's last child, so the existing
        :last-child rule no longer reaches the final control section. Keep the
@@ -23,11 +23,15 @@
       min-width: 0;
       padding: 8px 12px;
       border-radius: 6px;
-      color: #fbbf24;
-      background-color: #17110a;
-      background-image: linear-gradient(180deg, rgba(245, 158, 11, 0.22) 0%, rgba(217, 119, 6, 0.14) 100%);
-      border: 1px solid #f59e0b;
-      box-shadow: none;
+      color: #f6c66a;
+      background-color: #1a1206;
+      background-image:
+        linear-gradient(105deg, rgba(255, 226, 150, 0.14) 0%, rgba(255, 226, 150, 0) 42%),
+        linear-gradient(180deg, rgba(255, 198, 106, 0.30) 0%, rgba(217, 154, 43, 0.20) 48%, rgba(122, 74, 18, 0.18) 100%);
+      border: 1px solid #d99a2b;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 218, 145, 0.30),
+        inset 0 0 0 1px rgba(217, 154, 43, 0.18);
       white-space: nowrap;
       transition: all 0.18s ease-in-out;
     }
@@ -40,7 +44,7 @@
       font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
       font-size: 18px;
       line-height: 1;
-      color: #fbbf24;
+      color: #f6c66a;
       filter: none;
       transform-origin: 50% 80%;
       animation: donation-beer-toast 10s ease-in-out infinite;
@@ -73,16 +77,16 @@
     .tb-btn--donation:hover,
     .tb-btn--donation:focus-visible,
     .tb-btn--donation:active {
-      color: #0b0b0c;
-      background-color: #f59e0b;
+      color: #160e04;
+      background-color: #d99a2b;
       background-image: none;
-      border-color: #f59e0b;
+      border-color: #f6c66a;
       box-shadow: none;
       transform: translateY(-1px) scale(1.01);
     }
 
     .tb-btn--donation:focus-visible {
-      outline: 2px solid #0b0b0c;
+      outline: 2px solid #160e04;
       outline-offset: -3px;
     }
 
