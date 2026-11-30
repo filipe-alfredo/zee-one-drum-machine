@@ -1,0 +1,92 @@
+# WebView mobile layout audit — M0 baseline
+
+This document records the **M0 baseline** for the responsive/WebView readiness work. It is diagnostic only: no product HTML, CSS or JavaScript was changed. The measurements were taken from the current `develop` commit (`f6c58f1`) served over HTTP and driven in headless Microsoft Edge through CDP.
+
+The raw data is in `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-baseline.json` (generated `2026-11-30T15:37:13.029Z`). The standalone harness is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout.mjs`; it is intentionally not registered in `run-all-status.mjs` yet.
+
+## M0 result
+
+| Check | Result |
+| --- | --- |
+| Page load without uncaught errors across all viewports | PASS |
+| No console errors across all viewports | PASS |
+| Viewport baselines captured | 7/7 |
+| Modal baselines captured per viewport | 12/12 for each viewport |
+
+`4/4 mobile baseline checks passed`. Validation server on port 8765 was stopped.
+
+## Viewport measurements
+
+Overflow values are `scrollWidth - clientWidth` for the relevant container. `modal overflow` counts modal boxes whose bottom is more than 1px below the viewport; it is 0 at every size.
+
+| Viewport | Doc overflow | Toolbar overflow | Matrix overflow | Loop overflow | Sidebar width | Track header | Small touch targets (sample) | Modal overflow |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1440×900 desktop | 0 | 0 | 0 | 0 | 315px | 320px | 60 | 0 |
+| 860×740 small desktop | 0 | 343 | 94 | 122 | 225px | 280px | 60 | 0 |
+| 768×1024 tablet | 0 | 435 | 140 | 206 | 225px | 280px | 60 | 0 |
+| 430×932 phone large | 0 | 773 | 309 | 552 | 225px | 280px | 60 | 0 |
+| 390×844 phone | 0 | 813 | 329 | 592 | 225px | 280px | 60 | 0 |
+| 360×780 phone small | 0 | 843 | 344 | 622 | 225px | 280px | 60 | 0 |
+| 844×390 landscape | 0 | 359 | 102 | 138 | 225px | 280px | 60 | 0 |
+
+The `small touch targets` value is capped at 60 by the harness, so it should be read as **at least 60 sampled elements** below 44×44 px, not the full count. Examples include `menuFileBtn` 45×27, `btnToggleTopbar` 29×29, `tempoNumber` 52×21, `tempoSlider` 145×5, `timeSigSelect` 84×28, `btnNewGroup` 57×21 and `btnNewPattern` 63×21.
+
+## Key findings
+
+### 1. The page itself does not scroll; internal regions do
+
+`document.scrollingElement.scrollWidth` equals `clientWidth` in every viewport because `styles/main.css` sets `body { height: 100vh; overflow: hidden; }`. The overflow is carried by internal containers:
+
+- `.main-toolbar` has `overflow-x: auto` and a `scrollWidth` of 1203px at `<=860px`. The controls remain reachable by horizontal scrolling, but the toolbar is 77px tall instead of its 70px minimum because content wraps/increases height at narrow widths.
+- `.matrix-viewport` scrolls horizontally/vertically. Its `clientWidth` collapses to 171px at 430px, 131px at 390px, 101px at 360px and 585px in landscape, while `.matrix-table` keeps `min-width: 760px`.
+- `.loop-grid-viewport` has a `scrollWidth` of 956px at all non-desktop sizes. At 390×844 and 360×780 its `clientHeight` is **0**, so the loop grid is effectively invisible even though the panel is 176px tall.
+- The sidebar keeps 225px at the existing 860px breakpoint. This consumes a large share of a phone viewport before the matrix and loop get space.
+
+This confirms the planned order: viewport/safe-area foundation first, then toolbar/sidebar, then grid/loop.
+
+### 2. Existing responsive support is minimal
+
+Only four `@media` rules exist before this work:
+
+- `styles/sequencer.css:466` — `max-width: 860px`
+- `styles/controls.css:837` — `max-width: 860px`
+- `styles/loop.css:581` — `max-height: 760px`
+- `styles/donation.css:71` — `prefers-reduced-motion`
+
+There is no `dvh`, `env(safe-area-inset-*)`, `viewport-fit=cover`, or `touch-action` rule in the current CSS. `CSS.supports('padding-top', 'env(safe-area-inset-top, 0px)')` is true in headless Edge, but that only proves syntax support; it is not a real notch/status-bar test.
+
+### 3. Modals fit, but their bodies rely on internal scrolling
+
+Twelve modals were measured at each viewport: `confirmModal`, `exportFormatModal`, `loopPatternModal`, `clearLoopModal`, `tracksModal`, `itemEditorModal`, `kitModal`, `kitImportModal`, `donationModal`, `helpModal`, `startupModal` and `newWorkspaceModal`.
+
+- No modal box extends below the viewport in the baseline.
+- `.modal-body` already has `overflow-y: auto`, so long content scrolls inside the box.
+- `helpModal` needs internal scrolling at every size: body `clientHeight`/`scrollHeight` is 664/1090 at 1440×900, 606/1454 at 390×844 and 552/1550 at 360×780.
+- In 844×390 landscape, `exportFormatModal`, `donationModal` and `helpModal` are 332px high, top 29px, bottom 361px — only 29px of vertical margin. Safe-area insets or a virtual keyboard could push these into the cutout area.
+
+M4 should therefore focus on `dvh`, safe areas, footer reachability and touch-target sizing rather than rebuilding the dialogs.
+
+### 4. Audio and persistence context
+
+- `AudioEngine.ensureStarted()` / `resumeIfSuspended()` already call `AudioContext.resume()`, and `Sequencer.start()` awaits `ensureStarted()`. There is still no global first-gesture unlock, which matters for iOS WKWebView.
+- Workspace persistence uses File System Access API + IndexedDB handles, with a JSON download fallback. There is no `localStorage` autosave, so the WebView plan must validate the fallback and IndexedDB availability rather than assume local storage.
+- Fonts and icons are local under `assets/`. The Ko-fi iframe is feature-flagged off, so no remote asset is required in the default app path.
+
+## Risks confirmed by the baseline
+
+- Fixing root overflow alone would hide the real problems; the internal scroll regions must be measured separately at every milestone.
+- Compressing the matrix or loop too far will make 23 tracks and 32 loop beats unusable. Prefer controlled horizontal scrolling over extreme shrinking.
+- `viewport-fit=cover` without matching safe-area padding will move content under the status bar/cutout.
+- `100vh` can include browser chrome in mobile WebViews; `dvh` needs a `vh` fallback.
+- The loop viewport with `clientHeight: 0` on common phone sizes is a functional regression risk, not only a cosmetic one.
+- HTML5 drag/drop used for row reorder does not work reliably on touch; M3 must keep desktop behavior and add a separate touch-safe path.
+- The existing `user-select: none` global rule can interfere with text inputs in modals; M2/M4 should add a narrow exception for `input, textarea`.
+
+## Gate to M1
+
+Before changing UI code, confirm the baseline document and harness results. M1 will touch only `index.html`, `styles/main.css` and `styles/themes.css` to add `viewport-fit=cover`, `dvh` with fallback, safe-area variables and internal overscroll containment. Acceptance for M1:
+
+- root and internal overflow do not regress from the values above;
+- no content is hidden by a simulated notch/status bar;
+- landscape at 844×390 keeps loop and modal content reachable;
+- `npm test` remains green and the visual diff remains 0 at desktop size.
