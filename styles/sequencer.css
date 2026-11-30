@@ -672,7 +672,8 @@
         align-items: center;
         justify-content: center;
         gap: 4px;
-        min-width: 52px;
+        width: 68px;
+        min-width: 68px;
         height: 36px;
         padding: 0 6px;
         border-radius: 4px;
@@ -687,6 +688,7 @@
       }
 
       .track-volume-btn svg { color: var(--orange-primary); flex-shrink: 0; }
+      .track-volume-btn-val { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
 
       .track-volume-slider::-webkit-slider-runnable-track {
         height: 3px;
