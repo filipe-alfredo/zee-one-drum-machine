@@ -90,7 +90,7 @@
     @media (max-width: 640px) {
       .topbar-donation-btn {
         display: inline-flex;
-        margin-left: 2px;
+        margin-left: auto;
       }
     }
 

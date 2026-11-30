@@ -556,7 +556,8 @@ body.sidebar-collapsed .patterns-sidebar .patterns-scroll {
 }
 
 body.loop-collapsed .loop-panel {
-  flex-basis: 40px;
+  flex: 0 0 auto;
+  min-height: 0;
 }
 
 body.loop-collapsed .loop-toolbar {
