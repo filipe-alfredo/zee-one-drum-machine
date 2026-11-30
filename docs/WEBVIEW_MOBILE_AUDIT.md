@@ -220,3 +220,35 @@ Verification after M4:
 | Console/runtime errors | None |
 
 The M4 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M4.json`. A real device/emulator check is still required for the virtual keyboard and physical cutout insets; the harness validates the CSS tokens, coarse-pointer behavior and geometry only.
+
+## M5 implementation (applied)
+
+M5 closed the audio/WebView gap and added integration documentation.
+
+- `AudioEngine.installFirstGestureUnlock()` is called from `DrumMachineApp.init()`. It listens once, in capture/passive mode, for `pointerdown`, `touchstart` and `keydown` on `window`. The first event calls `ensureStarted()`, removes all three listeners and schedules no note. The existing `initialization` promise still prevents duplicate contexts, and Play/audition/sample load continue to call `ensureStarted()` directly.
+- `docs/WEBVIEW_INTEGRATION.md` is new: it covers WKWebView loading and settings, the gesture unlock, safe areas, file-picker fallbacks, IndexedDB handle behavior, local assets and the Ko-fi feature flag.
+- `docs/AUDIO_ENGINE.md` now documents the global unlock and its silent `.catch(() => {})` failure path.
+
+The harness was extended with a real CDP touch in a `390×844` mobile viewport. To avoid counting the same context once per injected instrumentation script, the injected audio probe is now guarded per document. The M5 measurements are:
+
+| Measurement | Result |
+| --- | ---: |
+| `AudioContext` instances after first touch | 1 |
+| Context state after first touch | `running` |
+| Notes scheduled by the unlock itself | 0 |
+| Contexts after a second touch | 1 (listeners removed / deduped) |
+| Contexts after Play | 1 |
+| Notes scheduled after Play | 3 |
+| Playback active after Play | true |
+
+Verification after M5:
+
+| Check | Result |
+| --- | --- |
+| Mobile layout harness (`15/15` checks) | PASS |
+| `npm test` | 102/102 |
+| `run-all-status.mjs` | 13 harnesses, all status 0 |
+| Visual comparison at 1440×900 | 0 computed-style differences, 0 / 1,296,000 changed pixels |
+| Console/runtime errors | None |
+
+The M5 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M5.json`. Headless touch emulation confirms gesture wiring only; an actual iOS/Android device is still needed to confirm audible output, cutout insets, virtual keyboard and native file-download handling.

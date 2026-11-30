@@ -170,6 +170,7 @@ class DrumMachineApp {
   }
 
   init() {
+    this.audioEngine.installFirstGestureUnlock();
     installResizeHandles();
     installTrackNameResize();
     if (this.sidebarCollapsed) {
