@@ -145,3 +145,40 @@ Verification after M2:
 | Console/runtime errors | None |
 
 The M2 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M2.json`. The harness now reloads at each viewport so viewport-dependent startup behavior is covered; its injected page script was wrapped in an IIFE to keep repeated reloads clean.
+
+## M3 implementation (applied)
+
+M3 covered the sequencer matrix, bottom loop arrangement and touch-safe row reordering. Desktop, tablet and landscape layouts are unchanged; all sizing rules are inside `max-width: 640px` (plus the existing `max-height: 760px` toolbar rule for landscape).
+
+- `.matrix-viewport` and `.loop-grid-viewport` use `touch-action: pan-x pan-y`; `.step-pad` and `.loop-cell` use `touch-action: manipulation`; the reorder grip uses `touch-action: none`.
+- Mobile rows are 40px high. The matrix viewport is left-aligned so the track header cannot scroll behind the finger, and the header width is `clamp(240px, min(72vw, --track-header-width), 280px)` so the grip stays clear of the volume/control cluster. The matrix still scrolls horizontally inside its own viewport; the document itself never scrolls.
+- The loop panel uses `clamp(150px, 24dvh, 220px)` for its height, 18px cells and a 110px label column. Its toolbar is nowrap with horizontal scrolling, and loop buttons are at least 32px high / 44px wide on phones.
+- `SequencerGrid` now binds a pointer session to the existing drag grip for `touch`/`pen` pointers. Mouse input still uses the original HTML5 drag/drop path. The touch path captures the pointer, reuses `.drop-before` / `.drop-after`, calls `state.moveTrack(source, target, after)`, re-renders and shows the same toast as desktop.
+- A `body.reordering-track` class disables selection and shows the grabbing cursor only while a touch reorder is active.
+
+Overflow and loop visibility versus M2:
+
+| Viewport | Matrix M2 → M3 | Loop M2 → M3 | Loop viewport height M2 → M3 |
+| --- | ---: | ---: | ---: |
+| 1440×900 desktop | 0 → 0 | 0 → 0 | 104 → 104px |
+| 860×740 small desktop | 94 → 94 | 122 → 122 | 68 → 68px |
+| 768×1024 tablet | 140 → 140 | 206 → 206 | 96 → 96px |
+| 430×932 phone large | 217 → 326 | 552 → 290 | 0 → 112px |
+| 390×844 phone | 237 → 366 | 592 → 330 | 0 → 83px |
+| 360×780 phone small | 252 → 375 | 622 → 368 | 0 → 67px |
+| 844×390 landscape | 102 → 102 | 138 → 138 | 68 → 68px |
+
+The matrix overflow increases because the mobile name column was widened enough to keep the 24×32px grip independently hittable; the overflow remains contained in `.matrix-viewport` and no document overflow was introduced. The loop overflow drops by roughly 45% and, more importantly, the loop viewport is no longer zero-height on phones.
+
+Verification after M3:
+
+| Check | Result |
+| --- | --- |
+| Mobile layout harness (`8/8` checks) | PASS |
+| Synthetic touch drag on the row grip reorders visible tracks | PASS at 430px, 390px and 360px |
+| `npm test` | 102/102 |
+| `run-all-status.mjs` | 13 harnesses, all status 0 |
+| Visual comparison at 1440×900 | 0 computed-style differences, 0 / 1,296,000 changed pixels |
+| Console/runtime errors | None |
+
+The M3 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M3.json`. The harness now adds one loop row before measuring loop cells and performs a synthetic CDP touch drag from the first row's grip to the third row, verifying the DOM order after release.
