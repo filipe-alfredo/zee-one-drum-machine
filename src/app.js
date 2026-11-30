@@ -34,7 +34,9 @@ import { requestSaveTarget, writeSaveTarget } from './utils/file-output.js';
 class DrumMachineApp {
   constructor() {
     this.playRequestToken = 0;
-    this.sidebarCollapsed = false;
+    // Phones start with the pattern rail collapsed so the grid and loop get
+    // usable width. This is a visual-only default, like the collapse buttons.
+    this.sidebarCollapsed = typeof window !== 'undefined' && window.innerWidth <= 640;
     this.topbarCollapsed = false;
     this.loopCollapsed = false;
     this.loopMaximized = false;
@@ -170,6 +172,10 @@ class DrumMachineApp {
   init() {
     installResizeHandles();
     installTrackNameResize();
+    if (this.sidebarCollapsed) {
+      document.body.classList.add('sidebar-collapsed');
+      this.controls.setSidebarCollapsed(true);
+    }
     this.refreshAllUI();
     this.startup.open();
   }

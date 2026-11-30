@@ -112,3 +112,36 @@ Verification after M1:
 | Console/runtime errors | None |
 
 The M1 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M1.json`; the pre-M0 snapshot is preserved as `mobile-layout-baseline-M0.json`. Headless emulation confirms the CSS tokens and `viewport-fit` declaration, but a real notch/cutout and virtual keyboard still need a device/emulator check in the final WebView gate.
+
+## M2 implementation (applied)
+
+M2 targeted the toolbar and pattern sidebar at `<=640px` without changing desktop layout:
+
+- Toolbar gaps/padding were reduced, horizontal `scroll-snap-type: x proximity` was added, and `#btnDonation` no longer relies on a large `margin-left: auto` inside the scrolling strip.
+- Collapse toggles, sidebar action buttons, group icon buttons, search box and pattern rows now have at least 44px touch height; pattern rows stay fully selectable.
+- The pattern sidebar starts as a 42px rail on phone-width cold starts and expands to a fluid `clamp(190px, min(52vw, --sidebar-width), 315px)` through the existing toggle. Desktop, tablet and landscape startup behavior is unchanged.
+- Splitter hit areas were enlarged with `touch-action: none`, while their visual line stays the same.
+
+Overflow change versus M1 (the loop is intentionally unchanged and belongs to M3):
+
+| Viewport | Toolbar M1 → M2 | Matrix M1 → M2 | Loop M1 → M2 | Sidebar M1 → M2 |
+| --- | ---: | ---: | ---: | ---: |
+| 1440×900 desktop | 0 → 0 | 0 → 0 | 0 → 0 | 315px → 315px |
+| 860×740 small desktop | 343 → 343 | 94 → 94 | 122 → 122 | 225px → 225px |
+| 768×1024 tablet | 435 → 435 | 140 → 140 | 206 → 206 | 225px → 225px |
+| 430×932 phone large | 773 → 677 | 309 → 217 | 552 → 552 | 225px → 42px |
+| 390×844 phone | 813 → 717 | 329 → 237 | 592 → 592 | 225px → 42px |
+| 360×780 phone small | 843 → 747 | 344 → 252 | 622 → 622 | 225px → 42px |
+| 844×390 landscape | 359 → 359 | 102 → 102 | 138 → 138 | 225px → 225px |
+
+Verification after M2:
+
+| Check | Result |
+| --- | --- |
+| Mobile layout harness (`6/6` checks, including rail default and expanded touch targets) | PASS |
+| `npm test` | 102/102 |
+| `run-all-status.mjs` | 13 harnesses, all status 0 |
+| Visual comparison at 1440×900 | 0 computed-style differences, 0 / 1,296,000 changed pixels |
+| Console/runtime errors | None |
+
+The M2 report is `C:/Users/User/AppData/Local/Temp/opencode/drum-validation/mobile-layout-M2.json`. The harness now reloads at each viewport so viewport-dependent startup behavior is covered; its injected page script was wrapped in an IIFE to keep repeated reloads clean.
