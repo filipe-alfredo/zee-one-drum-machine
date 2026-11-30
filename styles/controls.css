@@ -959,7 +959,6 @@
 
       .toolbar-section--primary { order: 0; }
       .toolbar-section--mobile-only { order: -1; }
-      .toolbar-section--tempo { flex: 1 1 120px; min-width: 0; }
       .toolbar-section--more { order: 10; width: 100%; }
       .toolbar-item--more { order: 11; }
 
