@@ -1,0 +1,86 @@
+  <!-- ================= CONFIRMATION MODAL ================= -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal-box modal-box--confirm">
+      <div class="modal-header">
+        <span id="confirmModalTitle">Confirm Action</span>
+        <button class="modal-close" id="closeConfirmBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" class="confirm-message"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancelConfirmBtn">Cancel</button>
+        <button class="btn-accent" id="acceptConfirmBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <!-- ================= GROUP / PATTERN EDITOR MODAL ================= -->
+  <div class="modal-backdrop" id="itemEditorModal">
+    <div class="modal-box modal-box--item">
+      <div class="modal-header">
+        <span id="itemEditorTitle">New Pattern</span>
+        <button class="modal-close" id="closeItemEditorBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="field-label">Name</label>
+          <input type="text" class="modal-input" id="itemEditorNameInput" placeholder="Enter name..." />
+        </div>
+        <div id="itemEditorGroupWrap">
+          <label class="field-label">Group</label>
+          <select class="modal-select" id="itemEditorGroupSelect"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancelItemEditorBtn">Cancel</button>
+        <button class="btn-accent" id="saveItemEditorBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+
+
+  <!-- ================= STARTUP / PROJECT PICKER ================= -->
+  <div class="modal-backdrop open" id="startupModal">
+    <div class="modal-box modal-box--startup">
+      <div class="modal-header">
+        <span>ZeeOne Drum Machine — Start</span>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">
+          Start a new project with the default synth kit, open a workspace file, or continue with the last one you saved. Nothing is read or written automatically until you choose.
+        </p>
+        <div class="startup-actions">
+          <button class="btn-accent" id="startupNewBtn">New Project</button>
+          <button class="btn-secondary" id="startupOpenBtn">Open Workspace…</button>
+          <button class="btn-secondary" id="startupLastBtn" disabled>Open Last Workspace</button>
+        </div>
+        <div class="startup-last-name" id="startupLastLabel">No recent workspace saved</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= NEW WORKSPACE CHOICE ================= -->
+  <div class="modal-backdrop" id="newWorkspaceModal">
+    <div class="modal-box modal-box--startup">
+      <div class="modal-header">
+        <span>New Workspace</span>
+        <button class="modal-close" id="closeNewWorkspaceBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">
+          Choose how the new workspace starts. The current file handle is cleared and unsaved changes are discarded. Factory patterns stay available in both options.
+        </p>
+        <div class="startup-actions">
+          <button class="btn-secondary" id="newBlankWorkspaceBtn">Blank Grid (no visible tracks)</button>
+          <button class="btn-accent" id="newDefaultKitBtn">Default Kit (23 synth tracks)</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancelNewWorkspaceBtn">Cancel</button>
+      </div>
+    </div>
+  </div>

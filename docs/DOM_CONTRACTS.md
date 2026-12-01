@@ -16,6 +16,7 @@
 ## HTML Sources
 
 - `index.html`
+- `src/ui/templates/core-modals.html`
 - `src/ui/templates/peripheral-modals.html`
 - `src/ui/templates/workflow-modals.html`
 
@@ -80,34 +81,34 @@
 | `btnMaximizeLoopPanel` | `src/ui/loop-panel.js` |  |
 | `btnToggleLoopPanel` | `src/ui/loop-panel.js` |  |
 | `loopGrid` | `src/ui/loop-panel.js` |  |
-| `confirmModal` | `src/ui/modals.js` |  |
-| `confirmModalTitle` | `src/ui/modals.js` |  |
-| `closeConfirmBtn` | `src/ui/modals.js` |  |
-| `confirmModalMessage` | `src/ui/modals.js` |  |
-| `cancelConfirmBtn` | `src/ui/modals.js` |  |
-| `acceptConfirmBtn` | `src/ui/modals.js` |  |
-| `itemEditorModal` | `src/ui/modals.js` |  |
-| `itemEditorTitle` | `src/ui/modals.js` |  |
-| `closeItemEditorBtn` | `src/ui/modals.js` |  |
-| `itemEditorNameInput` | `src/ui/modals.js` |  |
-| `itemEditorGroupWrap` | `src/ui/modals.js` |  |
-| `itemEditorGroupSelect` | `src/ui/modals.js` |  |
-| `cancelItemEditorBtn` | `src/ui/modals.js` |  |
-| `saveItemEditorBtn` | `src/ui/modals.js` |  |
-| `startupModal` | `src/ui/startup-dialog.js` |  |
-| `startupNewBtn` | `src/ui/startup-dialog.js` |  |
-| `startupOpenBtn` | `src/ui/startup-dialog.js` |  |
-| `startupLastBtn` | `src/ui/startup-dialog.js` |  |
-| `startupLastLabel` | `src/ui/startup-dialog.js` |  |
-| `newWorkspaceModal` | `src/ui/new-workspace-dialog.js` |  |
-| `closeNewWorkspaceBtn` | `src/ui/new-workspace-dialog.js` |  |
-| `newBlankWorkspaceBtn` | `src/ui/new-workspace-dialog.js` |  |
-| `newDefaultKitBtn` | `src/ui/new-workspace-dialog.js` |  |
-| `cancelNewWorkspaceBtn` | `src/ui/new-workspace-dialog.js` |  |
 | `uiTemplatesMount` | `src/ui/templates/load-templates.js` |  |
 | `toastEl` | `src/ui/toast.js` |  |
 | `toastText` | `src/ui/toast.js` |  |
 | `toastUndoBtn` | `src/ui/toast.js` |  |
+| `confirmModal` | `src/ui/modals.js` | template: core-modals.html |
+| `confirmModalTitle` | `src/ui/modals.js` | template: core-modals.html |
+| `closeConfirmBtn` | `src/ui/modals.js` | template: core-modals.html |
+| `confirmModalMessage` | `src/ui/modals.js` | template: core-modals.html |
+| `cancelConfirmBtn` | `src/ui/modals.js` | template: core-modals.html |
+| `acceptConfirmBtn` | `src/ui/modals.js` | template: core-modals.html |
+| `itemEditorModal` | `src/ui/modals.js` | template: core-modals.html |
+| `itemEditorTitle` | `src/ui/modals.js` | template: core-modals.html |
+| `closeItemEditorBtn` | `src/ui/modals.js` | template: core-modals.html |
+| `itemEditorNameInput` | `src/ui/modals.js` | template: core-modals.html |
+| `itemEditorGroupWrap` | `src/ui/modals.js` | template: core-modals.html |
+| `itemEditorGroupSelect` | `src/ui/modals.js` | template: core-modals.html |
+| `cancelItemEditorBtn` | `src/ui/modals.js` | template: core-modals.html |
+| `saveItemEditorBtn` | `src/ui/modals.js` | template: core-modals.html |
+| `startupModal` | `src/ui/startup-dialog.js` | template: core-modals.html |
+| `startupNewBtn` | `src/ui/startup-dialog.js` | template: core-modals.html |
+| `startupOpenBtn` | `src/ui/startup-dialog.js` | template: core-modals.html |
+| `startupLastBtn` | `src/ui/startup-dialog.js` | template: core-modals.html |
+| `startupLastLabel` | `src/ui/startup-dialog.js` | template: core-modals.html |
+| `newWorkspaceModal` | `src/ui/new-workspace-dialog.js` | template: core-modals.html |
+| `closeNewWorkspaceBtn` | `src/ui/new-workspace-dialog.js` | template: core-modals.html |
+| `newBlankWorkspaceBtn` | `src/ui/new-workspace-dialog.js` | template: core-modals.html |
+| `newDefaultKitBtn` | `src/ui/new-workspace-dialog.js` | template: core-modals.html |
+| `cancelNewWorkspaceBtn` | `src/ui/new-workspace-dialog.js` | template: core-modals.html |
 | `exportFormatModal` | `src/ui/export-format-dialog.js` | template: peripheral-modals.html |
 | `exportFormatTitle` | `src/ui/export-format-dialog.js` | template: peripheral-modals.html |
 | `closeExportFormatBtn` | `src/ui/export-format-dialog.js` | template: peripheral-modals.html |
