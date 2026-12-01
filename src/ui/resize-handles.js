@@ -166,6 +166,19 @@ export function installTrackNameResize() {
   const onPointerDown = event => {
     const handle = handleFrom(event);
     if (!handle || event.button !== 0) return;
+    // On touch, dragging the resizer conflicts with horizontal grid scrolling.
+    // Keep tap-to-fit, but don't capture pointer or block scroll on touch.
+    if (event.pointerType === 'touch') {
+      active = {
+        pointerId: event.pointerId,
+        start: event.clientX,
+        size: current ?? defaultWidth(),
+        handle,
+        moved: false,
+        touchNoCapture: true,
+      };
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     active = {
@@ -183,15 +196,21 @@ export function installTrackNameResize() {
     if (!active || event.pointerId !== active.pointerId) return;
     const delta = event.clientX - active.start;
     if (Math.abs(delta) > 2) active.moved = true;
+    if (active.touchNoCapture) {
+      if (active.moved) active = null; // let native scroll continue
+      return;
+    }
     update(active.size + delta);
   };
 
   const onPointerEnd = event => {
     if (!active || event.pointerId !== active.pointerId) return;
-    const { handle, moved } = active;
+    const { handle, moved, touchNoCapture } = active;
     active = null;
-    document.body.classList.remove('resizing-track-name');
-    if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+    if (!touchNoCapture) {
+      document.body.classList.remove('resizing-track-name');
+      if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+    }
     if (event.type === 'pointerup' && !moved) fitTrackNames();
   };
 
