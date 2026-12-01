@@ -1,0 +1,111 @@
+  <!-- ================= LOOP PATTERN PICKER ================= -->
+  <div class="modal-backdrop" id="loopPatternModal">
+    <div class="modal-box modal-box--loop-patterns">
+      <div class="modal-header">
+        <span>Add Patterns to the Loop</span>
+        <button class="modal-close" id="closeLoopPatternModalBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text modal-text--tight">
+          Select one or more workspace patterns to add as rows. A new row is silent until you paint cells in its timeline. Use ▶ to preview a pattern at its own BPM; click again to pause. Patterns already in the loop are marked and cannot be added twice.
+        </p>
+        <div class="loop-picker-summary" id="loopPatternDraftSummary" aria-live="polite">No patterns selected</div>
+        <div class="loop-picker-list" id="loopPatternList"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancelLoopPatternModalBtn">Cancel</button>
+        <button class="btn-accent" id="addLoopPatternsBtn" disabled>Add Selected</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CLEAR LOOP MODAL ================= -->
+  <div class="modal-backdrop" id="clearLoopModal">
+    <div class="modal-box modal-box--confirm">
+      <div class="modal-header">
+        <span>Clear Loop</span>
+        <button class="modal-close" id="closeClearLoopBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-message">
+          Choose what to clear from the loop grid. Clear cells removes the painted pattern blocks but keeps the pattern rows and their BPM settings. Clear rows and cells removes the pattern rows from the loop as well. This never deletes patterns from the workspace.
+        </p>
+      </div>
+      <div class="modal-footer modal-footer--wrap">
+        <button class="btn-secondary" id="cancelClearLoopBtn">Cancel</button>
+        <button class="btn-secondary" id="clearLoopCellsBtn">Clear cells</button>
+        <button class="btn-danger" id="clearLoopAllBtn">Clear rows and cells</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VISIBLE TRACKS MODAL ================= -->
+  <div class="modal-backdrop" id="tracksModal">
+    <div class="modal-box modal-box--tracks">
+      <div class="modal-header">
+        <span>Visible Drum Kit Tracks</span>
+        <button class="modal-close" id="closeTracksModalBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text modal-text--tight">
+          Choose which drum pieces appear in the grid, or press ▶ to audition a piece. Your choices are a local draft: the grid behind this dialog stays unchanged until you press <strong>Apply</strong>. Nothing is deleted or muted.
+        </p>
+        <div class="tracks-draft-summary" id="tracksDraftSummary" aria-live="polite"></div>
+        <div class="tracks-checklist" id="tracksChecklist"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancelTracksModalBtn">Cancel</button>
+        <button class="btn-accent" id="doneTracksModalBtn">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CUSTOM DRUM KIT SAMPLES MODAL ================= -->
+  <div class="modal-backdrop" id="kitModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span>Custom Drum Kit / Samples (.WAV, .MP3, .OGG)</span>
+        <button class="modal-close" id="closeKitModalBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">
+          All 23 tracks use built-in procedural Web Audio synthesis by default. Importing a ZIP replaces the grid with one row per audio file and clears the active pattern. Use <strong>Assign File</strong> to replace a sample, <strong>Use Synth</strong> / <strong>Remove</strong> on a row to delete just that sample, or unload every sample at once. Removals are undoable. Samples are saved inside the workspace file.
+        </p>
+        <div class="button-row button-row--wide">
+          <button class="btn-accent" id="importKitBtn">Import Kit (.zip)</button>
+          <button class="btn-secondary" id="clearCustomSamplesBtn">Unload All Samples (Restore Synth Kit)</button>
+        </div>
+        <div id="kitSlotList" class="kit-slot-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-accent" id="doneKitModalBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= DRUM KIT IMPORT WIZARD ================= -->
+  <div class="modal-backdrop" id="kitImportModal">
+    <div class="modal-box modal-box--import">
+      <div class="modal-header">
+        <span>Import Drum Kit (.zip)</span>
+        <button class="modal-close" id="closeKitImportBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">
+          Reads every WAV/MP3/OGG inside the ZIP, including subfolders. Type a free-form name for each file (for example <code>snare 1</code> or <code>tom grave</code>); each file becomes its own grid row and duplicate names get a suffix. The import clears the active pattern; selecting a factory pattern later restores any missing rows with the built-in synth.
+        </p>
+        <div class="button-row button-row--wide">
+          <button class="btn-accent" id="chooseKitZipBtn">Choose .zip</button>
+          <input type="text" id="kitImportName" class="kit-import-name-input" placeholder="Kit name" />
+          <input type="file" id="kitZipInput" accept=".zip,application/zip" hidden />
+        </div>
+        <datalist id="kitLabelSuggestions"></datalist>
+        <div class="kit-import-status" id="kitImportStatus">Choose a .zip file to start.</div>
+        <div class="kit-import-list" id="kitImportList"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="importKitCancelBtn">Cancel</button>
+        <button class="btn-accent" id="importKitConfirmBtn" disabled>Import Kit</button>
+      </div>
+    </div>
+  </div>

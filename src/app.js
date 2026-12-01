@@ -30,7 +30,7 @@ import { StartupDialog } from './ui/startup-dialog.js';
 import { Toast } from './ui/toast.js';
 import { TracksPanel } from './ui/tracks-panel.js';
 import { requestSaveTarget, writeSaveTarget } from './utils/file-output.js';
-import { loadPeripheralTemplates } from './ui/templates/load-templates.js';
+import { loadUiTemplates } from './ui/templates/load-templates.js';
 
 class DrumMachineApp {
   constructor() {
@@ -696,7 +696,7 @@ class DrumMachineApp {
 }
 
 async function bootstrap() {
-  await loadPeripheralTemplates();
+  await loadUiTemplates();
   const app = new DrumMachineApp();
   app.init();
 }

@@ -17,6 +17,7 @@
 
 - `index.html`
 - `src/ui/templates/peripheral-modals.html`
+- `src/ui/templates/workflow-modals.html`
 
 ## ID Map
 
@@ -85,23 +86,6 @@
 | `confirmModalMessage` | `src/ui/modals.js` |  |
 | `cancelConfirmBtn` | `src/ui/modals.js` |  |
 | `acceptConfirmBtn` | `src/ui/modals.js` |  |
-| `loopPatternModal` | `src/ui/loop-panel.js` |  |
-| `closeLoopPatternModalBtn` | `src/ui/loop-panel.js` |  |
-| `loopPatternDraftSummary` | `src/ui/loop-panel.js` |  |
-| `loopPatternList` | `src/ui/loop-panel.js` |  |
-| `cancelLoopPatternModalBtn` | `src/ui/loop-panel.js` |  |
-| `addLoopPatternsBtn` | `src/ui/loop-panel.js` |  |
-| `clearLoopModal` | `src/ui/loop-panel.js` |  |
-| `closeClearLoopBtn` | `src/ui/loop-panel.js` |  |
-| `cancelClearLoopBtn` | `src/ui/loop-panel.js` |  |
-| `clearLoopCellsBtn` | `src/ui/loop-panel.js` |  |
-| `clearLoopAllBtn` | `src/ui/loop-panel.js` |  |
-| `tracksModal` | `src/ui/tracks-panel.js` |  |
-| `closeTracksModalBtn` | `src/ui/tracks-panel.js` |  |
-| `tracksDraftSummary` | `src/ui/tracks-panel.js` |  |
-| `tracksChecklist` | `src/ui/tracks-panel.js` |  |
-| `cancelTracksModalBtn` | `src/ui/tracks-panel.js` |  |
-| `doneTracksModalBtn` | `src/ui/tracks-panel.js` |  |
 | `itemEditorModal` | `src/ui/modals.js` |  |
 | `itemEditorTitle` | `src/ui/modals.js` |  |
 | `closeItemEditorBtn` | `src/ui/modals.js` |  |
@@ -110,12 +94,6 @@
 | `itemEditorGroupSelect` | `src/ui/modals.js` |  |
 | `cancelItemEditorBtn` | `src/ui/modals.js` |  |
 | `saveItemEditorBtn` | `src/ui/modals.js` |  |
-| `kitModal` | `src/ui/kit-panel.js` |  |
-| `closeKitModalBtn` | `src/ui/kit-panel.js` |  |
-| `importKitBtn` | `src/ui/kit-panel.js` |  |
-| `clearCustomSamplesBtn` | `src/ui/kit-panel.js` |  |
-| `kitSlotList` | `src/ui/kit-panel.js` |  |
-| `doneKitModalBtn` | `src/ui/kit-panel.js` |  |
 | `startupModal` | `src/ui/startup-dialog.js` |  |
 | `startupNewBtn` | `src/ui/startup-dialog.js` |  |
 | `startupOpenBtn` | `src/ui/startup-dialog.js` |  |
@@ -126,45 +104,68 @@
 | `newBlankWorkspaceBtn` | `src/ui/new-workspace-dialog.js` |  |
 | `newDefaultKitBtn` | `src/ui/new-workspace-dialog.js` |  |
 | `cancelNewWorkspaceBtn` | `src/ui/new-workspace-dialog.js` |  |
-| `kitImportModal` | `src/ui/kit-import.js` |  |
-| `closeKitImportBtn` | `src/ui/kit-import.js` |  |
-| `chooseKitZipBtn` | `src/ui/kit-import.js` |  |
-| `kitImportName` | `src/ui/kit-import.js` |  |
-| `kitZipInput` | `src/ui/kit-import.js` |  |
-| `kitLabelSuggestions` | `src/ui/kit-import.js` |  |
-| `kitImportStatus` | `src/ui/kit-import.js` |  |
-| `kitImportList` | `src/ui/kit-import.js` |  |
-| `importKitCancelBtn` | `src/ui/kit-import.js` |  |
-| `importKitConfirmBtn` | `src/ui/kit-import.js` |  |
-| `peripheralModalsMount` | `src/ui/templates/load-templates.js` |  |
+| `uiTemplatesMount` | `src/ui/templates/load-templates.js` |  |
 | `toastEl` | `src/ui/toast.js` |  |
 | `toastText` | `src/ui/toast.js` |  |
 | `toastUndoBtn` | `src/ui/toast.js` |  |
-| `exportFormatModal` | `src/ui/export-format-dialog.js` | template |
-| `exportFormatTitle` | `src/ui/export-format-dialog.js` | template |
-| `closeExportFormatBtn` | `src/ui/export-format-dialog.js` | template |
-| `exportFormatMessage` | `src/ui/export-format-dialog.js` | template |
-| `exportFormatList` | `src/ui/export-format-dialog.js` | template |
-| `cancelExportFormatBtn` | `src/ui/export-format-dialog.js` | template |
-| `donationModal` | `src/ui/donation-dialog.js` | template |
-| `donationModalTitle` | _(no direct JS ref found)_ | template |
-| `closeDonationModalBtn` | `src/ui/donation-dialog.js` | template |
-| `donationTabKofi` | `src/ui/donation-dialog.js` | template |
-| `donationTabPix` | `src/ui/donation-dialog.js` | template |
-| `donationTabBitcoin` | `src/ui/donation-dialog.js` | template |
-| `donationPanelKofi` | `src/ui/donation-dialog.js` | template |
-| `donationKofiFrame` | `src/ui/donation-dialog.js` | template |
-| `donationPanelPix` | `src/ui/donation-dialog.js` | template |
-| `donationPixQr` | `src/ui/donation-dialog.js` | template |
-| `donationPixKey` | `src/ui/donation-dialog.js` | template |
-| `donationPixCopy` | `src/ui/donation-dialog.js` | template |
-| `donationPixFeedback` | `src/ui/donation-dialog.js` | template |
-| `donationPanelBitcoin` | `src/ui/donation-dialog.js` | template |
-| `donationBitcoinQr` | `src/ui/donation-dialog.js` | template |
-| `donationBitcoinAddress` | `src/ui/donation-dialog.js` | template |
-| `donationBitcoinCopy` | `src/ui/donation-dialog.js` | template |
-| `donationBitcoinFeedback` | `src/ui/donation-dialog.js` | template |
-| `doneDonationModalBtn` | `src/ui/donation-dialog.js` | template |
-| `helpModal` | `src/ui/controls.js` | template |
-| `closeHelpModalBtn` | `src/ui/controls.js` | template |
-| `okHelpModalBtn` | `src/ui/controls.js` | template |
+| `exportFormatModal` | `src/ui/export-format-dialog.js` | template: peripheral-modals.html |
+| `exportFormatTitle` | `src/ui/export-format-dialog.js` | template: peripheral-modals.html |
+| `closeExportFormatBtn` | `src/ui/export-format-dialog.js` | template: peripheral-modals.html |
+| `exportFormatMessage` | `src/ui/export-format-dialog.js` | template: peripheral-modals.html |
+| `exportFormatList` | `src/ui/export-format-dialog.js` | template: peripheral-modals.html |
+| `cancelExportFormatBtn` | `src/ui/export-format-dialog.js` | template: peripheral-modals.html |
+| `donationModal` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationModalTitle` | _(no direct JS ref found)_ | template: peripheral-modals.html |
+| `closeDonationModalBtn` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationTabKofi` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationTabPix` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationTabBitcoin` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationPanelKofi` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationKofiFrame` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationPanelPix` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationPixQr` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationPixKey` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationPixCopy` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationPixFeedback` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationPanelBitcoin` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationBitcoinQr` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationBitcoinAddress` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationBitcoinCopy` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `donationBitcoinFeedback` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `doneDonationModalBtn` | `src/ui/donation-dialog.js` | template: peripheral-modals.html |
+| `helpModal` | `src/ui/controls.js` | template: peripheral-modals.html |
+| `closeHelpModalBtn` | `src/ui/controls.js` | template: peripheral-modals.html |
+| `okHelpModalBtn` | `src/ui/controls.js` | template: peripheral-modals.html |
+| `loopPatternModal` | `src/ui/loop-panel.js` | template: workflow-modals.html |
+| `closeLoopPatternModalBtn` | `src/ui/loop-panel.js` | template: workflow-modals.html |
+| `loopPatternDraftSummary` | `src/ui/loop-panel.js` | template: workflow-modals.html |
+| `loopPatternList` | `src/ui/loop-panel.js` | template: workflow-modals.html |
+| `cancelLoopPatternModalBtn` | `src/ui/loop-panel.js` | template: workflow-modals.html |
+| `addLoopPatternsBtn` | `src/ui/loop-panel.js` | template: workflow-modals.html |
+| `clearLoopModal` | `src/ui/loop-panel.js` | template: workflow-modals.html |
+| `closeClearLoopBtn` | `src/ui/loop-panel.js` | template: workflow-modals.html |
+| `cancelClearLoopBtn` | `src/ui/loop-panel.js` | template: workflow-modals.html |
+| `clearLoopCellsBtn` | `src/ui/loop-panel.js` | template: workflow-modals.html |
+| `clearLoopAllBtn` | `src/ui/loop-panel.js` | template: workflow-modals.html |
+| `tracksModal` | `src/ui/tracks-panel.js` | template: workflow-modals.html |
+| `closeTracksModalBtn` | `src/ui/tracks-panel.js` | template: workflow-modals.html |
+| `tracksDraftSummary` | `src/ui/tracks-panel.js` | template: workflow-modals.html |
+| `tracksChecklist` | `src/ui/tracks-panel.js` | template: workflow-modals.html |
+| `cancelTracksModalBtn` | `src/ui/tracks-panel.js` | template: workflow-modals.html |
+| `doneTracksModalBtn` | `src/ui/tracks-panel.js` | template: workflow-modals.html |
+| `kitModal` | `src/ui/kit-panel.js` | template: workflow-modals.html |
+| `closeKitModalBtn` | `src/ui/kit-panel.js` | template: workflow-modals.html |
+| `importKitBtn` | `src/ui/kit-panel.js` | template: workflow-modals.html |
+| `clearCustomSamplesBtn` | `src/ui/kit-panel.js` | template: workflow-modals.html |
+| `kitSlotList` | `src/ui/kit-panel.js` | template: workflow-modals.html |
+| `doneKitModalBtn` | `src/ui/kit-panel.js` | template: workflow-modals.html |
+| `kitImportModal` | `src/ui/kit-import.js` | template: workflow-modals.html |
+| `closeKitImportBtn` | `src/ui/kit-import.js` | template: workflow-modals.html |
+| `chooseKitZipBtn` | `src/ui/kit-import.js` | template: workflow-modals.html |
+| `kitImportName` | `src/ui/kit-import.js` | template: workflow-modals.html |
+| `kitZipInput` | `src/ui/kit-import.js` | template: workflow-modals.html |
+| `kitLabelSuggestions` | `src/ui/kit-import.js` | template: workflow-modals.html |
+| `kitImportStatus` | `src/ui/kit-import.js` | template: workflow-modals.html |
+| `kitImportList` | `src/ui/kit-import.js` | template: workflow-modals.html |
+| `importKitCancelBtn` | `src/ui/kit-import.js` | template: workflow-modals.html |
+| `importKitConfirmBtn` | `src/ui/kit-import.js` | template: workflow-modals.html |
