@@ -938,7 +938,9 @@
       .toolbar-section--file-actions,
       .main-toolbar.toolbar-expanded .toolbar-section--file-actions,
       #btnDonation,
-      #btnStop {
+      #btnStop,
+      #btnClearKit,
+      #btnClearAll {
         display: none !important;
       }
 
@@ -1007,7 +1009,7 @@
 
       .main-toolbar.toolbar-expanded #btnClearKit,
       .main-toolbar.toolbar-expanded #btnClearAll {
-        display: flex;
+        display: flex !important;
         flex: 1 1 calc(50% - 4px);
         min-width: 0;
         order: 11;
