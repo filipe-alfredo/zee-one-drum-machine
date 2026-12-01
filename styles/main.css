@@ -579,6 +579,7 @@
 /* ================= STARTUP / PROJECT PICKER ================= */
     .modal-box--startup {
       max-width: 520px;
+      container-type: inline-size;
     }
 
     .startup-actions {
@@ -586,6 +587,42 @@
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 12px;
+    }
+
+    #startupModal .startup-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    #startupModal .startup-actions .btn-accent,
+    #startupModal .startup-actions .btn-secondary {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      font-size: 12px;
+      line-height: 1.2;
+      white-space: nowrap;
+      text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+
+    #startupModal #startupLastBtn {
+      grid-column: 1 / -1;
+    }
+
+    @container (max-width: 420px) {
+      #startupModal .startup-actions {
+        grid-template-columns: 1fr;
+      }
+
+      #startupModal #startupLastBtn {
+        grid-column: auto;
+      }
     }
 
     .startup-last-name {

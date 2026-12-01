@@ -125,12 +125,24 @@
         <span>Play</span>
       </button>
 
-      <button class="tb-btn tb-btn--muted" id="btnStop" title="Stop Playback">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none">
-          <rect x="6" y="6" width="12" height="12" rx="1.5" fill="#9ca3af" />
+      <button class="tb-btn" id="btnClearKit" title="Hide all drum tracks on the right grid to start with a clean layout">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff8533" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <line x1="9" y1="9" x2="15" y2="15" />
+          <line x1="15" y1="9" x2="9" y2="15" />
         </svg>
-        <span>Stop</span>
+        <span>Hide Tracks</span>
       </button>
+      <button class="tb-btn tb-btn--muted" id="btnClearAll" title="Clear all active steps on current pattern (Shortcut: C)">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6" />
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+          <line x1="10" y1="11" x2="10" y2="17" />
+          <line x1="14" y1="11" x2="14" y2="17" />
+        </svg>
+        <span>Clear All</span>
+      </button>
+
       <button class="tb-btn tb-btn--mobile-only tb-btn--more-toggle" id="btnToolbarMore" title="More controls" aria-label="More controls" aria-expanded="false">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
@@ -141,12 +153,10 @@
 
     <div class="toolbar-section toolbar-section--more toolbar-section--tempo">
       <div class="control-box control-box--tempo">
-        <div class="tempo-header">
-          <span class="control-label">Tempo</span>
-          <div class="tempo-readout">
-            <input type="number" class="num-input" id="tempoNumber" min="40" max="240" value="100" />
-            <span>bpm</span>
-          </div>
+        <span class="control-label">Tempo</span>
+        <div class="tempo-readout">
+          <input type="number" class="num-input" id="tempoNumber" min="40" max="240" value="100" />
+          <span class="tempo-unit">bpm</span>
         </div>
         <input type="range" class="orange-range" id="tempoSlider" min="40" max="240" value="100" />
       </div>
@@ -171,32 +181,13 @@
 
     <div class="toolbar-section toolbar-section--more">
       <div class="control-box global-volume-box" id="globalVolumeBox" title="Master output volume (applies to playback, audition and WAV export)">
-        <div class="volume-header">
-          <label class="control-label" for="globalVolumeSlider">Master Volume</label>
-          <div class="volume-readout">
-            <input type="number" class="num-input volume-num" id="globalVolumeNum" min="0" max="100" value="85" />
-            <span>%</span>
-          </div>
+        <label class="control-label" for="globalVolumeSlider">Master<br>Volume</label>
+        <div class="volume-readout">
+          <input type="number" class="num-input volume-num" id="globalVolumeNum" min="0" max="100" value="85" />
+          <span class="volume-unit">%</span>
         </div>
         <input type="range" class="orange-range volume-range" id="globalVolumeSlider" min="0" max="100" value="85" />
       </div>
-      <button class="tb-btn" id="btnClearKit" title="Hide all drum tracks on the right grid to start with a clean layout">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff8533" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <line x1="9" y1="9" x2="15" y2="15" />
-          <line x1="15" y1="9" x2="9" y2="15" />
-        </svg>
-        <span>Hide Tracks</span>
-      </button>
-      <button class="tb-btn tb-btn--muted" id="btnClearAll" title="Clear all active steps on current pattern (Shortcut: C)">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="3 6 5 6 21 6" />
-          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-          <line x1="10" y1="11" x2="10" y2="17" />
-          <line x1="14" y1="11" x2="14" y2="17" />
-        </svg>
-        <span>Clear All</span>
-      </button>
     </div>
 
     <button class="tb-btn tb-btn--donation toolbar-item--more" id="btnDonation" title="Pay me a beer — support ZeeOne development" aria-label="Pay me a beer" aria-haspopup="dialog">

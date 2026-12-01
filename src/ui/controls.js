@@ -156,7 +156,8 @@ export class Controls {
       this.onClearAll();
     });
     this.playButton.addEventListener('click', () => this.onPlayToggle());
-    document.getElementById('btnStop').addEventListener('click', () => this.onStop());
+    const stopBtn = document.getElementById('btnStop');
+    if (stopBtn) stopBtn.addEventListener('click', () => this.onStop());
   }
 
   bindTempoAndTimeSignature() {
@@ -226,7 +227,10 @@ export class Controls {
   }
 
   setPlaying(isPlaying) {
-    this.playButton.classList.toggle('active-playing', Boolean(isPlaying));
+    const playing = Boolean(isPlaying);
+    this.playButton.classList.toggle('active-playing', playing);
+    const label = this.playButton.querySelector('span');
+    if (label) label.textContent = playing ? 'Stop' : 'Play';
   }
 
   setCollapseButton(button, collapsed, expandLabel, collapseLabel) {
