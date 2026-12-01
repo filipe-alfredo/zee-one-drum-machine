@@ -705,6 +705,10 @@ body.loop-maximized .loop-toolbar {
     padding: 6px 8px 4px;
   }
 
+  .loop-hint {
+    display: none;
+  }
+
   .loop-row {
     height: 28px;
     margin-bottom: 4px;
