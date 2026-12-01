@@ -602,11 +602,11 @@ export class SequencerGrid {
     drawer.innerHTML = `
       <div class="track-volume-drawer-inner">
         <div class="track-volume-drawer-head">
-          <span class="track-volume-drawer-title">Volume</span>
           <button type="button" class="track-volume-drawer-close" aria-label="Close volume">✕</button>
+          <span class="track-volume-drawer-title">Volume</span>
         </div>
         <div class="track-volume-drawer-body">
-          <input type="range" class="track-volume-drawer-slider" min="0" max="100" value="85" orient="vertical" />
+          <input type="range" class="track-volume-drawer-slider" min="0" max="100" value="85" orient="vertical" aria-label="Track volume" />
           <div class="track-volume-drawer-readout"><span class="track-volume-drawer-num">85</span>%</div>
         </div>
       </div>`;
@@ -637,7 +637,7 @@ export class SequencerGrid {
     const ds = drawer.querySelector('.track-volume-drawer-slider');
     ds.value = String(pct);
     drawer.querySelector('.track-volume-drawer-num').textContent = String(pct);
-    drawer.querySelector('.track-volume-drawer-title').textContent = '';
+    drawer.querySelector('.track-volume-drawer-title').textContent = track.name || 'Volume';
     drawer.classList.add('open');
   }
 
