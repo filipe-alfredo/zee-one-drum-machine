@@ -1086,9 +1086,10 @@
         font-size: 10px;
       }
 
-      .control-box--tempo .num-input {
-        width: 44px;
-        min-width: 44px;
+      .control-box--tempo .num-input,
+      .global-volume-box .num-input {
+        width: 52px;
+        min-width: 52px;
         padding: 0 2px;
         height: 30px;
       }
