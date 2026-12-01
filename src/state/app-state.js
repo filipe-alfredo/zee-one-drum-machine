@@ -43,6 +43,7 @@ import {
 import * as patternOps from './pattern-operations.js';
 import * as groupMixerOps from './group-mixer-operations.js';
 import * as arrangementOps from './arrangement-operations.js';
+import * as trackMapOps from './track-map-operations.js';
 
 export {
   createDefaultKits,
@@ -137,12 +138,7 @@ export class AppState {
   }
 
   initTrackMaps(trackId) {
-    if (this.workspace.visibleTracks[trackId] === undefined) this.workspace.visibleTracks[trackId] = true;
-    if (this.workspace.trackVolumes[trackId] === undefined) {
-      this.workspace.trackVolumes[trackId] = DEFAULT_TRACK_VOLUME;
-    }
-    if (this.workspace.muted[trackId] === undefined) this.workspace.muted[trackId] = false;
-    if (this.workspace.solo[trackId] === undefined) this.workspace.solo[trackId] = false;
+    return trackMapOps.initTrackMaps(this, trackId);
   }
 
   /**
@@ -150,73 +146,20 @@ export class AppState {
    * newly added tracks are appended so every row has exactly one position.
    */
   ensureTrackOrder() {
-    const kits = this.workspace.kits;
-    const samples = Array.isArray(kits.samples) ? kits.samples : [];
-    const synths = Array.isArray(kits.synthTracks) ? kits.synthTracks : [];
-    const validIds = new Set([...samples.map(sample => sample.id), ...synths]);
-    const seen = new Set();
-    const order = [];
-    for (const rawId of Array.isArray(kits.trackOrder) ? kits.trackOrder : []) {
-      const id = String(rawId);
-      if (validIds.has(id) && !seen.has(id)) {
-        order.push(id);
-        seen.add(id);
-      }
-    }
-    for (const sample of samples) {
-      if (!seen.has(sample.id)) {
-        order.push(sample.id);
-        seen.add(sample.id);
-      }
-    }
-    for (const id of synths) {
-      if (!seen.has(id)) {
-        order.push(id);
-        seen.add(id);
-      }
-    }
-    kits.trackOrder = order;
-    return order;
+    return trackMapOps.ensureTrackOrder(this);
   }
 
   /** Move one grid row before or after another; the order is saved with the kit. */
   moveTrack(trackId, targetId, insertAfter = false) {
-    const order = this.ensureTrackOrder();
-    const sourceIndex = order.indexOf(trackId);
-    if (sourceIndex < 0 || trackId === targetId || !order.includes(targetId)) return false;
-
-    order.splice(sourceIndex, 1);
-    const targetIndex = order.indexOf(targetId);
-    if (targetIndex < 0) return false;
-    order.splice(targetIndex + (insertAfter ? 1 : 0), 0, trackId);
-    this.workspace.kits.trackOrder = order;
-    this.persist();
-    return true;
+    return trackMapOps.moveTrack(this, trackId, targetId, insertAfter);
   }
 
   ensureMixerMaps() {
-    this.ensureTrackOrder();
-    const validIds = new Set(this.trackIds);
-    const maps = [
-      this.workspace.visibleTracks,
-      this.workspace.trackVolumes,
-      this.workspace.muted,
-      this.workspace.solo,
-    ];
-    for (const map of maps) {
-      for (const key of Object.keys(map)) {
-        if (!validIds.has(key)) delete map[key];
-      }
-    }
-    for (const trackId of validIds) this.initTrackMaps(trackId);
+    return trackMapOps.ensureMixerMaps(this);
   }
 
   resetMixerMaps() {
-    this.workspace.visibleTracks = {};
-    this.workspace.trackVolumes = {};
-    this.workspace.muted = {};
-    this.workspace.solo = {};
-    this.ensureMixerMaps();
+    return trackMapOps.resetMixerMaps(this);
   }
 
   ensurePatternRows(pattern) {
