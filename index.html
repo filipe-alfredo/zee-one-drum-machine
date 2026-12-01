@@ -169,12 +169,10 @@
 
     <div class="toolbar-section toolbar-section--more">
       <div class="control-box global-volume-box" id="globalVolumeBox" title="Master output volume (applies to playback, audition and WAV export)">
-        <div class="volume-header">
-          <label class="control-label" for="globalVolumeSlider">Master Volume</label>
-          <div class="volume-readout">
-            <input type="number" class="num-input volume-num" id="globalVolumeNum" min="0" max="100" value="85" />
-            <span>%</span>
-          </div>
+        <label class="control-label" for="globalVolumeSlider">Master<br>Volume</label>
+        <div class="volume-readout">
+          <input type="number" class="num-input volume-num" id="globalVolumeNum" min="0" max="100" value="85" />
+          <span class="volume-unit">%</span>
         </div>
         <input type="range" class="orange-range volume-range" id="globalVolumeSlider" min="0" max="100" value="85" />
       </div>
