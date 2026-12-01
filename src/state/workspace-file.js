@@ -13,122 +13,16 @@
  */
 
 import { downloadBlob } from '../utils/file-output.js';
+import { readLastHandle, writeLastHandle } from './workspace/handle-store.js';
+import {
+  baseName,
+  createDesktopHandle,
+  getDesktopApi,
+  hasPickerApi,
+  requestWritePermission,
+} from './workspace/desktop-bridge.js';
 
-const DB_NAME = 'zeeone_drum_machine';
-const STORE_NAME = 'workspace-files';
-const LAST_HANDLE_KEY = 'last';
 const WRITE_DELAY_MS = 120;
-
-function openDatabase() {
-  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
-  return new Promise(resolve => {
-    let request;
-    try {
-      request = indexedDB.open(DB_NAME, 1);
-    } catch (_) {
-      resolve(null);
-      return;
-    }
-    request.onupgradeneeded = () => {
-      const database = request.result;
-      if (!database.objectStoreNames.contains(STORE_NAME)) database.createObjectStore(STORE_NAME);
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => resolve(null);
-    request.onblocked = () => resolve(null);
-  });
-}
-
-async function readLastHandle() {
-  const database = await openDatabase();
-  if (!database) return null;
-  return new Promise(resolve => {
-    try {
-      const transaction = database.transaction(STORE_NAME, 'readonly');
-      const request = transaction.objectStore(STORE_NAME).get(LAST_HANDLE_KEY);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => resolve(null);
-      transaction.oncomplete = () => database.close();
-      transaction.onerror = () => database.close();
-    } catch (_) {
-      database.close();
-      resolve(null);
-    }
-  });
-}
-
-async function writeLastHandle(handle) {
-  const database = await openDatabase();
-  if (!database) return;
-  await new Promise(resolve => {
-    try {
-      const transaction = database.transaction(STORE_NAME, 'readwrite');
-      transaction.objectStore(STORE_NAME).put(handle, LAST_HANDLE_KEY);
-      transaction.oncomplete = () => { database.close(); resolve(); };
-      transaction.onerror = () => { database.close(); resolve(); };
-      transaction.onabort = () => { database.close(); resolve(); };
-    } catch (_) {
-      database.close();
-      resolve();
-    }
-  });
-}
-
-function hasPickerApi() {
-  return typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function';
-}
-
-const DESKTOP_METHODS = [
-  'chooseSavePath', 'chooseOpenPath', 'readFile', 'writeFile',
-  'getLastWorkspace', 'setLastWorkspace',
-];
-
-/** Electron keeps workspace paths in the main process, not in origin-bound IDB. */
-function getDesktopApi() {
-  if (typeof window === 'undefined' || !window.zeeoneDesktop) return null;
-  const api = window.zeeoneDesktop;
-  return DESKTOP_METHODS.every(name => typeof api[name] === 'function') ? api : null;
-}
-
-function baseName(filePath) {
-  return String(filePath).split(/[\\/]/).pop() || 'workspace.json';
-}
-
-/** A FileSystemFileHandle-shaped adapter over the native save/open bridge. */
-function createDesktopHandle(api, info) {
-  const filePath = info && info.filePath;
-  if (!filePath) return null;
-
-  return {
-    name: (info && info.name) || baseName(filePath),
-    filePath,
-    async getFile() {
-      const text = await api.readFile({ filePath });
-      return { text: async () => text };
-    },
-    async createWritable() {
-      let aborted = false;
-      return {
-        async write(data) {
-          if (aborted) return;
-          const text = typeof data === 'string' ? data : await data.text();
-          await api.writeFile({
-            filePath,
-            data: new TextEncoder().encode(text).buffer,
-          });
-        },
-        async close() {},
-        async abort() { aborted = true; },
-      };
-    },
-  };
-}
-
-async function requestWritePermission(handle) {
-  if (typeof handle.requestPermission !== 'function') return true;
-  const result = await handle.requestPermission({ mode: 'readwrite' });
-  return result === 'granted';
-}
 
 export class WorkspaceFileController {
   constructor({ state, toast, onStatus, onWorkspaceLoaded }) {
