@@ -1,14 +1,7 @@
 import { byId, qs } from '../utils/dom.js';
 import { AudioEngine } from '../audio/audio-engine.js';
-import { renderAudioExport } from '../audio/export-audio.js';
-import {
-  buildExportFileName,
-  getExportFormat,
-} from '../audio/export-formats.js';
-import {
-  buildLoopWavFileName,
-  buildWavFileName,
-} from '../audio/wav-export.js';
+import { ExportController } from './export-controller.js';
+import { ViewController } from './view-controller.js';
 import { METAL_KIT_IDS, STANDARD_KIT_IDS } from '../kits/instruments.js';
 import { KitManager } from '../kits/kit-manager.js';
 import { dataUrlToBytes } from '../kits/sample-data.js';
@@ -40,23 +33,13 @@ import { installResizeHandles, installTrackNameResize } from '../ui/resize-handl
 import { StartupDialog } from '../ui/startup-dialog.js';
 import { Toast } from '../ui/toast.js';
 import { TracksPanel } from '../ui/tracks-panel.js';
-import { requestSaveTarget, writeSaveTarget } from '../utils/file-output.js';
 import { loadUiTemplates } from '../ui/templates/load-templates.js';
 
 
 export class DrumMachineApp {
   constructor() {
     this.playRequestToken = 0;
-    // Phones start with the pattern rail collapsed so the grid and loop get
-    // usable width. This is a visual-only default, like the collapse buttons.
-    // The breakpoint is tracked separately so a DevTools device-toolbar change
-    // (which resizes without reloading) can reapply the default at runtime.
-    this.sidebarCompact = typeof window !== 'undefined' && window.innerWidth <= 640;
-    this.sidebarCollapsed = this.sidebarCompact;
-    this.sidebarBeforeCompact = null;
-    this.topbarCollapsed = false;
-    this.loopCollapsed = false;
-    this.loopMaximized = false;
+    this.view = new ViewController();
     this.previewPatternId = null;
 
     this.audioEngine = new AudioEngine();
@@ -75,6 +58,12 @@ export class DrumMachineApp {
     this.confirmDialog = new ConfirmDialog();
     this.donationDialog = new DonationDialog();
     this.exportFormatDialog = new ExportFormatDialog();
+    this.exportController = new ExportController({
+      state: this.state,
+      kitManager: this.kitManager,
+      toast: this.toast,
+      exportFormatDialog: this.exportFormatDialog,
+    });
     this.itemEditor = new ItemEditorDialog({
       getGroups: () => this.state.workspace.groups,
       toast: this.toast,
@@ -172,6 +161,7 @@ export class DrumMachineApp {
       onUnloadSamples: () => this.unloadSamples(),
       onResetWorkspace: () => this.resetWorkspace(),
     });
+    this.view.bind({ controls: this.controls, loopPanel: this.loopPanel });
 
     this.startup = new StartupDialog({
       onNewProject: () => this.startNewProject(),
@@ -192,16 +182,16 @@ export class DrumMachineApp {
     installTrackNameResize();
     window.addEventListener('resize', () => this.onViewportResize());
     byId('sidebarBackdrop')?.addEventListener('click', () => {
-      if (this.sidebarCompact) this.setSidebarCollapsed(true);
+      if (this.view.sidebarCompact) this.setSidebarCollapsed(true);
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && this.sidebarCompact && !this.sidebarCollapsed) {
+      if (event.key === 'Escape' && this.view.sidebarCompact && !this.view.sidebarCollapsed) {
         const modalOpen = qs('.modal-backdrop.open');
         if (modalOpen) return;
         this.setSidebarCollapsed(true);
       }
     });
-    this.setSidebarCollapsed(this.sidebarCollapsed);
+    this.setSidebarCollapsed(this.view.sidebarCollapsed);
     this.refreshAllUI();
     this.startup.open();
   }
@@ -285,7 +275,7 @@ export class DrumMachineApp {
     this.refreshWorkspaceUI();
     // On mobile the patterns sidebar is a drawer; close it after selection so
     // the user lands on the grid without an extra tap.
-    if (this.sidebarCompact && !this.sidebarCollapsed) {
+    if (this.view.sidebarCompact && !this.view.sidebarCollapsed) {
       this.setSidebarCollapsed(true);
     }
     if (!pattern || !Array.isArray(hiddenTracks) || hiddenTracks.length === 0) return;
@@ -408,64 +398,13 @@ export class DrumMachineApp {
       : 'Loop Mode off: the active pattern will play');
   }
 
-  setSidebarCollapsed(collapsed) {
-    this.sidebarCollapsed = Boolean(collapsed);
-    document.body.classList.toggle('sidebar-collapsed', this.sidebarCollapsed);
-    this.controls.setSidebarCollapsed(this.sidebarCollapsed);
-  }
-
-  /**
-   * DevTools' device toolbar and a real orientation change resize the page
-   * without reloading it. The phone rail default must follow the new width,
-   * otherwise the desktop-width sidebar squeezes the grid into an unusable
-   * strip. The state from before entering phone width is restored on exit.
-   */
-  onViewportResize() {
-    const compact = window.innerWidth <= 640;
-    if (compact === this.sidebarCompact) return;
-    this.sidebarCompact = compact;
-    if (compact) {
-      this.sidebarBeforeCompact = this.sidebarCollapsed;
-      this.setSidebarCollapsed(true);
-    } else {
-      this.setSidebarCollapsed(this.sidebarBeforeCompact ?? false);
-      this.sidebarBeforeCompact = null;
-    }
-  }
-
-  toggleSidebar() {
-    this.setSidebarCollapsed(!this.sidebarCollapsed);
-  }
-
-  toggleTopbar() {
-    this.topbarCollapsed = !this.topbarCollapsed;
-    document.body.classList.toggle('topbar-collapsed', this.topbarCollapsed);
-    this.controls.setTopbarCollapsed(this.topbarCollapsed);
-  }
-
-  toggleLoopPanel() {
-    // The rail and the maximized view are mutually exclusive. Collapsing from
-    // the maximized view first restores the normal panel, then collapses it.
-    if (this.loopMaximized) this.setLoopMaximized(false);
-    this.loopCollapsed = !this.loopCollapsed;
-    document.body.classList.toggle('loop-collapsed', this.loopCollapsed);
-    this.loopPanel.setCollapsed(this.loopCollapsed);
-  }
-
-  toggleLoopMaximize() {
-    this.setLoopMaximized(!this.loopMaximized);
-  }
-
-  setLoopMaximized(maximized) {
-    this.loopMaximized = Boolean(maximized);
-    document.body.classList.toggle('loop-maximized', this.loopMaximized);
-    this.loopPanel.setMaximized(this.loopMaximized);
-    if (this.loopMaximized && this.loopCollapsed) {
-      this.loopCollapsed = false;
-      document.body.classList.remove('loop-collapsed');
-      this.loopPanel.setCollapsed(false);
-    }
-  }
+  setSidebarCollapsed(collapsed) { this.view.setSidebarCollapsed(collapsed); }
+  onViewportResize() { this.view.onViewportResize(); }
+  toggleSidebar() { this.view.toggleSidebar(); }
+  toggleTopbar() { this.view.toggleTopbar(); }
+  toggleLoopPanel() { this.view.toggleLoopPanel(); }
+  toggleLoopMaximize() { this.view.toggleLoopMaximize(); }
+  setLoopMaximized(maximized) { this.view.setLoopMaximized(maximized); }
 
   applyGridVisibilityPreset(preset) {
     const presetIds = preset === 'standard'
@@ -557,75 +496,20 @@ export class DrumMachineApp {
     await this.workspaceFiles.openFile(file);
   }
 
-  /** Open the shared format picker for either the active pattern or the loop. */
   promptExport(kind) {
-    const isLoop = kind === 'loop';
-    this.exportFormatDialog.open({
-      title: isLoop ? 'Export Loop Arrangement' : 'Export Active Pattern',
-      message: isLoop
-        ? 'Choose the audio format for one full cycle of the painted loop. The silent tail is cropped in every format.'
-        : 'Choose the audio format for the active pattern. Hidden tracks stay silent.',
-      onSelect: formatId => this.exportAudio(kind, formatId),
-    });
+    return this.exportController.promptExport(kind);
   }
 
-  /**
-   * Ask for the destination first (while the click gesture is still active),
-   * then render with the chosen encoder and write to that exact file.
-   */
   async exportAudio(kind, formatId) {
-    const format = getExportFormat(formatId);
-    if (!format) return;
-
-    const pattern = this.state.activePattern;
-    if (kind !== 'loop' && !pattern) return;
-
-    const wavName = kind === 'loop'
-      ? buildLoopWavFileName(this.state.arrangement, this.state.workspace.patterns)
-      : buildWavFileName(pattern);
-
-    let target;
-    try {
-      target = await requestSaveTarget({
-        suggestedName: buildExportFileName(wavName, format),
-        description: format.saveDescription,
-        mimeType: format.mimeType,
-        extensions: [format.extension],
-      });
-    } catch (error) {
-      this.toast.show(`Could not choose a ${format.label} file: ${error.message}`);
-      return;
-    }
-    if (!target) return;
-
-    try {
-      if (format.id !== 'wav') this.toast.show(`Encoding ${format.label}... please wait`);
-      const blob = await renderAudioExport({
-        kind,
-        format: format.id,
-        pattern,
-        arrangement: this.state.arrangement,
-        patterns: this.state.workspace.patterns,
-        workspace: this.state.workspace,
-        tracks: this.state.tracks,
-        customBuffers: this.kitManager.getBuffers(),
-      });
-      await writeSaveTarget(target, blob, {
-        toast: this.toast,
-        successMessage: name => `Exported ${format.label}: ${name}`,
-      });
-    } catch (error) {
-      this.toast.show(`Could not export ${format.label}: ${error.message}`);
-    }
+    return this.exportController.exportAudio(kind, formatId);
   }
 
-  /** Kept as small wrappers for direct callers and compatibility. */
   exportWav() {
-    return this.exportAudio('pattern', 'wav');
+    return this.exportController.exportWav();
   }
 
   exportLoopWav() {
-    return this.exportAudio('loop', 'wav');
+    return this.exportController.exportLoopWav();
   }
 
   removeSample(track) {
