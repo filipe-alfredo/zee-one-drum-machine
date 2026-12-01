@@ -1,4 +1,4 @@
-import { createElement } from '../utils/dom.js';
+import { createElement, byId } from '../utils/dom.js';
 import {
   applyFactoryPatternRestore,
   undoFactoryPatternRestore,
@@ -20,14 +20,14 @@ export class PatternsPanel {
     this.onPatternSelected = onPatternSelected;
     this.onChange = onChange;
 
-    this.container = document.getElementById('patternsList');
-    this.searchInput = document.getElementById('patternSearch');
-    this.hiddenToggle = document.getElementById('btnToggleHiddenGroups');
-    this.restoreButton = document.getElementById('btnRestoreActivePattern');
+    this.container = byId('patternsList');
+    this.searchInput = byId('patternSearch');
+    this.hiddenToggle = byId('btnToggleHiddenGroups');
+    this.restoreButton = byId('btnRestoreActivePattern');
 
     this.searchInput.addEventListener('input', () => this.render());
-    document.getElementById('btnNewGroup').addEventListener('click', () => this.createGroup());
-    document.getElementById('btnNewPattern').addEventListener('click', () => {
+    byId('btnNewGroup').addEventListener('click', () => this.createGroup());
+    byId('btnNewPattern').addEventListener('click', () => {
       const activePattern = this.state.activePattern;
       this.createPatternInGroup(activePattern ? activePattern.groupId : null);
     });

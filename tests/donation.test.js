@@ -247,6 +247,6 @@ test('app wires the top-bar support button to the donation dialog only', async (
   assert.match(app, /import \{ DonationDialog \} from '\.\/ui\/donation-dialog\.js'/);
   assert.match(app, /new DonationDialog\(\)/);
   assert.match(app, /onOpenDonation: \(\) => this\.donationDialog\.open\(\)/);
-  assert.match(controls, /getElementById\('btnDonation'\)/);
+  assert.match(controls, /byId\('btnDonation'\)/);
   assert.match(controls, /this\.onOpenDonation\(\)/);
 });

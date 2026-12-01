@@ -1,17 +1,18 @@
+import { byId } from '../utils/dom.js';
 /** Choice dialog behind the toolbar's first button (New). */
 export class NewWorkspaceDialog {
   constructor({ onBlank, onDefaultKit }) {
-    this.modal = document.getElementById('newWorkspaceModal');
+    this.modal = byId('newWorkspaceModal');
 
-    document.getElementById('btnNew').addEventListener('click', () => this.open());
-    document.getElementById('optNewWorkspace').addEventListener('click', () => this.open());
-    document.getElementById('closeNewWorkspaceBtn').addEventListener('click', () => this.close());
-    document.getElementById('cancelNewWorkspaceBtn').addEventListener('click', () => this.close());
-    document.getElementById('newBlankWorkspaceBtn').addEventListener('click', () => {
+    byId('btnNew').addEventListener('click', () => this.open());
+    byId('optNewWorkspace').addEventListener('click', () => this.open());
+    byId('closeNewWorkspaceBtn').addEventListener('click', () => this.close());
+    byId('cancelNewWorkspaceBtn').addEventListener('click', () => this.close());
+    byId('newBlankWorkspaceBtn').addEventListener('click', () => {
       this.close();
       onBlank();
     });
-    document.getElementById('newDefaultKitBtn').addEventListener('click', () => {
+    byId('newDefaultKitBtn').addEventListener('click', () => {
       this.close();
       onDefaultKit();
     });

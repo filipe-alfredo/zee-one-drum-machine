@@ -1,3 +1,4 @@
+import { byId } from '../utils/dom.js';
 /**
  * Pointer-driven panel resizing. Sizes are visual only: they change CSS
  * custom properties on <body> and are intentionally not written to the
@@ -11,8 +12,8 @@ function clamp(value, min, max) {
 }
 
 export function installResizeHandles() {
-  const sidebarSplitter = document.getElementById('sidebarSplitter');
-  const loopSplitter = document.getElementById('loopSplitter');
+  const sidebarSplitter = byId('sidebarSplitter');
+  const loopSplitter = byId('loopSplitter');
   if (!sidebarSplitter || !loopSplitter) return () => {};
 
   const cleanups = [];
@@ -123,7 +124,7 @@ export function installResizeHandles() {
  * bound once. Like the panel splitters, the size is visual only.
  */
 export function installTrackNameResize() {
-  const matrix = document.getElementById('sequencerMatrix');
+  const matrix = byId('sequencerMatrix');
   if (!matrix) return () => {};
 
   const defaultWidth = () => window.innerWidth <= 860 ? 280 : 320;
@@ -196,7 +197,7 @@ export function installTrackNameResize() {
         touch: true,
         resizing: false,
         holdTimer: null,
-        viewport: document.getElementById('matrixViewport'),
+        viewport: byId('matrixViewport'),
       };
       active.holdTimer = setTimeout(() => {
         if (!active || active.pointerId !== event.pointerId || active.scrollIntent) return;
