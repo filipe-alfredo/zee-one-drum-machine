@@ -164,7 +164,7 @@ test('donation markup exposes one accessible dialog with exactly three tabs', as
   assert.match(html, /id="donationTabPix"/);
   assert.match(html, /id="donationTabBitcoin"/);
   assert.ok(html.includes('<span class="donation-tab-icon donation-tab-icon--globe" data-icon="globe" aria-hidden="true">'));
-  assert.match(html, /<svg viewBox="0 0 28 28"[\s\S]*?fill="#ff6b00"[\s\S]*?<ellipse cx="14" cy="14" rx="5\.4" ry="12" \/>[\s\S]*?<\/svg>/);
+  assert.match(html, /<img src="assets\/icons\/globe\.png" alt="" width="16" height="16" \/>/);
   assert.doesNotMatch(html, /#1b78d7|#43a047|🌐/);
   assert.ok(html.includes('<span class="donation-tab-icon donation-tab-icon--flag" data-icon="brazil-flag" aria-hidden="true">'));
   assert.match(html, /<svg viewBox="0 0 28 20"[\s\S]*?fill="#009c3b"[\s\S]*?<\/svg>/);
