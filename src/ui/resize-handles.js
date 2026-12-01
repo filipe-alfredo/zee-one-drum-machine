@@ -192,13 +192,14 @@ export function installTrackNameResize() {
         size: current ?? defaultWidth(),
         handle,
         moved: false,
+        scrollIntent: false,
         touch: true,
         resizing: false,
         holdTimer: null,
         viewport: document.getElementById('matrixViewport'),
       };
       active.holdTimer = setTimeout(() => {
-        if (!active || active.pointerId !== event.pointerId || active.moved) return;
+        if (!active || active.pointerId !== event.pointerId || active.scrollIntent) return;
         beginResize(active);
       }, 280);
       return;
@@ -219,9 +220,10 @@ export function installTrackNameResize() {
   const onPointerMove = event => {
     if (!active || event.pointerId !== active.pointerId) return;
     const delta = event.clientX - active.start;
-    if (Math.abs(delta) > 6) active.moved = true;
+    if (Math.abs(delta) > 8) active.moved = true;
+    if (Math.abs(delta) > 18) active.scrollIntent = true;
     if (active.touch && !active.resizing) {
-      if (active.moved) {
+      if (active.scrollIntent) {
         clearTouchHold(active);
         // Manual horizontal scroll so the gesture isn't lost.
         const dx = event.clientX - active.lastX;
