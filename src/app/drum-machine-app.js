@@ -2,10 +2,11 @@ import { byId, qs } from '../utils/dom.js';
 import { AudioEngine } from '../audio/audio-engine.js';
 import { ExportController } from './export-controller.js';
 import { ViewController } from './view-controller.js';
+import { PlaybackController } from './playback-controller.js';
 import { METAL_KIT_IDS, STANDARD_KIT_IDS } from '../kits/instruments.js';
 import { KitManager } from '../kits/kit-manager.js';
 import { dataUrlToBytes } from '../kits/sample-data.js';
-import { cloneGrid, getStepCountForSig } from '../sequencer/pattern.js';
+import { cloneGrid } from '../sequencer/pattern.js';
 import {
   applyClearPattern,
   applyVisibilityReset,
@@ -38,9 +39,7 @@ import { loadUiTemplates } from '../ui/templates/load-templates.js';
 
 export class DrumMachineApp {
   constructor() {
-    this.playRequestToken = 0;
     this.view = new ViewController();
-    this.previewPatternId = null;
 
     this.audioEngine = new AudioEngine();
     this.toast = new Toast();
@@ -81,6 +80,12 @@ export class DrumMachineApp {
         this.grid.updatePlayhead(stepIndex, resetOnly);
         if (this.loopPanel) this.loopPanel.updatePlayhead(stepIndex, resetOnly);
       },
+    });
+
+    this.playback = new PlaybackController({
+      sequencer: this.sequencer,
+      state: this.state,
+      toast: this.toast,
     });
 
     this.grid = new SequencerGrid({
@@ -162,6 +167,7 @@ export class DrumMachineApp {
       onResetWorkspace: () => this.resetWorkspace(),
     });
     this.view.bind({ controls: this.controls, loopPanel: this.loopPanel });
+    this.playback.bind({ controls: this.controls });
 
     this.startup = new StartupDialog({
       onNewProject: () => this.startNewProject(),
@@ -317,86 +323,11 @@ export class DrumMachineApp {
     this.kitPanel.refreshIfOpen();
   }
 
-  async togglePlayback() {
-    if (this.previewPatternId) this.clearPatternPreview();
-    if (this.sequencer.isPlaying) {
-      this.stopPlayback();
-      return;
-    }
-
-    const requestToken = ++this.playRequestToken;
-    try {
-      await this.sequencer.start();
-      if (requestToken !== this.playRequestToken) {
-        this.sequencer.stop();
-        return;
-      }
-      this.controls.setPlaying(this.sequencer.isPlaying);
-    } catch (error) {
-      this.controls.setPlaying(false);
-      this.toast.show(`Audio could not start: ${error.message}`);
-    }
-  }
-
-  stopPlayback() {
-    this.playRequestToken += 1;
-    this.clearPatternPreview();
-    this.sequencer.stop();
-    this.controls.setPlaying(false);
-  }
-
-  clearPatternPreview() {
-    if (!this.previewPatternId) return;
-    this.previewPatternId = null;
-    this.sequencer.getScheduleSourceOverride = null;
-  }
-
-  /** Preview one workspace pattern at its own BPM without changing the loop. */
-  async setPatternPreview(pattern, shouldPlay = true) {
-    const active = Boolean(pattern) && Boolean(shouldPlay);
-
-    this.stopPlayback();
-    this.clearPatternPreview();
-    if (!active) return false;
-
-    this.previewPatternId = pattern.id;
-    const previewPattern = pattern;
-    this.sequencer.getScheduleSourceOverride = () => {
-      const count = getStepCountForSig(previewPattern.timeSignature);
-      const stepDuration = (60 / previewPattern.bpm) / 4;
-      return {
-        events: () => Array.from({ length: count }, (_, stepIndex) => ({
-          source: 'preview',
-          time: stepIndex * stepDuration,
-          stepIndex,
-          pattern: previewPattern,
-        })),
-        duration: () => count * stepDuration,
-      };
-    };
-
-    try {
-      await this.sequencer.start();
-      if (this.previewPatternId !== previewPattern.id) return false;
-      this.controls.setPlaying(true);
-      return true;
-    } catch (error) {
-      this.clearPatternPreview();
-      this.toast.show(`Preview could not start: ${error.message}`);
-      return false;
-    }
-  }
-
-  afterLoopModeChanged() {
-    // Switching sources mid-playback would mix the two timelines; restart is
-    // explicit so the next Play always begins at bar 1 of the chosen source.
-    this.clearPatternPreview();
-    this.stopPlayback();
-    const enabled = this.state.arrangement.enabled;
-    this.toast.show(enabled
-      ? 'Loop Mode on: the bottom arrangement will play'
-      : 'Loop Mode off: the active pattern will play');
-  }
+  async togglePlayback() { return this.playback.togglePlayback(); }
+  stopPlayback() { this.playback.stopPlayback(); }
+  clearPatternPreview() { this.playback.clearPatternPreview(); }
+  async setPatternPreview(pattern, shouldPlay = true) { return this.playback.setPatternPreview(pattern, shouldPlay); }
+  afterLoopModeChanged() { this.playback.afterLoopModeChanged(); }
 
   setSidebarCollapsed(collapsed) { this.view.setSidebarCollapsed(collapsed); }
   onViewportResize() { this.view.onViewportResize(); }
