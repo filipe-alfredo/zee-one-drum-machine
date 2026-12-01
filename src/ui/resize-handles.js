@@ -163,20 +163,41 @@ export function installTrackNameResize() {
 
   const handleFrom = event => event.target.closest?.('.track-name-resizer');
 
+  const clearTouchHold = state => {
+    if (state?.holdTimer) {
+      clearTimeout(state.holdTimer);
+      state.holdTimer = null;
+    }
+  };
+
+  const beginResize = (state, event) => {
+    clearTouchHold(state);
+    state.resizing = true;
+    state.start = event.clientX;
+    state.size = current ?? defaultWidth();
+    state.handle.setPointerCapture(state.pointerId);
+    document.body.classList.add('resizing-track-name');
+  };
+
   const onPointerDown = event => {
     const handle = handleFrom(event);
     if (!handle || event.button !== 0) return;
-    // On touch, dragging the resizer conflicts with horizontal grid scrolling.
-    // Keep tap-to-fit, but don't capture pointer or block scroll on touch.
     if (event.pointerType === 'touch') {
+      // Touch: quick tap = fit, hold then drag = resize, quick drag = scroll.
       active = {
         pointerId: event.pointerId,
         start: event.clientX,
         size: current ?? defaultWidth(),
         handle,
         moved: false,
-        touchNoCapture: true,
+        touch: true,
+        resizing: false,
+        holdTimer: null,
       };
+      active.holdTimer = setTimeout(() => {
+        if (!active || active.pointerId !== event.pointerId || active.moved) return;
+        beginResize(active, { clientX: active.start });
+      }, 280);
       return;
     }
     event.preventDefault();
@@ -195,19 +216,26 @@ export function installTrackNameResize() {
   const onPointerMove = event => {
     if (!active || event.pointerId !== active.pointerId) return;
     const delta = event.clientX - active.start;
-    if (Math.abs(delta) > 2) active.moved = true;
-    if (active.touchNoCapture) {
-      if (active.moved) active = null; // let native scroll continue
+    if (Math.abs(delta) > 6) active.moved = true;
+    if (active.touch && !active.resizing) {
+      if (active.moved) {
+        clearTouchHold(active);
+        active = null; // let native horizontal scroll continue
+      }
       return;
+    }
+    if (active.touch && active.resizing) {
+      event.preventDefault();
     }
     update(active.size + delta);
   };
 
   const onPointerEnd = event => {
     if (!active || event.pointerId !== active.pointerId) return;
-    const { handle, moved, touchNoCapture } = active;
+    const { handle, moved, touch, resizing } = active;
+    clearTouchHold(active);
     active = null;
-    if (!touchNoCapture) {
+    if (resizing || !touch) {
       document.body.classList.remove('resizing-track-name');
       if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
     }
