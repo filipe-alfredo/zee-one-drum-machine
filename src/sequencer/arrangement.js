@@ -10,7 +10,6 @@ import { getStepCountForSig } from './pattern.js';
  * its own BPM, so the same column can trigger several patterns together.
  */
 export const STEPS_PER_BEAT = 4;
-export const DEFAULT_BPM = 100;
 export const DEFAULT_TIMELINE_BEATS = 32;
 export const MAX_TIMELINE_BEATS = 512;
 export const MAX_ROWS = 64;
@@ -368,19 +367,4 @@ export function getArrangementRowsAtTime(arrangement, patterns, timeSec) {
     }
   }
   return current;
-}
-
-/**
- * Compatibility helper for the playhead. The old clock counted 16th steps;
- * map an absolute step back to the beat that is currently active.
- */
-export function getArrangementRowAtStep(arrangement, stepIndex) {
-  if (!Number.isFinite(stepIndex) || stepIndex < 0) return null;
-  const beat = Math.floor(stepIndex / STEPS_PER_BEAT);
-  if (!arrangement || !Array.isArray(arrangement.rows)) return null;
-  for (const row of arrangement.rows) {
-    const block = getBlockAtBeat(row, beat);
-    if (block) return { rowId: row.id, blockId: block.id, beat };
-  }
-  return null;
 }

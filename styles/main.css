@@ -746,6 +746,15 @@
         min-width: 44px;
       }
 
+      .track-check-item .preview-btn {
+        min-width: 44px;
+        min-height: 44px;
+        width: 44px;
+        height: 44px;
+        font-size: 12px;
+        border-radius: 6px;
+      }
+
       /* Keep the native slider thumb large without stretching the visible
          track: the input becomes a 44px hit area, the track stays 5px/3px. */
       input[type="range"] {

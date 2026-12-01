@@ -1,7 +1,16 @@
 /**
- * Minimal DOM construction helpers. Building nodes with these helpers keeps
- * user-provided names (pattern, group, sample file names) out of innerHTML.
+ * Minimal DOM helpers. Building nodes with these helpers keeps user-provided
+ * names out of innerHTML, and centralized query helpers make UI contracts
+ * easier to audit and refactor.
  */
+
+export function byId(id, root = document) {
+  return root.getElementById(id);
+}
+
+export function qs(selector, root = document) {
+  return root.querySelector(selector);
+}
 
 export function createElement(tagName, options = {}) {
   const element = document.createElement(tagName);

@@ -8,7 +8,7 @@ import {
   getBlockAtBeat,
   getTimelineBeats,
 } from '../sequencer/arrangement.js';
-import { createElement } from '../utils/dom.js';
+import { createElement, byId } from '../utils/dom.js';
 
 /**
  * Bottom-of-screen loop arranger. Each workspace pattern added to the loop
@@ -33,21 +33,21 @@ export class LoopPanel {
     this.onToggleMaximize = onToggleMaximize || (() => {});
     this.onPreviewPattern = onPreviewPattern || (() => Promise.resolve(false));
 
-    this.panel = document.getElementById('loopPanel');
-    this.toggleButton = document.getElementById('btnToggleLoopPanel');
-    this.maximizeButton = document.getElementById('btnMaximizeLoopPanel');
-    this.modeButton = document.getElementById('btnLoopMode');
-    this.addButton = document.getElementById('btnAddLoopPattern');
-    this.clearButton = document.getElementById('btnClearLoop');
-    this.exportButton = document.getElementById('btnExportLoop');
-    this.grid = document.getElementById('loopGrid');
-    this.meta = document.getElementById('loopMeta');
+    this.panel = byId('loopPanel');
+    this.toggleButton = byId('btnToggleLoopPanel');
+    this.maximizeButton = byId('btnMaximizeLoopPanel');
+    this.modeButton = byId('btnLoopMode');
+    this.addButton = byId('btnAddLoopPattern');
+    this.clearButton = byId('btnClearLoop');
+    this.exportButton = byId('btnExportLoop');
+    this.grid = byId('loopGrid');
+    this.meta = byId('loopMeta');
 
-    this.pickerModal = document.getElementById('loopPatternModal');
-    this.pickerList = document.getElementById('loopPatternList');
-    this.pickerSummary = document.getElementById('loopPatternDraftSummary');
-    this.pickerAccept = document.getElementById('addLoopPatternsBtn');
-    this.clearModal = document.getElementById('clearLoopModal');
+    this.pickerModal = byId('loopPatternModal');
+    this.pickerList = byId('loopPatternList');
+    this.pickerSummary = byId('loopPatternDraftSummary');
+    this.pickerAccept = byId('addLoopPatternsBtn');
+    this.clearModal = byId('clearLoopModal');
     this.previewPatternId = null;
     this.pickerSelection = new Set();
     this.currentKey = '';
@@ -67,23 +67,23 @@ export class LoopPanel {
     });
 
     this.addButton.addEventListener('click', () => this.openPicker());
-    document.getElementById('closeLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
-    document.getElementById('cancelLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
+    byId('closeLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
+    byId('cancelLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
     this.pickerAccept.addEventListener('click', () => this.addSelectedPatterns());
 
 
     this.clearButton.addEventListener('click', () => {
       this.clearModal.classList.add('open');
     });
-    document.getElementById('closeClearLoopBtn').addEventListener('click', () => this.closeClearLoop());
-    document.getElementById('cancelClearLoopBtn').addEventListener('click', () => this.closeClearLoop());
-    document.getElementById('clearLoopCellsBtn').addEventListener('click', () => {
+    byId('closeClearLoopBtn').addEventListener('click', () => this.closeClearLoop());
+    byId('cancelClearLoopBtn').addEventListener('click', () => this.closeClearLoop());
+    byId('clearLoopCellsBtn').addEventListener('click', () => {
       const cleared = this.state.clearLoopBlocks();
       this.closeClearLoop();
       this.render();
       this.toast.show(cleared ? 'Loop cells cleared' : 'No cells to clear');
     });
-    document.getElementById('clearLoopAllBtn').addEventListener('click', () => {
+    byId('clearLoopAllBtn').addEventListener('click', () => {
       const cleared = this.state.clearLoopRows();
       this.closeClearLoop();
       this.render();
@@ -246,10 +246,7 @@ export class LoopPanel {
     timeline.style.setProperty('--loop-cols', String(timelineBeats));
 
     const head = createElement('div', { className: 'loop-timeline-head' });
-    head.appendChild(createElement('div', {
-      className: 'loop-head-label',
-      text: 'PATTERN ROWS',
-    }));
+    head.appendChild(createElement('div', { className: 'loop-head-label', text: 'PATTERN ROWS' }));
     const ticks = createElement('div', { className: 'loop-head-cells' });
     for (let beat = 0; beat < timelineBeats; beat += 1) {
       ticks.appendChild(createElement('span', {
@@ -270,101 +267,76 @@ export class LoopPanel {
     }
 
     arrangement.rows.forEach((row, index) => {
-      const pattern = patternById.get(row.patternId);
-      const name = pattern ? pattern.name : 'Missing pattern';
-      const signature = pattern ? pattern.timeSignature : '—';
-      const beats = pattern ? getBeatsForPattern(pattern) : 0;
-
-      const rowElement = createElement('div', {
-        className: 'loop-row',
-        dataset: { rowId: row.id, patternId: row.patternId },
-      });
-
-      const label = createElement('div', { className: 'loop-row-label' });
-      label.appendChild(createElement('span', {
-        className: 'loop-row-index',
-        text: String(index + 1),
-      }));
-      label.appendChild(createElement('span', {
-        className: 'loop-row-name',
-        text: name,
-        title: `${name} — ${signature}, ${beats} beats`,
-      }));
-      label.appendChild(createElement('span', {
-        className: 'loop-row-signature',
-        text: signature,
-      }));
-
-      const bpm = createElement('input', {
-        className: 'loop-row-bpm',
-        attributes: {
-          type: 'number',
-          min: '40',
-          max: '240',
-          value: String(row.bpm),
-          title: `BPM for ${name}`,
-          'aria-label': `BPM for ${name}`,
-        },
-      });
-      bpm.addEventListener('change', event => {
-        const value = this.state.setLoopRowBpm(row.id, event.target.value);
-        event.target.value = String(value);
-        this.render();
-      });
-      label.appendChild(bpm);
-
-      const remove = createElement('button', {
-        className: 'loop-row-remove',
-        text: '✕',
-        title: `Remove ${name} from the loop`,
-        attributes: { type: 'button', 'aria-label': `Remove ${name} from the loop` },
-      });
-      remove.addEventListener('click', () => this.removeRow(row.id, name));
-      label.appendChild(remove);
-      rowElement.appendChild(label);
-
-      const cells = createElement('div', { className: 'loop-row-cells' });
-      for (let beat = 0; beat < timelineBeats; beat += 1) {
-        const block = getBlockAtBeat(row, beat);
-        const cell = createElement('button', {
-          className: `loop-cell${block ? ' is-painted' : ''}${block && block.start === beat ? ' is-block-start' : ''}`,
-          dataset: {
-            rowId: row.id,
-            beat: String(beat),
-            ...(block ? { blockId: block.id } : {}),
-          },
-          attributes: {
-            type: 'button',
-            'aria-label': block
-              ? `Remove ${name} block starting at beat ${block.start + 1}`
-              : `Paint ${name} starting at beat ${beat + 1}`,
-            title: block
-              ? `Click to remove this ${block.beats}-beat block`
-              : `Click to place ${name} (${beats || 1} beats)`,
-          },
-        });
-        cell.addEventListener('click', () => this.toggleCell(row.id, beat));
-        cells.appendChild(cell);
-      }
-      const blockLayer = createElement('div', { className: 'loop-block-layer' });
-      for (const block of row.blocks) {
-        const strip = createElement('div', {
-          className: 'loop-block',
-          dataset: { blockId: block.id, start: String(block.start) },
-        });
-        strip.style.left = `calc(${block.start} * var(--loop-cell-size))`;
-        strip.style.width = `calc(${block.beats} * var(--loop-cell-size))`;
-        strip.title = `${name} • ${block.beats} beats from beat ${block.start + 1}`;
-        blockLayer.appendChild(strip);
-      }
-      cells.appendChild(blockLayer);
-
-      rowElement.appendChild(cells);
-      timeline.appendChild(rowElement);
+      timeline.appendChild(this.buildRow(row, index, arrangement, patternById, timelineBeats));
     });
 
     this.grid.replaceChildren(timeline);
     this.applyPlayhead();
+  }
+
+  buildRow(row, index, arrangement, patternById, timelineBeats) {
+    const pattern = patternById.get(row.patternId);
+    const name = pattern ? pattern.name : 'Missing pattern';
+    const signature = pattern ? pattern.timeSignature : '—';
+    const beats = pattern ? getBeatsForPattern(pattern) : 0;
+
+    const rowElement = createElement('div', {
+      className: 'loop-row',
+      dataset: { rowId: row.id, patternId: row.patternId },
+    });
+
+    const label = createElement('div', { className: 'loop-row-label' });
+    label.appendChild(createElement('span', { className: 'loop-row-index', text: String(index + 1) }));
+    label.appendChild(createElement('span', { className: 'loop-row-name', text: name, title: `${name} — ${signature}, ${beats} beats` }));
+    label.appendChild(createElement('span', { className: 'loop-row-signature', text: signature }));
+
+    const bpm = createElement('input', {
+      className: 'loop-row-bpm',
+      attributes: { type: 'number', min: '40', max: '240', value: String(row.bpm), title: `BPM for ${name}`, 'aria-label': `BPM for ${name}` },
+    });
+    bpm.addEventListener('change', event => {
+      const value = this.state.setLoopRowBpm(row.id, event.target.value);
+      event.target.value = String(value);
+      this.render();
+    });
+    label.appendChild(bpm);
+
+    const remove = createElement('button', {
+      className: 'loop-row-remove',
+      text: '✕',
+      title: `Remove ${name} from the loop`,
+      attributes: { type: 'button', 'aria-label': `Remove ${name} from the loop` },
+    });
+    remove.addEventListener('click', () => this.removeRow(row.id, name));
+    label.appendChild(remove);
+    rowElement.appendChild(label);
+
+    const cells = createElement('div', { className: 'loop-row-cells' });
+    for (let beat = 0; beat < timelineBeats; beat += 1) {
+      const block = getBlockAtBeat(row, beat);
+      const cell = createElement('button', {
+        className: `loop-cell${block ? ' is-painted' : ''}${block && block.start === beat ? ' is-block-start' : ''}`,
+        dataset: { rowId: row.id, beat: String(beat), ...(block ? { blockId: block.id } : {}) },
+        attributes: {
+          type: 'button',
+          'aria-label': block ? `Remove ${name} block starting at beat ${block.start + 1}` : `Paint ${name} starting at beat ${beat + 1}`,
+          title: block ? `Click to remove this ${block.beats}-beat block` : `Click to place ${name} (${beats || 1} beats)`,
+        },
+      });
+      cell.addEventListener('click', () => this.toggleCell(row.id, beat));
+      cells.appendChild(cell);
+    }
+    const blockLayer = createElement('div', { className: 'loop-block-layer' });
+    for (const block of row.blocks) {
+      const strip = createElement('div', { className: 'loop-block', dataset: { blockId: block.id, start: String(block.start) } });
+      strip.style.left = `calc(${block.start} * var(--loop-cell-size))`;
+      strip.style.width = `calc(${block.beats} * var(--loop-cell-size))`;
+      strip.title = `${name} • ${block.beats} beats from beat ${block.start + 1}`;
+      blockLayer.appendChild(strip);
+    }
+    cells.appendChild(blockLayer);
+    rowElement.appendChild(cells);
+    return rowElement;
   }
 
   toggleCell(rowId, beat) {
@@ -373,13 +345,25 @@ export class LoopPanel {
       this.toast.show('That cell could not be painted');
       return;
     }
-    this.render();
+    this.renderRow(rowId);
     const row = getArrangementRow(this.state.arrangement, rowId);
     const pattern = row ? this.state.getPattern(row.patternId) : null;
     const name = pattern ? pattern.name : 'pattern';
     this.toast.show(result.action === 'added'
       ? `Placed ${name} at beat ${beat + 1}`
       : `Removed ${name} block`);
+  }
+
+  renderRow(rowId) {
+    const arrangement = this.state.arrangement;
+    const patternById = new Map(this.state.workspace.patterns.map(pattern => [pattern.id, pattern]));
+    const index = arrangement.rows.findIndex(r => r.id === rowId);
+    const row = arrangement.rows[index];
+    const current = this.grid.querySelector(`.loop-row[data-row-id="${rowId}"]`);
+    if (!row || !current) { this.render(); return; }
+    const timelineBeats = getTimelineBeats(arrangement);
+    current.replaceWith(this.buildRow(row, index, arrangement, patternById, timelineBeats));
+    this.applyPlayhead();
   }
 
   removeRow(rowId, name) {

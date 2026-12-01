@@ -151,10 +151,12 @@ test('copyText returns false instead of throwing when every path fails', async (
 });
 
 test('donation markup exposes one accessible dialog with exactly three tabs', async () => {
-  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const indexHtml = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const templateHtml = await readFile(new URL('../src/ui/templates/peripheral-modals.html', import.meta.url), 'utf8');
+  const html = `${indexHtml}\n${templateHtml}`;
 
-  const toolbar = html.match(/<section class="main-toolbar">([\s\S]*?)<\/section>/)?.[1] || '';
-  const topBar = html.match(/<div class="top-right-group">([\s\S]*?)<\/header>/)?.[1] || '';
+  const toolbar = indexHtml.match(/<section class="main-toolbar">([\s\S]*?)<\/section>/)?.[1] || '';
+  const topBar = indexHtml.match(/<div class="top-right-group">([\s\S]*?)<\/header>/)?.[1] || '';
   assert.match(toolbar, /class="tb-btn tb-btn--donation[^"]*" id="btnDonation"/);
   assert.match(toolbar, /<img class="donation-image" src="assets\/buttons\/pay-me\.png" alt="" aria-hidden="true" \/>/);
   assert.doesNotMatch(toolbar, /🍺/);
@@ -239,12 +241,12 @@ test('dialog respects the Ko-fi feature flag', async () => {
 });
 
 test('app wires the top-bar support button to the donation dialog only', async () => {
-  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/app/drum-machine-app.js', import.meta.url), 'utf8');
   const controls = await readFile(new URL('../src/ui/controls.js', import.meta.url), 'utf8');
 
-  assert.match(app, /import \{ DonationDialog \} from '\.\/ui\/donation-dialog\.js'/);
+  assert.match(app, /import \{ DonationDialog \} from '\.\.\/ui\/donation-dialog\.js'/);
   assert.match(app, /new DonationDialog\(\)/);
   assert.match(app, /onOpenDonation: \(\) => this\.donationDialog\.open\(\)/);
-  assert.match(controls, /getElementById\('btnDonation'\)/);
+  assert.match(controls, /byId\('btnDonation'\)/);
   assert.match(controls, /this\.onOpenDonation\(\)/);
 });

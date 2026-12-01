@@ -1,14 +1,15 @@
+import { byId } from '../utils/dom.js';
 export class ConfirmDialog {
   constructor() {
-    this.modal = document.getElementById('confirmModal');
-    this.titleElement = document.getElementById('confirmModalTitle');
-    this.messageElement = document.getElementById('confirmModalMessage');
-    this.acceptButton = document.getElementById('acceptConfirmBtn');
-    this.cancelButton = document.getElementById('cancelConfirmBtn');
+    this.modal = byId('confirmModal');
+    this.titleElement = byId('confirmModalTitle');
+    this.messageElement = byId('confirmModalMessage');
+    this.acceptButton = byId('acceptConfirmBtn');
+    this.cancelButton = byId('cancelConfirmBtn');
     this.callback = null;
     this.cancelCallback = null;
 
-    document.getElementById('closeConfirmBtn').addEventListener('click', () => this.close());
+    byId('closeConfirmBtn').addEventListener('click', () => this.close());
     this.cancelButton.addEventListener('click', () => this.cancel());
     this.acceptButton.addEventListener('click', () => {
       const callback = this.callback;
@@ -45,16 +46,16 @@ export class ItemEditorDialog {
   constructor({ getGroups, toast }) {
     this.getGroups = getGroups;
     this.toast = toast;
-    this.modal = document.getElementById('itemEditorModal');
-    this.titleElement = document.getElementById('itemEditorTitle');
-    this.nameInput = document.getElementById('itemEditorNameInput');
-    this.groupWrap = document.getElementById('itemEditorGroupWrap');
-    this.groupSelect = document.getElementById('itemEditorGroupSelect');
+    this.modal = byId('itemEditorModal');
+    this.titleElement = byId('itemEditorTitle');
+    this.nameInput = byId('itemEditorNameInput');
+    this.groupWrap = byId('itemEditorGroupWrap');
+    this.groupSelect = byId('itemEditorGroupSelect');
     this.saveHandler = null;
 
-    document.getElementById('closeItemEditorBtn').addEventListener('click', () => this.close());
-    document.getElementById('cancelItemEditorBtn').addEventListener('click', () => this.close());
-    document.getElementById('saveItemEditorBtn').addEventListener('click', () => this.save());
+    byId('closeItemEditorBtn').addEventListener('click', () => this.close());
+    byId('cancelItemEditorBtn').addEventListener('click', () => this.close());
+    byId('saveItemEditorBtn').addEventListener('click', () => this.save());
     this.nameInput.addEventListener('keydown', event => {
       if (event.key === 'Enter') {
         event.preventDefault();

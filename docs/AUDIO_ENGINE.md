@@ -61,7 +61,7 @@ The wizard's ▶ Play / ⏸ Pause preview uses the same `ensureStarted()` + `dec
 - For each event, `scheduleEvent()` walks `state.tracks`, reads `pattern.grid[track.patternKey]` at `event.stepIndex`, applies **visibility** first, then mute/solo rules, reads the track gain, clamps the audio time to `currentTime`, and calls `audioEngine.play(track.id, time, buffer, track.legacyInstrumentId, trackVolume)`. Tracks without a buffer or a legacy instrument are skipped.
 - `isChannelAudible()` checks `visibleTracks[trackId] === false` before evaluating solo/mute, so a hidden track stays silent even if it is soloed.
 
-A `setTimeout` is used only to align the visual playhead with the scheduled audio time. A `playbackGeneration` counter discards visual updates from a previous playback after Stop/Start, and `Sequencer.start()` re-checks `isPlaying` after the asynchronous `AudioContext` setup so rapid double-clicks cannot create two timers.
+Visual playhead updates are queued during scheduling and drained by a `requestAnimationFrame` loop, coalesced to the latest due event. A `playbackGeneration` counter discards stale visual updates after Stop/Start, and `Sequencer.start()` re-checks `isPlaying` after asynchronous `AudioContext` setup so rapid double-clicks cannot create two timers.
 
 ## Offline render and export encoders
 

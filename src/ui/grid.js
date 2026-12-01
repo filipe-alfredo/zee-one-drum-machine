@@ -1,7 +1,6 @@
-import { METAL_KIT_IDS, STANDARD_KIT_IDS } from '../kits/instruments.js';
 import { getBeatGroupSize } from '../sequencer/pattern.js';
 import { getChannelVolume, isChannelAudible } from '../sequencer/mixer.js';
-import { createElement } from '../utils/dom.js';
+import { createElement, byId } from '../utils/dom.js';
 
 const TRACK_DRAG_TYPE = 'application/x-zeeone-track';
 
@@ -25,15 +24,15 @@ export class SequencerGrid {
     this.onApplyVisibilityPreset = onApplyVisibilityPreset;
     this.onRequestSample = onRequestSample;
 
-    this.matrix = document.getElementById('sequencerMatrix');
+    this.matrix = byId('sequencerMatrix');
     this.padsByStep = [];
     this.ledElements = [];
     this.currentPlayheadStep = null;
 
-    document.getElementById('openTracksModalBtn').addEventListener('click', () => {
+    byId('openTracksModalBtn').addEventListener('click', () => {
       this.onOpenTracks();
     });
-    document.getElementById('openKitModalBtn').addEventListener('click', () => {
+    byId('openKitModalBtn').addEventListener('click', () => {
       this.onOpenKit();
     });
 
@@ -554,7 +553,7 @@ export class SequencerGrid {
     const visibleCount = this.state.visibleTracks.length;
     const totalTracks = this.state.tracks.length;
 
-    const meta = document.getElementById('patternMetaDisplay');
+    const meta = byId('patternMetaDisplay');
     const strong = createElement('strong', { text: pattern ? pattern.name : 'None' });
     meta.replaceChildren(
       document.createTextNode('Pattern: '),
@@ -562,7 +561,7 @@ export class SequencerGrid {
       document.createTextNode(` • ${totalSteps} steps`),
     );
 
-    document.getElementById('openTracksModalBtn').textContent =
+    byId('openTracksModalBtn').textContent =
       `Tracks (${visibleCount}/${totalTracks})`;
   }
 

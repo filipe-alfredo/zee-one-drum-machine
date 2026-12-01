@@ -65,4 +65,4 @@ One device from each class is the minimum. If only one physical device is availa
 
 Promotion to `main` and release/tag require all tested classes to be `PASS` and no untested class among D1 and D3. Anything else stays on `develop` with a corrective milestone.
 
-Related: [WEBVIEW_INTEGRATION.md](WEBVIEW_INTEGRATION.md) for host configuration, [WEBVIEW_MOBILE_AUDIT.md](WEBVIEW_MOBILE_AUDIT.md) for the headless evidence behind these checks.
+Related: [WEBVIEW_INTEGRATION.md](WEBVIEW_INTEGRATION.md) for host configuration.

@@ -1,8 +1,9 @@
+import { byId } from '../utils/dom.js';
 export class Toast {
   constructor() {
-    this.element = document.getElementById('toastEl');
-    this.textElement = document.getElementById('toastText');
-    this.undoButton = document.getElementById('toastUndoBtn');
+    this.element = byId('toastEl');
+    this.textElement = byId('toastText');
+    this.undoButton = byId('toastUndoBtn');
     this.undoAction = null;
     this.timerId = null;
 
