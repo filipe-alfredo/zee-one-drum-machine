@@ -3,20 +3,10 @@ import { AudioEngine } from '../audio/audio-engine.js';
 import { ExportController } from './export-controller.js';
 import { ViewController } from './view-controller.js';
 import { PlaybackController } from './playback-controller.js';
-import { METAL_KIT_IDS, STANDARD_KIT_IDS } from '../kits/instruments.js';
+import { KitActionsController } from './kit-actions-controller.js';
 import { KitManager } from '../kits/kit-manager.js';
 import { dataUrlToBytes } from '../kits/sample-data.js';
 import { cloneGrid } from '../sequencer/pattern.js';
-import {
-  applyClearPattern,
-  applyVisibilityReset,
-  captureClearPattern,
-  captureKitSnapshot,
-  captureVisibilityReset,
-  undoClearPattern,
-  undoKitSnapshot,
-  undoVisibilityReset,
-} from '../app/undoable-actions.js';
 import { Sequencer } from '../sequencer/sequencer.js';
 import { AppState } from '../state/app-state.js';
 import { WorkspaceFileController } from '../state/workspace-file.js';
@@ -55,6 +45,12 @@ export class DrumMachineApp {
     });
     this.kitManager = new KitManager(this.audioEngine);
     this.confirmDialog = new ConfirmDialog();
+    this.kitActions = new KitActionsController({
+      state: this.state,
+      kitManager: this.kitManager,
+      toast: this.toast,
+      confirmDialog: this.confirmDialog,
+    });
     this.donationDialog = new DonationDialog();
     this.exportFormatDialog = new ExportFormatDialog();
     this.exportController = new ExportController({
@@ -144,6 +140,7 @@ export class DrumMachineApp {
       onRemoveSample: track => this.removeSample(track),
       onUnloadSamples: () => this.unloadSamples(),
     });
+    this.kitActions.bind({ grid: this.grid, kitPanel: this.kitPanel, tracksPanel: this.tracksPanel });
 
     this.controls = new Controls({
       onPlayToggle: () => this.togglePlayback(),
@@ -337,22 +334,7 @@ export class DrumMachineApp {
   toggleLoopMaximize() { this.view.toggleLoopMaximize(); }
   setLoopMaximized(maximized) { this.view.setLoopMaximized(maximized); }
 
-  applyGridVisibilityPreset(preset) {
-    const presetIds = preset === 'standard'
-      ? new Set(STANDARD_KIT_IDS)
-      : (preset === 'metal' ? new Set(METAL_KIT_IDS) : null);
-    const requestedIds = preset === 'all'
-      ? this.state.trackIds
-      : (presetIds ? this.state.tracks
-        .filter(track => presetIds.has(track.patternKey))
-        .map(track => track.id) : []);
-
-    if (requestedIds.length === 0) return;
-    this.state.applyVisibilityPreset(requestedIds);
-    this.grid.render();
-    this.tracksPanel.refreshIfOpen();
-    this.toast.show(`Showing ${this.state.visibleTracks.length} of ${this.state.tracks.length} tracks`);
-  }
+  applyGridVisibilityPreset(preset) { this.kitActions.applyGridVisibilityPreset(preset); }
 
   changeTempo(value) {
     const bpm = this.state.setBpm(value);
@@ -378,46 +360,9 @@ export class DrumMachineApp {
     return volume;
   }
 
-  clearKit() {
-    this.confirmDialog.open({
-      title: 'Hide All Drum Tracks',
-      message: 'Hide all drum tracks on the right grid to start with a clean screen? Imported samples and recorded notes are preserved and can be restored anytime via Tracks or Undo.',
-      confirmLabel: 'Hide Tracks',
-      danger: false,
-      onConfirm: () => {
-        const snapshot = captureVisibilityReset(this.state);
-        applyVisibilityReset(this.state);
-        this.grid.render();
-        this.tracksPanel.refreshIfOpen();
-        this.toast.show('All drum tracks hidden from grid', () => {
-          undoVisibilityReset(this.state, snapshot);
-          this.grid.render();
-          this.tracksPanel.refreshIfOpen();
-        });
-      },
-    });
-  }
+  clearKit() { this.kitActions.clearKit(); }
 
-  clearAll() {
-    const pattern = this.state.activePattern;
-    if (!pattern) return;
-
-    this.confirmDialog.open({
-      title: 'Clear All Steps',
-      message: `Erase all active steps in "${pattern.name}"?`,
-      confirmLabel: 'Clear All',
-      danger: true,
-      onConfirm: () => {
-        const snapshot = captureClearPattern(pattern);
-        applyClearPattern(this.state, snapshot);
-        this.grid.render();
-        this.toast.show(`Cleared all steps in "${pattern.name}"`, () => {
-          undoClearPattern(this.state, snapshot);
-          this.grid.render();
-        });
-      },
-    });
-  }
+  clearAll() { this.kitActions.clearAll(); }
 
   saveWorkspace() {
     this.workspaceFiles.save();
@@ -443,66 +388,11 @@ export class DrumMachineApp {
     return this.exportController.exportLoopWav();
   }
 
-  removeSample(track) {
-    if (!track || !this.kitManager.getSample(track.id)) return;
+  removeSample(track) { this.kitActions.removeSample(track); }
 
-    const snapshot = captureKitSnapshot(this.state, this.kitManager);
-    const hadSynth = Boolean(track.legacyInstrumentId);
-    this.kitManager.removeSample(track.id);
+  restoreCustomSamples(snapshot, runtimeSamples, message) { this.kitActions.restoreCustomSamples(snapshot, runtimeSamples, message); }
 
-    if (!this.state.removeTrackSample(track.id)) {
-      this.kitManager.replaceSamples(snapshot.runtimeSamples);
-      return;
-    }
-
-    this.grid.render();
-    this.kitPanel.refreshIfOpen();
-    this.tracksPanel.refreshIfOpen();
-    const message = hadSynth
-      ? `${track.name} restored to the built-in synth`
-      : `${track.name} removed (no built-in synth counterpart)`;
-    this.toast.show(`${message} — Undo available`, () => {
-      this.restoreCustomSamples(snapshot.kitsState, snapshot.runtimeSamples, `${track.name} sample restored`);
-    });
-  }
-
-  restoreCustomSamples(snapshot, runtimeSamples, message) {
-    undoKitSnapshot(this.state, this.kitManager, {
-      kitsState: snapshot,
-      runtimeSamples: Array.isArray(runtimeSamples) ? runtimeSamples : [],
-    });
-    this.grid.render();
-    this.kitPanel.refreshIfOpen();
-    this.tracksPanel.refreshIfOpen();
-    this.toast.show(message);
-  }
-
-  unloadSamples() {
-    const count = this.state.workspace.kits.samples.length;
-    if (count === 0) {
-      this.toast.show('No custom samples are loaded');
-      return;
-    }
-
-    this.confirmDialog.open({
-      title: 'Unload All Custom Samples',
-      message: `Remove all ${count} imported/assigned sample${count === 1 ? '' : 's'} and restore the 23-track built-in synth kit? Recorded steps are kept, and Undo is available after unloading.`,
-      confirmLabel: 'Unload Samples',
-      cancelLabel: 'Keep Samples',
-      danger: true,
-      onConfirm: () => {
-        const snapshot = captureKitSnapshot(this.state, this.kitManager);
-        this.kitManager.clear();
-        this.state.clearKitSamples();
-        this.grid.render();
-        this.kitPanel.refreshIfOpen();
-        this.tracksPanel.refreshIfOpen();
-        this.toast.show(`${count} custom sample${count === 1 ? '' : 's'} unloaded — Undo available`, () => {
-          this.restoreCustomSamples(snapshot.kitsState, snapshot.runtimeSamples, 'Custom samples restored');
-        });
-      },
-    });
-  }
+  unloadSamples() { this.kitActions.unloadSamples(); }
 
   resetWorkspace() {
     this.confirmDialog.open({
