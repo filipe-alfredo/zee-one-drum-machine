@@ -33,7 +33,7 @@ export function installResizeHandles() {
         start: axis === 'x' ? event.clientX : event.clientY,
         size: current,
       };
-      handle.setPointerCapture(event.pointerId);
+      try { handle.setPointerCapture(event.pointerId); } catch {}
       document.body.classList.add(bodyClass);
     };
 
@@ -48,7 +48,7 @@ export function installResizeHandles() {
       if (!active || event.pointerId !== active.pointerId) return;
       active = null;
       document.body.classList.remove(bodyClass);
-      if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+      try { if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId); } catch {}
     };
 
     const onDoubleClick = () => update(DEFAULTS[name]);
@@ -170,12 +170,10 @@ export function installTrackNameResize() {
     }
   };
 
-  const beginResize = (state, event) => {
+  const beginResize = state => {
     clearTouchHold(state);
     state.resizing = true;
-    state.start = event.clientX;
     state.size = current ?? defaultWidth();
-    state.handle.setPointerCapture(state.pointerId);
     document.body.classList.add('resizing-track-name');
   };
 
@@ -183,20 +181,25 @@ export function installTrackNameResize() {
     const handle = handleFrom(event);
     if (!handle || event.button !== 0) return;
     if (event.pointerType === 'touch') {
-      // Touch: quick tap = fit, hold then drag = resize, quick drag = scroll.
+      // Touch: quick tap = fit, hold then drag = resize, quick drag = manual scroll.
+      // touch-action:none on handle prevents browser from hijacking the gesture.
+      handle.style.touchAction = 'none';
+      try { handle.setPointerCapture(event.pointerId); } catch {}
       active = {
         pointerId: event.pointerId,
         start: event.clientX,
+        lastX: event.clientX,
         size: current ?? defaultWidth(),
         handle,
         moved: false,
         touch: true,
         resizing: false,
         holdTimer: null,
+        viewport: document.getElementById('matrixViewport'),
       };
       active.holdTimer = setTimeout(() => {
         if (!active || active.pointerId !== event.pointerId || active.moved) return;
-        beginResize(active, { clientX: active.start });
+        beginResize(active);
       }, 280);
       return;
     }
@@ -209,7 +212,7 @@ export function installTrackNameResize() {
       handle,
       moved: false,
     };
-    handle.setPointerCapture(event.pointerId);
+    try { handle.setPointerCapture(event.pointerId); } catch {}
     document.body.classList.add('resizing-track-name');
   };
 
@@ -220,13 +223,14 @@ export function installTrackNameResize() {
     if (active.touch && !active.resizing) {
       if (active.moved) {
         clearTouchHold(active);
-        active = null; // let native horizontal scroll continue
+        // Manual horizontal scroll so the gesture isn't lost.
+        const dx = event.clientX - active.lastX;
+        if (active.viewport) active.viewport.scrollLeft -= dx;
+        active.lastX = event.clientX;
       }
       return;
     }
-    if (active.touch && active.resizing) {
-      event.preventDefault();
-    }
+    if (active.touch) event.preventDefault();
     update(active.size + delta);
   };
 
@@ -235,10 +239,11 @@ export function installTrackNameResize() {
     const { handle, moved, touch, resizing } = active;
     clearTouchHold(active);
     active = null;
+    if (touch) handle.style.touchAction = '';
     if (resizing || !touch) {
       document.body.classList.remove('resizing-track-name');
-      if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
     }
+    try { if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId); } catch {}
     if (event.type === 'pointerup' && !moved) fitTrackNames();
   };
 
