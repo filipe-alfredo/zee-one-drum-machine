@@ -40,6 +40,7 @@ import {
   restoreKitsState,
   setTrackSample,
 } from './kit-operations.js';
+import * as patternOps from './pattern-operations.js';
 
 export {
   createDefaultKits,
@@ -217,16 +218,7 @@ export class AppState {
   }
 
   ensurePatternRows(pattern) {
-    if (!pattern) return false;
-    const totalSteps = getStepCountForSig(pattern.timeSignature);
-    let changed = false;
-    for (const rowKey of this.trackPatternKeys) {
-      if (!Array.isArray(pattern.grid[rowKey])) {
-        pattern.grid[rowKey] = new Array(totalSteps).fill(false);
-        changed = true;
-      }
-    }
-    return changed;
+    return patternOps.ensurePatternRows(this, pattern);
   }
 
   /**
@@ -272,93 +264,32 @@ export class AppState {
    * here: hidden tracks stay hidden until the user decides otherwise.
    */
   syncPatternTracks(pattern) {
-    if (!pattern) return false;
-    let changed = this.ensurePatternRows(pattern);
-
-    for (const instrumentId of ALL_INSTRUMENT_IDS) {
-      const row = pattern.grid[instrumentId];
-      if (!Array.isArray(row) || !row.some(Boolean)) continue;
-
-      const coveringTrack = this.tracks.find(track => track.patternKey === instrumentId);
-      if (coveringTrack) continue;
-
-      if (!this.workspace.kits.synthTracks.includes(instrumentId)) {
-        this.workspace.kits.synthTracks.push(instrumentId);
-        this.initTrackMaps(instrumentId);
-        changed = true;
-      }
-    }
-
-    if (changed) {
-      this.ensureTrackOrder();
-      this.ensurePatternRows(pattern);
-    }
-    return changed;
+    return patternOps.syncPatternTracks(this, pattern);
   }
 
   /** Runtime tracks that are hidden but have notes in the given pattern. */
   getHiddenTracksForPattern(pattern) {
-    if (!pattern) return [];
-    return this.tracks.filter(track => {
-      if (this.workspace.visibleTracks[track.id] !== false) return false;
-      const row = pattern.grid[track.patternKey];
-      return Array.isArray(row) && row.some(Boolean);
-    });
+    return patternOps.getHiddenTracksForPattern(this, pattern);
   }
 
   setTracksVisible(trackIds, visible = true) {
-    const validIds = new Set(this.trackIds);
-    let changed = false;
-    for (const trackId of Array.isArray(trackIds) ? trackIds : []) {
-      if (!validIds.has(trackId)) continue;
-      const nextValue = Boolean(visible);
-      if (this.workspace.visibleTracks[trackId] === nextValue) continue;
-      this.workspace.visibleTracks[trackId] = nextValue;
-      changed = true;
-    }
-    if (changed) this.persist();
-    return changed;
+    return patternOps.setTracksVisible(this, trackIds, visible);
   }
 
   ensureTracksForPattern(patternId = null) {
-    const pattern = patternId ? this.getPattern(patternId) : this.activePattern;
-    if (!pattern) return false;
-    const changed = this.syncPatternTracks(pattern);
-    if (changed) this.persist();
-    return changed;
+    return patternOps.ensureTracksForPattern(this, patternId);
   }
 
   selectPattern(patternId) {
-    const pattern = this.getPattern(patternId);
-    if (!pattern) return null;
-    this.workspace.activePatternId = patternId;
-    this.syncPatternTracks(pattern);
-    this.persist();
-    return pattern;
+    return patternOps.selectPattern(this, patternId);
   }
 
   setBpm(value) {
-    const bpm = clampBpm(value);
-    const pattern = this.activePattern;
-    if (pattern) pattern.bpm = bpm;
-    this.persist();
-    return bpm;
+    return patternOps.setBpm(this, value);
   }
 
   setTimeSignature(value) {
-    const pattern = this.activePattern;
-    if (!pattern) return null;
-
-    const timeSignature = isValidTimeSignature(value) ? value : '4/4';
-    const oldStepCount = getStepCountForSig(pattern.timeSignature);
-    const newStepCount = getStepCountForSig(timeSignature);
-
-    pattern.timeSignature = timeSignature;
-    pattern.grid = resizeGrid(pattern.grid, oldStepCount, newStepCount);
-    this.ensurePatternRows(pattern);
-    this.persist();
-
-    return { timeSignature, totalSteps: newStepCount };
+    return patternOps.setTimeSignature(this, value);
   }
 
   setGlobalVolume(value) {
@@ -489,118 +420,36 @@ export class AppState {
   }
 
   addPattern({ name, groupId, bpm, timeSignature, grid }) {
-    const group = this.getGroup(groupId) || this.workspace.groups[0];
-    const signature = isValidTimeSignature(timeSignature) ? timeSignature : '4/4';
-    const totalSteps = getStepCountForSig(signature);
-    const pattern = {
-      id: createId('pat'),
-      groupId: group.id,
-      name,
-      bpm: clampBpm(bpm),
-      timeSignature: signature,
-      grid: grid
-        ? normalizeGrid(grid, totalSteps, [...this.trackPatternKeys, ...Object.keys(grid)])
-        : buildEmptyGrid(totalSteps, this.trackPatternKeys),
-    };
-
-    this.workspace.patterns.push(pattern);
-    group.collapsed = false;
-    group.hidden = false;
-    this.persist();
-    return pattern;
+    return patternOps.addPattern(this, { name, groupId, bpm, timeSignature, grid });
   }
 
   updatePattern(patternId, { name, groupId }) {
-    const pattern = this.getPattern(patternId);
-    if (!pattern) return null;
-    if (name !== undefined) pattern.name = name;
-    if (groupId !== undefined && this.getGroup(groupId)) pattern.groupId = groupId;
-    this.persist();
-    return pattern;
+    return patternOps.updatePattern(this, patternId, { name, groupId });
   }
 
   duplicatePattern(patternId) {
-    const source = this.getPattern(patternId);
-    if (!source) return null;
-
-    const copy = {
-      id: createId('pat'),
-      groupId: source.groupId,
-      name: `${source.name} (Copy)`,
-      bpm: source.bpm,
-      timeSignature: source.timeSignature,
-      grid: cloneGrid(source.grid),
-    };
-    this.workspace.patterns.push(copy);
-    this.persist();
-    return copy;
+    return patternOps.duplicatePattern(this, patternId);
   }
 
   deletePattern(patternId) {
-    if (this.workspace.patterns.length <= 1) return null;
-    const pattern = this.getPattern(patternId);
-    if (!pattern) return null;
-
-    this.workspace.patterns = this.workspace.patterns.filter(item => item.id !== patternId);
-    removePatternFromArrangement(this.arrangement, patternId);
-    if (this.workspace.activePatternId === patternId) {
-      this.workspace.activePatternId = this.workspace.patterns[0].id;
-      this.syncPatternTracks(this.activePattern);
-    }
-    this.persist();
-    return pattern;
+    return patternOps.deletePattern(this, patternId);
   }
 
   clearPattern(patternId) {
-    const pattern = this.getPattern(patternId);
-    if (!pattern) return null;
-    pattern.grid = buildEmptyGrid(getStepCountForSig(pattern.timeSignature), this.trackPatternKeys);
-    this.persist();
-    return pattern;
+    return patternOps.clearPattern(this, patternId);
   }
 
   replacePatternGrid(patternId, grid) {
-    const pattern = this.getPattern(patternId);
-    if (!pattern) return null;
-    pattern.grid = normalizeGrid(grid, getStepCountForSig(pattern.timeSignature), [
-      ...this.trackPatternKeys,
-      ...Object.keys(grid || {}),
-    ]);
-    this.persist();
-    return pattern;
+    return patternOps.replacePatternGrid(this, patternId, grid);
   }
 
   /** Snapshot of one pattern, used to undo a factory restore. */
   capturePatternState(patternId = null) {
-    const pattern = patternId ? this.getPattern(patternId) : this.activePattern;
-    if (!pattern) return null;
-    return {
-      id: pattern.id,
-      bpm: pattern.bpm,
-      timeSignature: pattern.timeSignature,
-      grid: cloneGrid(pattern.grid, [
-        ...this.trackPatternKeys,
-        ...Object.keys(pattern.grid || {}),
-      ]),
-    };
+    return patternOps.capturePatternState(this, patternId);
   }
 
   restorePatternState(snapshot) {
-    if (!snapshot || typeof snapshot !== 'object') return false;
-    const pattern = this.getPattern(snapshot.id);
-    if (!pattern) return false;
-
-    const timeSignature = isValidTimeSignature(snapshot.timeSignature)
-      ? snapshot.timeSignature
-      : '4/4';
-    pattern.timeSignature = timeSignature;
-    pattern.bpm = clampBpm(snapshot.bpm);
-    pattern.grid = normalizeGrid(snapshot.grid, getStepCountForSig(timeSignature), [
-      ...this.trackPatternKeys,
-      ...Object.keys(snapshot.grid || {}),
-    ]);
-    this.persist();
-    return true;
+    return patternOps.restorePatternState(this, snapshot);
   }
 
   /**
@@ -608,38 +457,11 @@ export class AppState {
    * tracks, row order, visibility, groups and custom patterns are untouched.
    */
   restoreActiveFactoryPattern() {
-    const pattern = this.activePattern;
-    const factory = pattern
-      ? FACTORY_PATTERNS.find(item => item.id === pattern.id)
-      : null;
-    if (!factory) return { restored: 0, snapshot: null };
-
-    const snapshot = this.capturePatternState(pattern.id);
-    const timeSignature = isValidTimeSignature(factory.timeSignature)
-      ? factory.timeSignature
-      : '4/4';
-    const totalSteps = getStepCountForSig(timeSignature);
-    pattern.timeSignature = timeSignature;
-    pattern.bpm = clampBpm(factory.bpm);
-    pattern.grid = normalizeGrid(
-      buildGridFromHits(factory.hits, totalSteps),
-      totalSteps,
-      [
-        ...this.trackPatternKeys,
-        ...ALL_INSTRUMENT_IDS,
-        ...Object.keys(pattern.grid || {}),
-      ],
-    );
-    this.persist();
-    return { restored: 1, snapshot };
+    return patternOps.restoreActiveFactoryPattern(this);
   }
 
   setStep(rowKey, stepIndex, active) {
-    const pattern = this.activePattern;
-    if (!pattern || !Array.isArray(pattern.grid[rowKey])) return false;
-    pattern.grid[rowKey][stepIndex] = Boolean(active);
-    this.persist();
-    return true;
+    return patternOps.setStep(this, rowKey, stepIndex, active);
   }
 
   // ---- Bottom-of-screen loop arrangement ---------------------------------
