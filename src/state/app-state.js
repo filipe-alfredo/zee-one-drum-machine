@@ -27,15 +27,19 @@ import { clampBpm, clampVolume, createId } from '../utils/helpers.js';
 import {
   DEFAULT_GLOBAL_VOLUME,
   DEFAULT_TRACK_VOLUME,
-  KITS_VERSION,
-  cloneKitsState,
   createDefaultKits,
   createDefaultWorkspace,
-  normalizeSample,
   normalizeWorkspace,
   tracksFromKits,
-  uniqueLabels,
 } from './workspace-model.js';
+import {
+  captureKitsState,
+  clearKitSamples,
+  removeTrackSample,
+  replaceKitSamples,
+  restoreKitsState,
+  setTrackSample,
+} from './kit-operations.js';
 
 export {
   createDefaultKits,
@@ -230,28 +234,7 @@ export class AppState {
    * rows, and no steps in the currently active pattern.
    */
   replaceKitSamples(samples) {
-    const seenIds = new Set();
-    const rawSamples = Array.isArray(samples) ? samples : [];
-    const normalized = [];
-    for (const sample of rawSamples) {
-      const result = normalizeSample(sample, seenIds);
-      if (result) normalized.push(result);
-    }
-
-    this.workspace.kits = {
-      version: KITS_VERSION,
-      samples: uniqueLabels(normalized),
-      synthTracks: [],
-      active: {},
-    };
-    this.resetMixerMaps();
-
-    const pattern = this.activePattern;
-    if (pattern) {
-      pattern.grid = buildEmptyGrid(getStepCountForSig(pattern.timeSignature), this.trackPatternKeys);
-    }
-    this.persist();
-    return { samples: this.workspace.kits.samples.slice(), tracks: this.tracks };
+    return replaceKitSamples(this, samples);
   }
 
   // Compatibility alias; the new import flow always replaces the whole kit.
@@ -261,72 +244,25 @@ export class AppState {
 
   /** Replace the sample on one existing track (manual Assign File). */
   setTrackSample(trackId, metadata) {
-    const track = this.getTrack(trackId);
-    if (!track || !metadata || typeof metadata.data !== 'string' || !metadata.data.startsWith('data:')) {
-      return false;
-    }
-
-    const sample = normalizeSample(
-      { ...metadata, id: trackId, instrumentId: track.legacyInstrumentId, label: track.name },
-      new Set(),
-      trackId,
-    );
-    const samples = this.workspace.kits.samples.slice();
-    const index = samples.findIndex(item => item.id === trackId);
-    if (index >= 0) samples[index] = sample;
-    else samples.push(sample);
-    this.workspace.kits.samples = samples;
-    this.workspace.kits.synthTracks = this.workspace.kits.synthTracks.filter(id => id !== trackId);
-    this.ensureMixerMaps();
-    this.ensurePatternRows(this.activePattern);
-    this.persist();
-    return true;
+    return setTrackSample(this, trackId, metadata);
   }
 
   /** Remove one sample and restore its built-in synth track when possible. */
   removeTrackSample(trackId) {
-    const track = this.getTrack(trackId);
-    if (!track || track.kind !== 'sample') return false;
-
-    this.workspace.kits.samples = this.workspace.kits.samples.filter(sample => sample.id !== trackId);
-    const restoredSynth = track.legacyInstrumentId
-      && !this.workspace.kits.synthTracks.includes(track.legacyInstrumentId)
-      ? track.legacyInstrumentId
-      : null;
-    if (restoredSynth) this.workspace.kits.synthTracks.push(restoredSynth);
-    this.workspace.kits.trackOrder = (this.workspace.kits.trackOrder || [])
-      .map(id => (id === trackId ? restoredSynth : id))
-      .filter(Boolean);
-    this.ensureMixerMaps();
-    this.ensurePatternRows(this.activePattern);
-    this.persist();
-    return true;
+    return removeTrackSample(this, trackId);
   }
 
   clearKitSamples() {
-    this.workspace.kits = createDefaultKits();
-    this.resetMixerMaps();
-    this.ensurePatternRows(this.activePattern);
-    this.persist();
+    clearKitSamples(this);
   }
 
   /** Snapshot used by removable-sample actions so Undo can restore everything. */
   captureKitsState() {
-    return cloneKitsState(this.workspace);
+    return captureKitsState(this);
   }
 
   restoreKitsState(snapshot) {
-    if (!snapshot || !snapshot.kits) return false;
-    const restored = cloneKitsState({ ...this.workspace, ...snapshot });
-    this.workspace.kits = restored.kits;
-    this.workspace.visibleTracks = restored.visibleTracks;
-    this.workspace.trackVolumes = restored.trackVolumes;
-    this.workspace.muted = restored.muted;
-    this.workspace.solo = restored.solo;
-    this.ensureMixerMaps();
-    this.ensurePatternRows(this.activePattern);
-    this.persist();
-    return true;
+    return restoreKitsState(this, snapshot);
   }
 
   /**
