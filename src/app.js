@@ -1,3 +1,4 @@
+import { byId, qs } from './utils/dom.js';
 import { AudioEngine } from './audio/audio-engine.js';
 import { renderAudioExport } from './audio/export-audio.js';
 import {
@@ -189,12 +190,12 @@ class DrumMachineApp {
     installResizeHandles();
     installTrackNameResize();
     window.addEventListener('resize', () => this.onViewportResize());
-    document.getElementById('sidebarBackdrop')?.addEventListener('click', () => {
+    byId('sidebarBackdrop')?.addEventListener('click', () => {
       if (this.sidebarCompact) this.setSidebarCollapsed(true);
     });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && this.sidebarCompact && !this.sidebarCollapsed) {
-        const modalOpen = document.querySelector('.modal-backdrop.open');
+        const modalOpen = qs('.modal-backdrop.open');
         if (modalOpen) return;
         this.setSidebarCollapsed(true);
       }
@@ -713,6 +714,6 @@ async function bootstrap() {
 
 bootstrap().catch(error => {
   console.error(error);
-  const status = document.getElementById('workspaceStatusText');
+  const status = byId('workspaceStatusText');
   if (status) status.textContent = 'Initialization Error';
 });

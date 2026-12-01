@@ -1,3 +1,4 @@
+import { byId } from '../utils/dom.js';
 /**
  * First-run dialog. The app always constructs a fresh, factory-default
  * workspace; the user chooses whether to keep it, open a file, or continue
@@ -10,15 +11,15 @@ export class StartupDialog {
     this.onOpenLast = onOpenLast;
     this.getLastInfo = getLastInfo;
 
-    this.modal = document.getElementById('startupModal');
-    this.lastButton = document.getElementById('startupLastBtn');
-    this.lastLabel = document.getElementById('startupLastLabel');
+    this.modal = byId('startupModal');
+    this.lastButton = byId('startupLastBtn');
+    this.lastLabel = byId('startupLastLabel');
 
-    document.getElementById('startupNewBtn').addEventListener('click', () => {
+    byId('startupNewBtn').addEventListener('click', () => {
       this.close();
       this.onNewProject();
     });
-    document.getElementById('startupOpenBtn').addEventListener('click', () => {
+    byId('startupOpenBtn').addEventListener('click', () => {
       this.close();
       this.onOpenFile();
     });

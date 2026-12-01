@@ -1,3 +1,4 @@
+import { byId } from '../utils/dom.js';
 import { DONATION_CONFIG, DONATION_FEATURES } from '../config/donation.js';
 import { copyText } from '../utils/clipboard.js';
 import { buildPixBrCode } from '../utils/pix-br-code.js';
@@ -14,20 +15,20 @@ export class DonationDialog {
     this.config = { ...DONATION_CONFIG, ...config };
     this.features = { ...DONATION_FEATURES, ...features };
     this.enabledTabs = TABS.filter(tab => tab.id !== 'kofi' || this.features.kofiEnabled);
-    this.modal = document.getElementById('donationModal');
-    this.closeButton = document.getElementById('closeDonationModalBtn');
-    this.doneButton = document.getElementById('doneDonationModalBtn');
-    this.kofiFrame = document.getElementById('donationKofiFrame');
+    this.modal = byId('donationModal');
+    this.closeButton = byId('closeDonationModalBtn');
+    this.doneButton = byId('doneDonationModalBtn');
+    this.kofiFrame = byId('donationKofiFrame');
 
-    this.pixQr = document.getElementById('donationPixQr');
-    this.pixKey = document.getElementById('donationPixKey');
-    this.pixCopy = document.getElementById('donationPixCopy');
-    this.pixFeedback = document.getElementById('donationPixFeedback');
+    this.pixQr = byId('donationPixQr');
+    this.pixKey = byId('donationPixKey');
+    this.pixCopy = byId('donationPixCopy');
+    this.pixFeedback = byId('donationPixFeedback');
 
-    this.bitcoinQr = document.getElementById('donationBitcoinQr');
-    this.bitcoinAddress = document.getElementById('donationBitcoinAddress');
-    this.bitcoinCopy = document.getElementById('donationBitcoinCopy');
-    this.bitcoinFeedback = document.getElementById('donationBitcoinFeedback');
+    this.bitcoinQr = byId('donationBitcoinQr');
+    this.bitcoinAddress = byId('donationBitcoinAddress');
+    this.bitcoinCopy = byId('donationBitcoinCopy');
+    this.bitcoinFeedback = byId('donationBitcoinFeedback');
 
     this.tabElements = new Map();
     this.panelElements = new Map();
@@ -79,8 +80,8 @@ export class DonationDialog {
 
   bindEvents() {
     for (const tab of TABS) {
-      const tabElement = document.getElementById(tab.tabId);
-      const panelElement = document.getElementById(tab.panelId);
+      const tabElement = byId(tab.tabId);
+      const panelElement = byId(tab.panelId);
       this.tabElements.set(tab.id, tabElement);
       this.panelElements.set(tab.id, panelElement);
 
@@ -158,7 +159,7 @@ export class DonationDialog {
     const active = document.activeElement;
     this.previousFocus = active && active !== document.body && active !== document.documentElement
       ? active
-      : document.getElementById('btnDonation');
+      : byId('btnDonation');
     this.resetCopyButtons();
     this.setActiveTab(this.defaultTabId);
     this.modal.classList.add('open');

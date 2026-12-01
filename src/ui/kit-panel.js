@@ -1,4 +1,4 @@
-import { createElement } from '../utils/dom.js';
+import { createElement, byId } from '../utils/dom.js';
 
 /**
  * The kit dialog mirrors the grid: one row per imported file/track. Each row
@@ -27,13 +27,13 @@ export class KitPanel {
     this.onUnloadSamples = onUnloadSamples || (() => {});
     this.activePreview = null;
 
-    this.modal = document.getElementById('kitModal');
-    this.slotList = document.getElementById('kitSlotList');
+    this.modal = byId('kitModal');
+    this.slotList = byId('kitSlotList');
 
-    document.getElementById('closeKitModalBtn').addEventListener('click', () => this.close());
-    document.getElementById('doneKitModalBtn').addEventListener('click', () => this.close());
-    document.getElementById('importKitBtn').addEventListener('click', () => this.onImportKit());
-    document.getElementById('clearCustomSamplesBtn').addEventListener('click', () => {
+    byId('closeKitModalBtn').addEventListener('click', () => this.close());
+    byId('doneKitModalBtn').addEventListener('click', () => this.close());
+    byId('importKitBtn').addEventListener('click', () => this.onImportKit());
+    byId('clearCustomSamplesBtn').addEventListener('click', () => {
       this.onUnloadSamples();
     });
   }

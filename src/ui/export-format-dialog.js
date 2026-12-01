@@ -1,12 +1,13 @@
+import { byId } from '../utils/dom.js';
 import { EXPORT_FORMATS } from '../audio/export-formats.js';
 
 /** Modal that lets the user pick WAV, M4A or MP3 before an export starts. */
 export class ExportFormatDialog {
   constructor() {
-    this.modal = document.getElementById('exportFormatModal');
-    this.titleElement = document.getElementById('exportFormatTitle');
-    this.messageElement = document.getElementById('exportFormatMessage');
-    this.list = document.getElementById('exportFormatList');
+    this.modal = byId('exportFormatModal');
+    this.titleElement = byId('exportFormatTitle');
+    this.messageElement = byId('exportFormatMessage');
+    this.list = byId('exportFormatList');
     this.callback = null;
     this.optionButtons = [];
 
@@ -33,8 +34,8 @@ export class ExportFormatDialog {
       this.optionButtons.push(button);
     }
 
-    document.getElementById('closeExportFormatBtn').addEventListener('click', () => this.close());
-    document.getElementById('cancelExportFormatBtn').addEventListener('click', () => this.close());
+    byId('closeExportFormatBtn').addEventListener('click', () => this.close());
+    byId('cancelExportFormatBtn').addEventListener('click', () => this.close());
     this.modal.addEventListener('click', event => {
       if (event.target === this.modal) this.close();
     });

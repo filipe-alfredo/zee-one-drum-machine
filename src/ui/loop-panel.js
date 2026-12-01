@@ -8,7 +8,7 @@ import {
   getBlockAtBeat,
   getTimelineBeats,
 } from '../sequencer/arrangement.js';
-import { createElement } from '../utils/dom.js';
+import { createElement, byId } from '../utils/dom.js';
 
 /**
  * Bottom-of-screen loop arranger. Each workspace pattern added to the loop
@@ -33,21 +33,21 @@ export class LoopPanel {
     this.onToggleMaximize = onToggleMaximize || (() => {});
     this.onPreviewPattern = onPreviewPattern || (() => Promise.resolve(false));
 
-    this.panel = document.getElementById('loopPanel');
-    this.toggleButton = document.getElementById('btnToggleLoopPanel');
-    this.maximizeButton = document.getElementById('btnMaximizeLoopPanel');
-    this.modeButton = document.getElementById('btnLoopMode');
-    this.addButton = document.getElementById('btnAddLoopPattern');
-    this.clearButton = document.getElementById('btnClearLoop');
-    this.exportButton = document.getElementById('btnExportLoop');
-    this.grid = document.getElementById('loopGrid');
-    this.meta = document.getElementById('loopMeta');
+    this.panel = byId('loopPanel');
+    this.toggleButton = byId('btnToggleLoopPanel');
+    this.maximizeButton = byId('btnMaximizeLoopPanel');
+    this.modeButton = byId('btnLoopMode');
+    this.addButton = byId('btnAddLoopPattern');
+    this.clearButton = byId('btnClearLoop');
+    this.exportButton = byId('btnExportLoop');
+    this.grid = byId('loopGrid');
+    this.meta = byId('loopMeta');
 
-    this.pickerModal = document.getElementById('loopPatternModal');
-    this.pickerList = document.getElementById('loopPatternList');
-    this.pickerSummary = document.getElementById('loopPatternDraftSummary');
-    this.pickerAccept = document.getElementById('addLoopPatternsBtn');
-    this.clearModal = document.getElementById('clearLoopModal');
+    this.pickerModal = byId('loopPatternModal');
+    this.pickerList = byId('loopPatternList');
+    this.pickerSummary = byId('loopPatternDraftSummary');
+    this.pickerAccept = byId('addLoopPatternsBtn');
+    this.clearModal = byId('clearLoopModal');
     this.previewPatternId = null;
     this.pickerSelection = new Set();
     this.currentKey = '';
@@ -67,23 +67,23 @@ export class LoopPanel {
     });
 
     this.addButton.addEventListener('click', () => this.openPicker());
-    document.getElementById('closeLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
-    document.getElementById('cancelLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
+    byId('closeLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
+    byId('cancelLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
     this.pickerAccept.addEventListener('click', () => this.addSelectedPatterns());
 
 
     this.clearButton.addEventListener('click', () => {
       this.clearModal.classList.add('open');
     });
-    document.getElementById('closeClearLoopBtn').addEventListener('click', () => this.closeClearLoop());
-    document.getElementById('cancelClearLoopBtn').addEventListener('click', () => this.closeClearLoop());
-    document.getElementById('clearLoopCellsBtn').addEventListener('click', () => {
+    byId('closeClearLoopBtn').addEventListener('click', () => this.closeClearLoop());
+    byId('cancelClearLoopBtn').addEventListener('click', () => this.closeClearLoop());
+    byId('clearLoopCellsBtn').addEventListener('click', () => {
       const cleared = this.state.clearLoopBlocks();
       this.closeClearLoop();
       this.render();
       this.toast.show(cleared ? 'Loop cells cleared' : 'No cells to clear');
     });
-    document.getElementById('clearLoopAllBtn').addEventListener('click', () => {
+    byId('clearLoopAllBtn').addEventListener('click', () => {
       const cleared = this.state.clearLoopRows();
       this.closeClearLoop();
       this.render();

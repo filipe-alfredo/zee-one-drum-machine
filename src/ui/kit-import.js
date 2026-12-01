@@ -3,7 +3,7 @@ import { decodeAudioFile, resolveInstrumentFromLabel } from '../kits/kit-loader.
 import { bytesToDataUrl, mimeTypeForFileName, sanitizeRelativePath } from '../kits/sample-data.js';
 import { readZip } from '../kits/zip.js';
 import { INSTRUMENTS, INSTRUMENT_BY_ID } from '../kits/instruments.js';
-import { createElement } from '../utils/dom.js';
+import { createElement, byId } from '../utils/dom.js';
 import { createId } from '../utils/helpers.js';
 
 const AUDIO_EXTENSIONS = /\.(wav|mp3|ogg|m4a|aac|flac)$/i;
@@ -38,14 +38,14 @@ export class KitImportDialog {
     this.importing = false;
     this.activePreview = null;
 
-    this.modal = document.getElementById('kitImportModal');
-    this.fileInput = document.getElementById('kitZipInput');
-    this.nameInput = document.getElementById('kitImportName');
-    this.status = document.getElementById('kitImportStatus');
-    this.list = document.getElementById('kitImportList');
-    this.confirmButton = document.getElementById('importKitConfirmBtn');
+    this.modal = byId('kitImportModal');
+    this.fileInput = byId('kitZipInput');
+    this.nameInput = byId('kitImportName');
+    this.status = byId('kitImportStatus');
+    this.list = byId('kitImportList');
+    this.confirmButton = byId('importKitConfirmBtn');
 
-    const suggestions = document.getElementById('kitLabelSuggestions');
+    const suggestions = byId('kitLabelSuggestions');
     for (const instrument of INSTRUMENTS) {
       suggestions.appendChild(createElement('option', { attributes: { value: instrument.name } }));
     }
@@ -53,9 +53,9 @@ export class KitImportDialog {
       suggestions.appendChild(createElement('option', { attributes: { value: example } }));
     }
 
-    document.getElementById('closeKitImportBtn').addEventListener('click', () => this.close());
-    document.getElementById('importKitCancelBtn').addEventListener('click', () => this.close());
-    document.getElementById('chooseKitZipBtn').addEventListener('click', () => this.fileInput.click());
+    byId('closeKitImportBtn').addEventListener('click', () => this.close());
+    byId('importKitCancelBtn').addEventListener('click', () => this.close());
+    byId('chooseKitZipBtn').addEventListener('click', () => this.fileInput.click());
     this.confirmButton.addEventListener('click', () => this.importKit());
 
     this.fileInput.addEventListener('change', event => {

@@ -1,3 +1,4 @@
+import { byId } from '../../utils/dom.js';
 const TEMPLATE_FILES = [
   './core-modals.html',
   './workflow-modals.html',
@@ -9,7 +10,7 @@ const TEMPLATE_FILES = [
  * This keeps index.html smaller while preserving existing IDs/ARIA contracts.
  */
 export async function loadUiTemplates() {
-  const mount = document.getElementById('uiTemplatesMount') || document.getElementById('peripheralModalsMount');
+  const mount = byId('uiTemplatesMount') || byId('peripheralModalsMount');
   if (!mount) {
     throw new Error('Missing #uiTemplatesMount for UI modal templates.');
   }

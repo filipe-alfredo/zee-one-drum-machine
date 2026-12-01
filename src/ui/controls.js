@@ -1,3 +1,4 @@
+import { byId, qs } from '../utils/dom.js';
 import { TIME_SIGNATURE_PRESETS } from '../sequencer/pattern.js';
 
 export class Controls {
@@ -42,15 +43,15 @@ export class Controls {
     this.onUnloadSamples = onUnloadSamples;
     this.onResetWorkspace = onResetWorkspace;
 
-    this.playButton = document.getElementById('btnPlay');
-    this.tempoSlider = document.getElementById('tempoSlider');
-    this.tempoNumber = document.getElementById('tempoNumber');
-    this.timeSignatureSelect = document.getElementById('timeSigSelect');
-    this.globalVolumeSlider = document.getElementById('globalVolumeSlider');
-    this.globalVolumeNumber = document.getElementById('globalVolumeNum');
-    this.globalVolumeBox = document.getElementById('globalVolumeBox');
-    this.workspaceStatusText = document.getElementById('workspaceStatusText');
-    this.workspaceFileInput = document.getElementById('workspaceFileInput');
+    this.playButton = byId('btnPlay');
+    this.tempoSlider = byId('tempoSlider');
+    this.tempoNumber = byId('tempoNumber');
+    this.timeSignatureSelect = byId('timeSigSelect');
+    this.globalVolumeSlider = byId('globalVolumeSlider');
+    this.globalVolumeNumber = byId('globalVolumeNum');
+    this.globalVolumeBox = byId('globalVolumeBox');
+    this.workspaceStatusText = byId('workspaceStatusText');
+    this.workspaceFileInput = byId('workspaceFileInput');
 
     this.bindFileMenu();
     this.bindHelpModal();
@@ -62,8 +63,8 @@ export class Controls {
   }
 
   bindFileMenu() {
-    const fileButton = document.getElementById('menuFileBtn');
-    const fileMenu = document.getElementById('menuFileDropdown');
+    const fileButton = byId('menuFileBtn');
+    const fileMenu = byId('menuFileDropdown');
 
     fileButton.addEventListener('click', event => {
       event.stopPropagation();
@@ -76,39 +77,39 @@ export class Controls {
       fileButton.classList.remove('active');
     });
 
-    document.getElementById('optOpenWorkspace').addEventListener('click', () => this.openWorkspace());
-    document.getElementById('optSaveWorkspace').addEventListener('click', () => {
+    byId('optOpenWorkspace').addEventListener('click', () => this.openWorkspace());
+    byId('optSaveWorkspace').addEventListener('click', () => {
       this.onSaveWorkspace();
     });
-    document.getElementById('optSaveWorkspaceAs').addEventListener('click', () => {
+    byId('optSaveWorkspaceAs').addEventListener('click', () => {
       this.onSaveWorkspaceAs();
     });
-    document.getElementById('optExportWav').addEventListener('click', () => {
+    byId('optExportWav').addEventListener('click', () => {
       this.onExportWav();
     });
-    document.getElementById('optExportLoop').addEventListener('click', () => {
+    byId('optExportLoop').addEventListener('click', () => {
       this.onExportLoop();
     });
-    document.getElementById('optLoadKit').addEventListener('click', () => {
+    byId('optLoadKit').addEventListener('click', () => {
       this.onOpenKit();
     });
-    document.getElementById('optUnloadSamples').addEventListener('click', () => {
+    byId('optUnloadSamples').addEventListener('click', () => {
       this.onUnloadSamples();
     });
-    document.getElementById('optResetWorkspace').addEventListener('click', () => {
+    byId('optResetWorkspace').addEventListener('click', () => {
       this.onResetWorkspace();
     });
   }
 
   bindHelpModal() {
-    const helpModal = document.getElementById('helpModal');
-    document.getElementById('menuHelpBtn').addEventListener('click', () => {
+    const helpModal = byId('helpModal');
+    byId('menuHelpBtn').addEventListener('click', () => {
       helpModal.classList.add('open');
     });
-    document.getElementById('closeHelpModalBtn').addEventListener('click', () => {
+    byId('closeHelpModalBtn').addEventListener('click', () => {
       helpModal.classList.remove('open');
     });
-    document.getElementById('okHelpModalBtn').addEventListener('click', () => {
+    byId('okHelpModalBtn').addEventListener('click', () => {
       helpModal.classList.remove('open');
     });
   }
@@ -126,37 +127,37 @@ export class Controls {
   }
 
   bindToolbar() {
-    this.sidebarButton = document.getElementById('btnToggleSidebar');
-    this.topbarButton = document.getElementById('btnToggleTopbar');
-    this.patternsDrawerButton = document.getElementById('btnPatternsDrawer');
+    this.sidebarButton = byId('btnToggleSidebar');
+    this.topbarButton = byId('btnToggleTopbar');
+    this.patternsDrawerButton = byId('btnPatternsDrawer');
     this.sidebarButton.addEventListener('click', () => this.onToggleSidebar());
     this.topbarButton.addEventListener('click', () => this.onToggleTopbar());
     if (this.patternsDrawerButton) {
       this.patternsDrawerButton.addEventListener('click', () => this.onToggleSidebar());
     }
-    this.toolbarMoreButton = document.getElementById('btnToolbarMore');
+    this.toolbarMoreButton = byId('btnToolbarMore');
     if (this.toolbarMoreButton) {
       this.toolbarMoreButton.addEventListener('click', () => {
-        const toolbar = document.querySelector('.main-toolbar');
+        const toolbar = qs('.main-toolbar');
         const expanded = toolbar.classList.toggle('toolbar-expanded');
         this.toolbarMoreButton.setAttribute('aria-expanded', String(expanded));
         this.toolbarMoreButton.classList.toggle('active', expanded);
       });
     }
-    document.getElementById('btnDonation').addEventListener('click', () => this.onOpenDonation());
-    document.getElementById('btnDonationMobile')?.addEventListener('click', () => this.onOpenDonation());
-    document.getElementById('btnOpen').addEventListener('click', () => this.openWorkspace());
-    document.getElementById('btnSave').addEventListener('click', () => {
+    byId('btnDonation').addEventListener('click', () => this.onOpenDonation());
+    byId('btnDonationMobile')?.addEventListener('click', () => this.onOpenDonation());
+    byId('btnOpen').addEventListener('click', () => this.openWorkspace());
+    byId('btnSave').addEventListener('click', () => {
       this.onSaveWorkspace();
     });
-    document.getElementById('btnClearKit').addEventListener('click', () => {
+    byId('btnClearKit').addEventListener('click', () => {
       this.onClearKit();
     });
-    document.getElementById('btnClearAll').addEventListener('click', () => {
+    byId('btnClearAll').addEventListener('click', () => {
       this.onClearAll();
     });
     this.playButton.addEventListener('click', () => this.onPlayToggle());
-    const stopBtn = document.getElementById('btnStop');
+    const stopBtn = byId('btnStop');
     if (stopBtn) stopBtn.addEventListener('click', () => this.onStop());
   }
 

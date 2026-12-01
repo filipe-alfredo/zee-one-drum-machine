@@ -1,4 +1,4 @@
-import { createElement } from '../utils/dom.js';
+import { createElement, byId } from '../utils/dom.js';
 
 /**
  * Visibility dialog with a local draft. Checkboxes never touch the grid behind
@@ -10,15 +10,15 @@ export class TracksPanel {
     this.toast = toast || null;
     this.onVisibilityChanged = onVisibilityChanged || (() => {});
     this.onPreview = onPreview || (() => {});
-    this.modal = document.getElementById('tracksModal');
-    this.checklist = document.getElementById('tracksChecklist');
-    this.summary = document.getElementById('tracksDraftSummary');
+    this.modal = byId('tracksModal');
+    this.checklist = byId('tracksChecklist');
+    this.summary = byId('tracksDraftSummary');
     this.draftVisibility = null;
     this.activePreview = null;
 
-    document.getElementById('closeTracksModalBtn').addEventListener('click', () => this.close());
-    document.getElementById('cancelTracksModalBtn').addEventListener('click', () => this.close());
-    document.getElementById('doneTracksModalBtn').addEventListener('click', () => this.applyDraft());
+    byId('closeTracksModalBtn').addEventListener('click', () => this.close());
+    byId('cancelTracksModalBtn').addEventListener('click', () => this.close());
+    byId('doneTracksModalBtn').addEventListener('click', () => this.applyDraft());
   }
 
   open() {
