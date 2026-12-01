@@ -19,6 +19,8 @@ export class Sequencer {
     this.onStep = onStep;
     this.getScheduleSourceOverride = getScheduleSource;
     this.playbackGeneration = 0;
+    this.visualQueue = [];
+    this.visualRafId = null;
 
     this.clock = new SchedulerClock({
       getCurrentTime: () => this.audioEngine.currentTime,
@@ -85,12 +87,15 @@ export class Sequencer {
     if (this.isPlaying) return false;
 
     this.playbackGeneration += 1;
+    this.visualQueue.length = 0;
+    this.startVisualLoop();
     return this.clock.start();
   }
 
   stop() {
     this.clock.stop();
     this.playbackGeneration += 1;
+    this.stopVisualLoop();
     if (typeof this.onStep === 'function') this.onStep(0, true);
   }
 
@@ -131,16 +136,43 @@ export class Sequencer {
       }
     }
 
-    const generation = this.playbackGeneration;
-    const visualDelayMs = Math.max(
-      0,
-      (nominalStepTime - this.audioEngine.currentTime) * 1000,
-    );
+    this.visualQueue.push({
+      time: nominalStepTime,
+      stepIndex: event.stepIndex,
+      event,
+      generation: this.playbackGeneration,
+    });
+  }
 
-    setTimeout(() => {
-      if (this.isPlaying && generation === this.playbackGeneration && this.onStep) {
-        this.onStep(event.stepIndex, false, event);
-      }
-    }, visualDelayMs);
+  startVisualLoop() {
+    if (this.visualRafId !== null) return;
+    const tick = () => {
+      if (this.visualRafId === null) return;
+      this.drainVisualQueue();
+      this.visualRafId = requestAnimationFrame(tick);
+    };
+    this.visualRafId = requestAnimationFrame(tick);
+  }
+
+  stopVisualLoop() {
+    if (this.visualRafId !== null) {
+      cancelAnimationFrame(this.visualRafId);
+      this.visualRafId = null;
+    }
+    this.visualQueue.length = 0;
+  }
+
+  drainVisualQueue() {
+    if (!this.isPlaying || typeof this.onStep !== 'function') return;
+    const now = this.audioEngine.currentTime;
+    const generation = this.playbackGeneration;
+    let lastDue = null;
+
+    while (this.visualQueue.length > 0 && this.visualQueue[0].time <= now) {
+      const item = this.visualQueue.shift();
+      if (item.generation === generation) lastDue = item;
+    }
+
+    if (lastDue) this.onStep(lastDue.stepIndex, false, lastDue.event);
   }
 }
