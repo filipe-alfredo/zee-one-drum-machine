@@ -1019,15 +1019,18 @@
       .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo,
       .main-toolbar.toolbar-expanded .toolbar-section--more .global-volume-box {
         display: grid;
-        grid-template-columns: 46px 84px minmax(60px, 1fr);
+        grid-template-columns: 50px 92px minmax(80px, 1fr);
         align-items: center;
-        gap: 6px;
+        gap: 8px;
       }
 
       .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo .control-label,
       .main-toolbar.toolbar-expanded .toolbar-section--more .global-volume-box .control-label {
+        display: block;
         font-size: 10px;
         min-width: 0;
+        white-space: normal;
+        line-height: 1.15;
       }
 
       .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo input[type="range"].orange-range,
