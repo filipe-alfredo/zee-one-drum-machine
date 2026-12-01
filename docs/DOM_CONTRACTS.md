@@ -1,9 +1,9 @@
 # DOM Contracts (P0 Inventory)
 
-> Inventory of static `index.html` IDs and JS modules referencing them.  
+> Inventory of static HTML IDs and JS modules referencing them.  
 > Purpose: make HTML decomposition/refactors safe by preserving contracts before moving markup.
 
-- Total IDs in `index.html`: **145**
+- Total IDs in HTML sources (`index.html` + `src/ui/templates/*.html`): **146**
 - Generated during P0 baseline. Re-run the inventory after HTML refactors.
 
 ## Rules
@@ -12,6 +12,11 @@
 - When moving markup, preserve IDs, ARIA attributes, class hooks, and input names/types.
 - If an ID must change, update all references in the same commit and add a smoke test note.
 - Prefer adding a `ui/dom/refs.js` or module-local `refs` object in later P0/P1 work.
+
+## HTML Sources
+
+- `index.html`
+- `src/ui/templates/peripheral-modals.html`
 
 ## ID Map
 
@@ -80,12 +85,6 @@
 | `confirmModalMessage` | `src/ui/modals.js` |  |
 | `cancelConfirmBtn` | `src/ui/modals.js` |  |
 | `acceptConfirmBtn` | `src/ui/modals.js` |  |
-| `exportFormatModal` | `src/ui/export-format-dialog.js` |  |
-| `exportFormatTitle` | `src/ui/export-format-dialog.js` |  |
-| `closeExportFormatBtn` | `src/ui/export-format-dialog.js` |  |
-| `exportFormatMessage` | `src/ui/export-format-dialog.js` |  |
-| `exportFormatList` | `src/ui/export-format-dialog.js` |  |
-| `cancelExportFormatBtn` | `src/ui/export-format-dialog.js` |  |
 | `loopPatternModal` | `src/ui/loop-panel.js` |  |
 | `closeLoopPatternModalBtn` | `src/ui/loop-panel.js` |  |
 | `loopPatternDraftSummary` | `src/ui/loop-panel.js` |  |
@@ -137,28 +136,35 @@
 | `kitImportList` | `src/ui/kit-import.js` |  |
 | `importKitCancelBtn` | `src/ui/kit-import.js` |  |
 | `importKitConfirmBtn` | `src/ui/kit-import.js` |  |
-| `donationModal` | `src/ui/donation-dialog.js` |  |
-| `donationModalTitle` | _(no direct JS ref found)_ |  |
-| `closeDonationModalBtn` | `src/ui/donation-dialog.js` |  |
-| `donationTabKofi` | `src/ui/donation-dialog.js` |  |
-| `donationTabPix` | `src/ui/donation-dialog.js` |  |
-| `donationTabBitcoin` | `src/ui/donation-dialog.js` |  |
-| `donationPanelKofi` | `src/ui/donation-dialog.js` |  |
-| `donationKofiFrame` | `src/ui/donation-dialog.js` |  |
-| `donationPanelPix` | `src/ui/donation-dialog.js` |  |
-| `donationPixQr` | `src/ui/donation-dialog.js` |  |
-| `donationPixKey` | `src/ui/donation-dialog.js` |  |
-| `donationPixCopy` | `src/ui/donation-dialog.js` |  |
-| `donationPixFeedback` | `src/ui/donation-dialog.js` |  |
-| `donationPanelBitcoin` | `src/ui/donation-dialog.js` |  |
-| `donationBitcoinQr` | `src/ui/donation-dialog.js` |  |
-| `donationBitcoinAddress` | `src/ui/donation-dialog.js` |  |
-| `donationBitcoinCopy` | `src/ui/donation-dialog.js` |  |
-| `donationBitcoinFeedback` | `src/ui/donation-dialog.js` |  |
-| `doneDonationModalBtn` | `src/ui/donation-dialog.js` |  |
-| `helpModal` | `src/ui/controls.js` |  |
-| `closeHelpModalBtn` | `src/ui/controls.js` |  |
-| `okHelpModalBtn` | `src/ui/controls.js` |  |
+| `peripheralModalsMount` | `src/ui/templates/load-templates.js` |  |
 | `toastEl` | `src/ui/toast.js` |  |
 | `toastText` | `src/ui/toast.js` |  |
 | `toastUndoBtn` | `src/ui/toast.js` |  |
+| `exportFormatModal` | `src/ui/export-format-dialog.js` | template |
+| `exportFormatTitle` | `src/ui/export-format-dialog.js` | template |
+| `closeExportFormatBtn` | `src/ui/export-format-dialog.js` | template |
+| `exportFormatMessage` | `src/ui/export-format-dialog.js` | template |
+| `exportFormatList` | `src/ui/export-format-dialog.js` | template |
+| `cancelExportFormatBtn` | `src/ui/export-format-dialog.js` | template |
+| `donationModal` | `src/ui/donation-dialog.js` | template |
+| `donationModalTitle` | _(no direct JS ref found)_ | template |
+| `closeDonationModalBtn` | `src/ui/donation-dialog.js` | template |
+| `donationTabKofi` | `src/ui/donation-dialog.js` | template |
+| `donationTabPix` | `src/ui/donation-dialog.js` | template |
+| `donationTabBitcoin` | `src/ui/donation-dialog.js` | template |
+| `donationPanelKofi` | `src/ui/donation-dialog.js` | template |
+| `donationKofiFrame` | `src/ui/donation-dialog.js` | template |
+| `donationPanelPix` | `src/ui/donation-dialog.js` | template |
+| `donationPixQr` | `src/ui/donation-dialog.js` | template |
+| `donationPixKey` | `src/ui/donation-dialog.js` | template |
+| `donationPixCopy` | `src/ui/donation-dialog.js` | template |
+| `donationPixFeedback` | `src/ui/donation-dialog.js` | template |
+| `donationPanelBitcoin` | `src/ui/donation-dialog.js` | template |
+| `donationBitcoinQr` | `src/ui/donation-dialog.js` | template |
+| `donationBitcoinAddress` | `src/ui/donation-dialog.js` | template |
+| `donationBitcoinCopy` | `src/ui/donation-dialog.js` | template |
+| `donationBitcoinFeedback` | `src/ui/donation-dialog.js` | template |
+| `doneDonationModalBtn` | `src/ui/donation-dialog.js` | template |
+| `helpModal` | `src/ui/controls.js` | template |
+| `closeHelpModalBtn` | `src/ui/controls.js` | template |
+| `okHelpModalBtn` | `src/ui/controls.js` | template |

@@ -30,6 +30,7 @@ import { StartupDialog } from './ui/startup-dialog.js';
 import { Toast } from './ui/toast.js';
 import { TracksPanel } from './ui/tracks-panel.js';
 import { requestSaveTarget, writeSaveTarget } from './utils/file-output.js';
+import { loadPeripheralTemplates } from './ui/templates/load-templates.js';
 
 class DrumMachineApp {
   constructor() {
@@ -694,11 +695,14 @@ class DrumMachineApp {
   }
 }
 
-try {
+async function bootstrap() {
+  await loadPeripheralTemplates();
   const app = new DrumMachineApp();
   app.init();
-} catch (error) {
+}
+
+bootstrap().catch(error => {
   console.error(error);
   const status = document.getElementById('workspaceStatusText');
   if (status) status.textContent = 'Initialization Error';
-}
+});
