@@ -41,6 +41,7 @@ import {
   setTrackSample,
 } from './kit-operations.js';
 import * as patternOps from './pattern-operations.js';
+import * as groupMixerOps from './group-mixer-operations.js';
 
 export {
   createDefaultKits,
@@ -293,130 +294,63 @@ export class AppState {
   }
 
   setGlobalVolume(value) {
-    const volume = clampVolume(value, DEFAULT_GLOBAL_VOLUME);
-    this.workspace.globalVolume = volume;
-    this.persist();
-    return volume;
+    return groupMixerOps.setGlobalVolume(this, value);
   }
 
   setTrackVolume(trackId, value) {
-    if (!this.getTrack(trackId)) return null;
-    const volume = clampVolume(value, DEFAULT_TRACK_VOLUME);
-    this.initTrackMaps(trackId);
-    this.workspace.trackVolumes[trackId] = volume;
-    this.persist();
-    return volume;
+    return groupMixerOps.setTrackVolume(this, trackId, value);
   }
 
   getGlobalVolume() {
-    return clampVolume(this.workspace.globalVolume, DEFAULT_GLOBAL_VOLUME);
+    return groupMixerOps.getGlobalVolume(this);
   }
 
   getTrackVolume(trackId) {
-    return clampVolume(this.workspace.trackVolumes[trackId], DEFAULT_TRACK_VOLUME);
+    return groupMixerOps.getTrackVolume(this, trackId);
   }
 
   toggleMute(trackId) {
-    this.workspace.muted[trackId] = !this.workspace.muted[trackId];
-    this.persist();
-    return this.workspace.muted[trackId];
+    return groupMixerOps.toggleMute(this, trackId);
   }
 
   toggleSolo(trackId) {
-    this.workspace.solo[trackId] = !this.workspace.solo[trackId];
-    this.persist();
-    return this.workspace.solo[trackId];
+    return groupMixerOps.toggleSolo(this, trackId);
   }
 
   setTrackVisible(trackId, visible) {
-    this.workspace.visibleTracks[trackId] = Boolean(visible);
-    this.persist();
+    return groupMixerOps.setTrackVisible(this, trackId, visible);
   }
 
   applyVisibilityPreset(requestedIds) {
-    const requested = new Set(Array.isArray(requestedIds) ? requestedIds : []);
-    for (const track of this.tracks) {
-      this.workspace.visibleTracks[track.id] =
-        requested.has(track.id) || requested.has(track.legacyInstrumentId);
-    }
-    this.persist();
+    return groupMixerOps.applyVisibilityPreset(this, requestedIds);
   }
 
   replaceVisibility(visibilityMap) {
-    const source = visibilityMap || {};
-    for (const track of this.tracks) {
-      const fallbackKey = track.legacyInstrumentId || track.patternKey;
-      const value = source[track.id] !== undefined ? source[track.id] : source[fallbackKey];
-      this.workspace.visibleTracks[track.id] = Boolean(value);
-    }
-    this.persist();
+    return groupMixerOps.replaceVisibility(this, visibilityMap);
   }
 
   setShowHiddenGroups(value) {
-    this.workspace.showHiddenGroups = Boolean(value);
-    this.persist();
+    return groupMixerOps.setShowHiddenGroups(this, value);
   }
 
   toggleGroupCollapsed(groupId) {
-    const group = this.getGroup(groupId);
-    if (!group) return null;
-    group.collapsed = !group.collapsed;
-    this.persist();
-    return group;
+    return groupMixerOps.toggleGroupCollapsed(this, groupId);
   }
 
   toggleGroupHidden(groupId) {
-    const group = this.getGroup(groupId);
-    if (!group) return null;
-    group.hidden = !group.hidden;
-    this.persist();
-    return group;
+    return groupMixerOps.toggleGroupHidden(this, groupId);
   }
 
   addGroup(name) {
-    const group = {
-      id: createId('grp'),
-      name,
-      collapsed: false,
-      hidden: false,
-      isFactory: false,
-    };
-    this.workspace.groups.push(group);
-    this.persist();
-    return group;
+    return groupMixerOps.addGroup(this, name);
   }
 
   renameGroup(groupId, name) {
-    const group = this.getGroup(groupId);
-    if (!group) return null;
-    group.name = name;
-    this.persist();
-    return group;
+    return groupMixerOps.renameGroup(this, groupId, name);
   }
 
   deleteGroup(groupId) {
-    const group = this.getGroup(groupId);
-    if (!group) return null;
-
-    let fallbackGroup = this.workspace.groups.find(item => item.id !== groupId);
-    if (!fallbackGroup) {
-      fallbackGroup = {
-        id: createId('grp'),
-        name: 'Default',
-        collapsed: false,
-        hidden: false,
-        isFactory: true,
-      };
-      this.workspace.groups.push(fallbackGroup);
-    }
-
-    for (const pattern of this.workspace.patterns) {
-      if (pattern.groupId === groupId) pattern.groupId = fallbackGroup.id;
-    }
-
-    this.workspace.groups = this.workspace.groups.filter(item => item.id !== groupId);
-    this.persist();
-    return { deleted: group, fallback: fallbackGroup };
+    return groupMixerOps.deleteGroup(this, groupId);
   }
 
   addPattern({ name, groupId, bpm, timeSignature, grid }) {
