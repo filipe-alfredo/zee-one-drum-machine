@@ -26,6 +26,15 @@ export function undoClearPattern(state, snapshot) {
   state.replacePatternGrid(snapshot.patternId, snapshot.previousGrid);
 }
 
+/** Restore active factory pattern and return snapshot for undo. */
+export function applyFactoryPatternRestore(state) {
+  return state.restoreActiveFactoryPattern();
+}
+
+export function undoFactoryPatternRestore(state, snapshot) {
+  state.restorePatternState(snapshot);
+}
+
 /**
  * Capture kit + runtime sample buffers for undoable sample removal/unload.
  * Runtime samples must be restored to KitManager because AudioBuffers are not

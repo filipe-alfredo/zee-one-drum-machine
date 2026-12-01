@@ -1,4 +1,8 @@
 import { createElement } from '../utils/dom.js';
+import {
+  applyFactoryPatternRestore,
+  undoFactoryPatternRestore,
+} from '../app/undoable-actions.js';
 
 export class PatternsPanel {
   constructor({
@@ -346,11 +350,11 @@ export class PatternsPanel {
       confirmLabel: 'Restore Pattern',
       danger: true,
       onConfirm: () => {
-        const { restored, snapshot } = this.state.restoreActiveFactoryPattern();
+        const { restored, snapshot } = applyFactoryPatternRestore(this.state);
         this.onChange();
         if (!restored) return;
         this.toast.show(`Restored "${pattern.name}" to factory settings`, () => {
-          this.state.restorePatternState(snapshot);
+          undoFactoryPatternRestore(this.state, snapshot);
           this.onChange();
         });
       },
