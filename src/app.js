@@ -12,6 +12,16 @@ import { METAL_KIT_IDS, STANDARD_KIT_IDS } from './kits/instruments.js';
 import { KitManager } from './kits/kit-manager.js';
 import { dataUrlToBytes } from './kits/sample-data.js';
 import { cloneGrid, getStepCountForSig } from './sequencer/pattern.js';
+import {
+  applyClearPattern,
+  applyVisibilityReset,
+  captureClearPattern,
+  captureKitSnapshot,
+  captureVisibilityReset,
+  undoClearPattern,
+  undoKitSnapshot,
+  undoVisibilityReset,
+} from './app/undoable-actions.js';
 import { Sequencer } from './sequencer/sequencer.js';
 import { AppState } from './state/app-state.js';
 import { WorkspaceFileController } from './state/workspace-file.js';
@@ -503,12 +513,12 @@ class DrumMachineApp {
       confirmLabel: 'Hide Tracks',
       danger: false,
       onConfirm: () => {
-        const previousVisibility = { ...this.state.workspace.visibleTracks };
-        this.state.applyVisibilityPreset([]);
+        const snapshot = captureVisibilityReset(this.state);
+        applyVisibilityReset(this.state);
         this.grid.render();
         this.tracksPanel.refreshIfOpen();
         this.toast.show('All drum tracks hidden from grid', () => {
-          this.state.replaceVisibility(previousVisibility);
+          undoVisibilityReset(this.state, snapshot);
           this.grid.render();
           this.tracksPanel.refreshIfOpen();
         });
@@ -526,11 +536,11 @@ class DrumMachineApp {
       confirmLabel: 'Clear All',
       danger: true,
       onConfirm: () => {
-        const previousGrid = cloneGrid(pattern.grid);
-        this.state.clearPattern(pattern.id);
+        const snapshot = captureClearPattern(pattern);
+        applyClearPattern(this.state, snapshot);
         this.grid.render();
         this.toast.show(`Cleared all steps in "${pattern.name}"`, () => {
-          this.state.replacePatternGrid(pattern.id, previousGrid);
+          undoClearPattern(this.state, snapshot);
           this.grid.render();
         });
       },
@@ -619,13 +629,12 @@ class DrumMachineApp {
   removeSample(track) {
     if (!track || !this.kitManager.getSample(track.id)) return;
 
-    const snapshot = this.state.captureKitsState();
-    const runtimeSamples = this.kitManager.getAllSamples().map(sample => ({ ...sample }));
+    const snapshot = captureKitSnapshot(this.state, this.kitManager);
     const hadSynth = Boolean(track.legacyInstrumentId);
     this.kitManager.removeSample(track.id);
 
     if (!this.state.removeTrackSample(track.id)) {
-      this.kitManager.replaceSamples(runtimeSamples);
+      this.kitManager.replaceSamples(snapshot.runtimeSamples);
       return;
     }
 
@@ -636,13 +645,15 @@ class DrumMachineApp {
       ? `${track.name} restored to the built-in synth`
       : `${track.name} removed (no built-in synth counterpart)`;
     this.toast.show(`${message} — Undo available`, () => {
-      this.restoreCustomSamples(snapshot, runtimeSamples, `${track.name} sample restored`);
+      this.restoreCustomSamples(snapshot.kitsState, snapshot.runtimeSamples, `${track.name} sample restored`);
     });
   }
 
   restoreCustomSamples(snapshot, runtimeSamples, message) {
-    this.state.restoreKitsState(snapshot);
-    this.kitManager.replaceSamples(Array.isArray(runtimeSamples) ? runtimeSamples : []);
+    undoKitSnapshot(this.state, this.kitManager, {
+      kitsState: snapshot,
+      runtimeSamples: Array.isArray(runtimeSamples) ? runtimeSamples : [],
+    });
     this.grid.render();
     this.kitPanel.refreshIfOpen();
     this.tracksPanel.refreshIfOpen();
@@ -663,15 +674,14 @@ class DrumMachineApp {
       cancelLabel: 'Keep Samples',
       danger: true,
       onConfirm: () => {
-        const snapshot = this.state.captureKitsState();
-        const runtimeSamples = this.kitManager.getAllSamples().map(sample => ({ ...sample }));
+        const snapshot = captureKitSnapshot(this.state, this.kitManager);
         this.kitManager.clear();
         this.state.clearKitSamples();
         this.grid.render();
         this.kitPanel.refreshIfOpen();
         this.tracksPanel.refreshIfOpen();
         this.toast.show(`${count} custom sample${count === 1 ? '' : 's'} unloaded — Undo available`, () => {
-          this.restoreCustomSamples(snapshot, runtimeSamples, 'Custom samples restored');
+          this.restoreCustomSamples(snapshot.kitsState, snapshot.runtimeSamples, 'Custom samples restored');
         });
       },
     });
