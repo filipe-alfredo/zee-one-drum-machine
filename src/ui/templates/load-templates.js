@@ -1,18 +1,29 @@
+const TEMPLATE_FILES = [
+  './workflow-modals.html',
+  './peripheral-modals.html',
+];
+
 /**
  * Loads static HTML template fragments before UI modules query the DOM.
  * This keeps index.html smaller while preserving existing IDs/ARIA contracts.
  */
-export async function loadPeripheralTemplates() {
-  const mount = document.getElementById('peripheralModalsMount');
+export async function loadUiTemplates() {
+  const mount = document.getElementById('uiTemplatesMount') || document.getElementById('peripheralModalsMount');
   if (!mount) {
-    throw new Error('Missing #peripheralModalsMount for peripheral modal templates.');
+    throw new Error('Missing #uiTemplatesMount for UI modal templates.');
   }
 
-  const url = new URL('./peripheral-modals.html', import.meta.url);
-  const response = await fetch(url, { cache: 'no-cache' });
-  if (!response.ok) {
-    throw new Error(`Failed to load peripheral modal template (${response.status} ${response.statusText})`);
-  }
+  const fragments = await Promise.all(TEMPLATE_FILES.map(async file => {
+    const url = new URL(file, import.meta.url);
+    const response = await fetch(url, { cache: 'no-cache' });
+    if (!response.ok) {
+      throw new Error(`Failed to load UI template ${file} (${response.status} ${response.statusText})`);
+    }
+    return response.text();
+  }));
 
-  mount.innerHTML = await response.text();
+  mount.innerHTML = fragments.join('\n');
 }
+
+// Backward-compatible alias for earlier P0 slice.
+export const loadPeripheralTemplates = loadUiTemplates;
