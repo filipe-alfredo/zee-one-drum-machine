@@ -42,6 +42,7 @@ import {
 } from './kit-operations.js';
 import * as patternOps from './pattern-operations.js';
 import * as groupMixerOps from './group-mixer-operations.js';
+import * as arrangementOps from './arrangement-operations.js';
 
 export {
   createDefaultKits,
@@ -401,59 +402,35 @@ export class AppState {
   // ---- Bottom-of-screen loop arrangement ---------------------------------
 
   setLoopEnabled(enabled) {
-    this.arrangement.enabled = Boolean(enabled);
-    this.persist();
-    return this.arrangement.enabled;
+    return arrangementOps.setLoopEnabled(this, enabled);
   }
 
   addLoopRow(patternId, bpm) {
-    const row = addArrangementRow(this.arrangement, patternId, this.workspace.patterns, bpm);
-    if (row) this.persist();
-    return row;
+    return arrangementOps.addLoopRow(this, patternId, bpm);
   }
 
   addLoopRows(patternIds) {
-    const added = [];
-    for (const patternId of Array.isArray(patternIds) ? patternIds : []) {
-      const row = this.addLoopRow(patternId);
-      if (row) added.push(row);
-    }
-    return added;
+    return arrangementOps.addLoopRows(this, patternIds);
   }
 
   removeLoopRow(rowId) {
-    const removed = removeArrangementRow(this.arrangement, rowId);
-    if (removed) this.persist();
-    return removed;
+    return arrangementOps.removeLoopRow(this, rowId);
   }
 
   setLoopRowBpm(rowId, value) {
-    const bpm = setArrangementRowBpm(this.arrangement, rowId, value);
-    if (bpm !== null) this.persist();
-    return bpm;
+    return arrangementOps.setLoopRowBpm(this, rowId, value);
   }
 
   toggleLoopBlock(rowId, beat) {
-    const result = toggleArrangementBlock(
-      this.arrangement,
-      rowId,
-      beat,
-      this.workspace.patterns,
-    );
-    if (result) this.persist();
-    return result;
+    return arrangementOps.toggleLoopBlock(this, rowId, beat);
   }
 
   clearLoopBlocks() {
-    const cleared = clearArrangementBlocks(this.arrangement);
-    if (cleared) this.persist();
-    return cleared;
+    return arrangementOps.clearLoopBlocks(this);
   }
 
   clearLoopRows() {
-    const cleared = clearArrangementRows(this.arrangement);
-    if (cleared) this.persist();
-    return cleared;
+    return arrangementOps.clearLoopRows(this);
   }
 
   getExportData() {
