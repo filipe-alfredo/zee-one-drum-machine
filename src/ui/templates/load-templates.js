@@ -27,5 +27,3 @@ export async function loadUiTemplates() {
   mount.innerHTML = fragments.join('\n');
 }
 
-// Backward-compatible alias for earlier P0 slice.
-export const loadPeripheralTemplates = loadUiTemplates;

@@ -6,7 +6,6 @@ import { PlaybackController } from './playback-controller.js';
 import { KitActionsController } from './kit-actions-controller.js';
 import { KitManager } from '../kits/kit-manager.js';
 import { dataUrlToBytes } from '../kits/sample-data.js';
-import { cloneGrid } from '../sequencer/pattern.js';
 import { Sequencer } from '../sequencer/sequencer.js';
 import { AppState } from '../state/app-state.js';
 import { WorkspaceFileController } from '../state/workspace-file.js';
@@ -24,7 +23,6 @@ import { installResizeHandles, installTrackNameResize } from '../ui/resize-handl
 import { StartupDialog } from '../ui/startup-dialog.js';
 import { Toast } from '../ui/toast.js';
 import { TracksPanel } from '../ui/tracks-panel.js';
-import { loadUiTemplates } from '../ui/templates/load-templates.js';
 
 
 export class DrumMachineApp {

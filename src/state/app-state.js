@@ -23,7 +23,6 @@ import {
   normalizeGrid,
   resizeGrid,
 } from '../sequencer/pattern.js';
-import { clampBpm, clampVolume, createId } from '../utils/helpers.js';
 import {
   DEFAULT_GLOBAL_VOLUME,
   DEFAULT_TRACK_VOLUME,

@@ -1,4 +1,3 @@
-import { METAL_KIT_IDS, STANDARD_KIT_IDS } from '../kits/instruments.js';
 import { getBeatGroupSize } from '../sequencer/pattern.js';
 import { getChannelVolume, isChannelAudible } from '../sequencer/mixer.js';
 import { createElement, byId } from '../utils/dom.js';

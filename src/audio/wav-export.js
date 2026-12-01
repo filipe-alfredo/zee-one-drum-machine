@@ -1,4 +1,4 @@
-import { createNoiseBuffer, encodeWavBlob } from './audio-utils.js';
+import { createNoiseBuffer } from './audio-utils.js';
 import {
   getArrangementBeats,
   getArrangementDurationSec,
@@ -162,18 +162,6 @@ export async function renderArrangementToAudioBuffer({
     tracks,
     cropSilentTail: true,
   });
-}
-
-/** Render the active pattern with OfflineAudioContext and return a WAV Blob. */
-export async function renderPatternToWav(options) {
-  const { audioBuffer, frameCount } = await renderPatternToAudioBuffer(options);
-  return encodeWavBlob(audioBuffer, frameCount);
-}
-
-/** Render one full loop cycle and return a WAV Blob with the silent tail cropped. */
-export async function renderArrangementToWav(options) {
-  const { audioBuffer, frameCount } = await renderArrangementToAudioBuffer(options);
-  return encodeWavBlob(audioBuffer, frameCount);
 }
 
 export function buildWavFileName(pattern) {
