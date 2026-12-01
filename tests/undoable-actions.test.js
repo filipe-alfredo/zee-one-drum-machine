@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 
 import {
   applyClearPattern,
+  applyFactoryPatternRestore,
   applyVisibilityReset,
   captureClearPattern,
   captureKitSnapshot,
   captureVisibilityReset,
   undoClearPattern,
+  undoFactoryPatternRestore,
   undoKitSnapshot,
   undoVisibilityReset,
 } from '../src/app/undoable-actions.js';
@@ -68,4 +70,18 @@ test('kit snapshot capture/undo restores state and runtime samples', () => {
   undoKitSnapshot(state, kitManager, snapshot);
   assert.deepEqual(state.restored, snapshot.kitsState);
   assert.equal(kitManager.replaced, snapshot.runtimeSamples);
+});
+
+test('factory pattern restore apply/undo delegates to state', () => {
+  const calls = [];
+  const snapshot = { id: 'p1' };
+  const state = {
+    restoreActiveFactoryPattern() { calls.push('apply'); return { restored: 1, snapshot }; },
+    restorePatternState(s) { calls.push(['undo', s]); return true; },
+  };
+
+  const result = applyFactoryPatternRestore(state);
+  assert.deepEqual(result, { restored: 1, snapshot });
+  undoFactoryPatternRestore(state, snapshot);
+  assert.deepEqual(calls, ['apply', ['undo', snapshot]]);
 });
