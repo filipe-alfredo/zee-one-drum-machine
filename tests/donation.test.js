@@ -241,10 +241,10 @@ test('dialog respects the Ko-fi feature flag', async () => {
 });
 
 test('app wires the top-bar support button to the donation dialog only', async () => {
-  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/app/drum-machine-app.js', import.meta.url), 'utf8');
   const controls = await readFile(new URL('../src/ui/controls.js', import.meta.url), 'utf8');
 
-  assert.match(app, /import \{ DonationDialog \} from '\.\/ui\/donation-dialog\.js'/);
+  assert.match(app, /import \{ DonationDialog \} from '\.\.\/ui\/donation-dialog\.js'/);
   assert.match(app, /new DonationDialog\(\)/);
   assert.match(app, /onOpenDonation: \(\) => this\.donationDialog\.open\(\)/);
   assert.match(controls, /byId\('btnDonation'\)/);
