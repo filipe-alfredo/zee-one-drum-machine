@@ -1,4 +1,5 @@
 const TEMPLATE_FILES = [
+  './core-modals.html',
   './workflow-modals.html',
   './peripheral-modals.html',
 ];
