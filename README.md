@@ -90,5 +90,4 @@ Full module map: [Architecture](docs/ARCHITECTURE.md).
 | [Audio engine](docs/AUDIO_ENGINE.md) | Synthesis, mixing, playback |
 | [Architecture](docs/ARCHITECTURE.md) | Module map, data flow, repository layout |
 | [Validation](docs/VALIDATION.md) | Test and browser harness results |
-| [Git flow](docs/GIT_FLOW.md) | Branching and pull-request rules |
-| [Promotion scope](docs/PROMOTION.md) | What changed in the loop release |
+| [Git flow](docs/GIT_FLOW.md) | Branching, PR and release flow |

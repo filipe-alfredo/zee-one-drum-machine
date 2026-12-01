@@ -115,4 +115,4 @@ A real device/emulator pass is still required before release for:
 - virtual keyboard behavior in dialogs,
 - native download handling for workspace and audio exports.
 
-See [WEBVIEW_MOBILE_AUDIT.md](WEBVIEW_MOBILE_AUDIT.md) for the milestone-by-milestone measurements, [WEBVIEW_RELEASE_GATE.md](WEBVIEW_RELEASE_GATE.md) for the manual real-device gate, and [VALIDATION.md](VALIDATION.md) for the full harness suite.
+See [WEBVIEW_RELEASE_GATE.md](WEBVIEW_RELEASE_GATE.md) for the manual real-device gate and [VALIDATION.md](VALIDATION.md) for automated checks.
