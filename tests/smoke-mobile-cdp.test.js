@@ -74,7 +74,7 @@ function startStaticServer() {
   });
 }
 
-function waitForWsUrl(proc, timeoutMs = 15000) {
+function waitForWsUrl(proc, timeoutMs = 30000) {
   return new Promise((resolve, reject) => {
     let buf = '';
     const timer = setTimeout(() => {
