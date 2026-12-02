@@ -65,16 +65,59 @@ export class Controls {
   bindFileMenu() {
     const fileButton = byId('menuFileBtn');
     const fileMenu = byId('menuFileDropdown');
+    const backdrop = byId('menuFileBackdrop');
+    const closeButton = byId('menuFileCloseBtn');
+
+    const closeMenu = () => {
+      fileMenu.classList.remove('open');
+      fileButton.classList.remove('active');
+      fileButton.setAttribute('aria-expanded', 'false');
+      if (backdrop) backdrop.classList.remove('open');
+    };
+
+    const openMenu = () => {
+      fileMenu.classList.add('open');
+      fileButton.classList.add('active');
+      fileButton.setAttribute('aria-expanded', 'true');
+      if (backdrop) backdrop.classList.add('open');
+    };
+
+    fileButton.setAttribute('aria-haspopup', 'menu');
+    fileButton.setAttribute('aria-expanded', 'false');
 
     fileButton.addEventListener('click', event => {
       event.stopPropagation();
-      fileMenu.classList.toggle('open');
-      fileButton.classList.toggle('active', fileMenu.classList.contains('open'));
+      if (fileMenu.classList.contains('open')) closeMenu();
+      else openMenu();
     });
 
-    document.addEventListener('click', () => {
-      fileMenu.classList.remove('open');
-      fileButton.classList.remove('active');
+    if (backdrop) {
+      backdrop.addEventListener('click', closeMenu);
+    }
+
+    if (closeButton) {
+      closeButton.addEventListener('click', event => {
+        event.stopPropagation();
+        closeMenu();
+        fileButton.focus();
+      });
+    }
+
+    document.addEventListener('click', event => {
+      if (!fileMenu.contains(event.target) && event.target !== fileButton) {
+        closeMenu();
+      }
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && fileMenu.classList.contains('open')) {
+        closeMenu();
+        fileButton.focus();
+      }
+    });
+
+    fileMenu.querySelectorAll('.dropdown-option').forEach(option => {
+      option.addEventListener('click', () => closeMenu());
     });
 
     byId('optOpenWorkspace').addEventListener('click', () => this.openWorkspace());
