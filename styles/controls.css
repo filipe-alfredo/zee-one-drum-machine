@@ -382,21 +382,29 @@
       color: var(--text-secondary);
       white-space: normal;
       line-height: 1.15;
+      text-align: right;
     }
 
-    .control-box--tempo,
+    .control-box--tempo {
+      display: grid;
+      grid-template-columns: 44px 88px minmax(120px, 1fr);
+      align-items: center;
+      gap: 8px;
+      height: 56px;
+    }
+
     .global-volume-box {
       display: grid;
-      grid-template-columns: 54px 88px minmax(120px, 1fr);
+      grid-template-columns: 52px 88px minmax(120px, 1fr);
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       height: 56px;
     }
 
     .control-box--sig {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       height: 56px;
       padding: 8px 12px;
     }
