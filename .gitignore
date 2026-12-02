@@ -18,3 +18,9 @@ assets/drumkits/**
 # Electron packaging output
 dist/
 out/
+
+# Capacitor
+www/
+android/
+ios/
+.capacitor/

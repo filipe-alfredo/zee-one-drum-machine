@@ -1,12 +1,14 @@
 /**
- * Save-target abstraction shared by WAV exports.
+ * Save-target abstraction shared by exports.
  *
  * The target is requested BEFORE the (asynchronous) offline audio render so a
  * browser keeps its transient user activation. Electron supplies a native
  * dialog through the preload bridge; browsers use the File System Access API.
- * Without either API, a regular browser download is used instead: there is no
- * chosen folder or write-back handle, but the export still works everywhere.
+ * On Capacitor native, exports are shared/saved via native plugins. Without
+ * any native/picker API, a regular browser download is used as fallback.
  */
+
+import { isCapacitorNative, shareBlobFile } from './capacitor-bridge.js';
 
 function hasDesktopBridge() {
   return typeof window !== 'undefined'
@@ -76,6 +78,10 @@ export async function requestSaveTarget({
     }
   }
 
+  if (isCapacitorNative()) {
+    return { method: 'capacitor', name: suggestedName };
+  }
+
   return { method: 'download', name: suggestedName };
 }
 
@@ -104,6 +110,12 @@ export async function writeSaveTarget(target, blob, { toast = null, successMessa
         throw error;
       }
       await writable.close();
+    } else if (target.method === 'capacitor') {
+      try {
+        await shareBlobFile({ blob, fileName: target.name, title: target.name, dialogTitle: `Save ${target.name}` });
+      } catch (error) {
+        if (!downloadBlob(blob, target.name)) throw error;
+      }
     } else if (target.method === 'download') {
       if (!downloadBlob(blob, target.name)) {
         throw new Error('This browser cannot download files.');

@@ -363,14 +363,14 @@
 
     .control-box {
       display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 6px;
+      align-items: center;
+      gap: 10px;
       background-color: var(--bg-deep);
       border: 1px solid var(--border-strong);
       border-radius: 6px;
-      padding: 6px 12px;
-      height: 52px;
+      padding: 8px 12px;
+      height: 56px;
+      box-sizing: border-box;
     }
 
     .control-label {
@@ -380,22 +380,37 @@
       text-transform: uppercase;
       letter-spacing: 0.6px;
       color: var(--text-secondary);
-      white-space: nowrap;
+      white-space: normal;
+      line-height: 1.15;
+      text-align: right;
     }
 
-    .control-box--tempo,
-    .global-volume-box {
+    .control-box--tempo {
       display: grid;
-      grid-template-columns: 54px 88px minmax(100px, 1fr);
+      grid-template-columns: 44px 88px minmax(120px, 1fr);
       align-items: center;
       gap: 8px;
-      height: 52px;
-      padding: 6px 12px;
+      height: 56px;
+    }
+
+    .global-volume-box {
+      display: grid;
+      grid-template-columns: 52px 88px minmax(120px, 1fr);
+      align-items: center;
+      gap: 8px;
+      height: 56px;
+    }
+
+    .control-box--sig {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 56px;
+      padding: 8px 12px;
     }
 
     .global-volume-box .control-label {
       white-space: normal;
-      line-height: 1.15;
     }
 
     .tempo-readout,
@@ -424,16 +439,19 @@
     }
 
     .num-input {
-      width: 52px;
+      width: 58px;
+      height: 40px;
+      box-sizing: border-box;
       background-color: var(--bg-elevated);
       border: 1px solid var(--border-strong);
       border-radius: 4px;
       color: var(--orange-bright);
       font-family: "JetBrains Mono", monospace;
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 700;
       text-align: center;
-      padding: 2px 3px;
+      padding: 0 6px;
+      line-height: 1;
       outline: none;
     }
 
@@ -466,13 +484,15 @@
       color: var(--text-primary);
       border: 1px solid var(--border-strong);
       border-radius: 4px;
-      padding: 4px 10px;
+      padding: 0 12px;
+      height: 40px;
+      box-sizing: border-box;
       font-family: "JetBrains Mono", monospace;
       font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       outline: none;
-      min-width: 84px;
+      min-width: 88px;
     }
 
     .sig-select:hover,
@@ -480,22 +500,12 @@
       border-color: var(--orange-primary);
     }
 
-    .sig-control-row {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .sig-control-row .sig-select {
-      width: 84px;
-    }
-
     .global-volume-box.volume-active {
       border-color: rgba(255, 107, 0, 0.62);
     }
 
     .volume-num {
-      width: 52px;
+      width: 58px;
     }
 
     .volume-active .volume-num {
@@ -972,9 +982,9 @@
       .toolbar-section--sig .control-box--sig {
         flex: 0 1 auto;
         min-width: 0;
-        height: 52px;
-        padding: 4px 8px;
-        gap: 2px;
+        height: 56px;
+        padding: 8px 8px;
+        gap: 6px;
       }
 
       .toolbar-section--sig .control-box--sig .control-label {
@@ -983,8 +993,8 @@
 
       .toolbar-section--sig .control-box--sig .sig-select {
         min-width: 64px;
-        height: 30px;
-        padding: 0 6px;
+        height: 40px;
+        padding: 0 8px;
       }
 
       #btnToolbarMore svg {
@@ -1001,9 +1011,9 @@
         flex: 1 1 100%;
         min-width: 0;
         height: auto;
-        min-height: 52px;
+        min-height: 56px;
         padding: 8px 10px;
-        gap: 6px;
+        gap: 8px;
         order: 10;
       }
 
@@ -1064,12 +1074,12 @@
       }
 
       .control-box--tempo {
-        padding: 4px 8px;
-        gap: 6px;
+        padding: 8px 8px;
+        gap: 8px;
         min-width: 0;
         flex: 1 1 140px;
         max-width: none;
-        height: 52px;
+        height: 56px;
         grid-template-columns: 72px minmax(50px, 1fr);
       }
 
@@ -1088,10 +1098,10 @@
 
       .control-box--tempo .num-input,
       .global-volume-box .num-input {
-        width: 52px;
-        min-width: 52px;
-        padding: 0 2px;
-        height: 30px;
+        width: 56px;
+        min-width: 56px;
+        padding: 0 4px;
+        height: 38px;
       }
 
       .control-box--tempo input[type="range"].orange-range {

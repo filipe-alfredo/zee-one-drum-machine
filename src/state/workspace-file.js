@@ -21,6 +21,7 @@ import {
   hasPickerApi,
   requestWritePermission,
 } from './workspace/desktop-bridge.js';
+import { isCapacitorNative, pickAndReadTextFile, saveTextFileNative } from '../utils/capacitor-bridge.js';
 
 const WRITE_DELAY_MS = 120;
 
@@ -48,6 +49,7 @@ export class WorkspaceFileController {
       const info = await desktop.getLastWorkspace();
       return info ? { name: info.name || baseName(info.filePath) } : null;
     }
+    if (isCapacitorNative()) return null;
     const handle = await readLastHandle();
     return handle ? { name: handle.name || 'workspace.json' } : null;
   }
@@ -140,6 +142,23 @@ export class WorkspaceFileController {
   /** Save to the open file, or pick a file on the first save. */
   async save({ saveAs = false } = {}) {
     const desktop = getDesktopApi();
+    if (isCapacitorNative() && !desktop) {
+      const name = (this.handle && this.handle.name) || 'zeeone_drum_workspace.json';
+      try {
+        await saveTextFileNative({ fileName: name, text: this.serialize(), mimeType: 'application/json' });
+        this.toast.show(`Workspace exported: ${name} (auto-save no mesmo arquivo indisponível no mobile)`);
+        return true;
+      } catch (error) {
+        const blob = new Blob([this.serialize()], { type: 'application/json' });
+        if (downloadBlob(blob, name)) {
+          this.toast.show(`Workspace downloaded: ${name}`);
+          return true;
+        }
+        this.toast.show(`Could not save workspace: ${error.message}`);
+        return false;
+      }
+    }
+
     if (!desktop && !hasPickerApi()) {
       const name = (this.handle && this.handle.name) || 'zeeone_drum_workspace.json';
       const blob = new Blob([this.serialize()], { type: 'application/json' });
@@ -218,6 +237,25 @@ export class WorkspaceFileController {
       }
     }
 
+    if (isCapacitorNative()) {
+      try {
+        const picked = await pickAndReadTextFile({ accept: ['application/json', '.json'] });
+        if (!picked) return false;
+        const data = JSON.parse(picked.text);
+        this.clearHandle();
+        if (!this.state.importWorkspace(data)) {
+          this.toast.show('Invalid ZeeOne Workspace file');
+          return false;
+        }
+        await this.onWorkspaceLoaded();
+        this.toast.show(`Workspace loaded: ${picked.name} (use Save to export)`);
+        return true;
+      } catch (error) {
+        this.toast.show(`Could not open workspace: ${error.message}`);
+        return false;
+      }
+    }
+
     if (typeof window === 'undefined' || typeof window.showOpenFilePicker !== 'function') return false;
 
     try {
@@ -266,9 +304,13 @@ export class WorkspaceFileController {
       }
     }
 
+    if (isCapacitorNative()) {
+      this.toast.show('Auto-reopen is not available on mobile yet. Use Open Workspace.');
+      return false;
+    }
+
     const handle = await readLastHandle();
     if (!handle || typeof handle.getFile !== 'function') {
-      // A stale or non-cloneable handle must not surface as a raw TypeError.
       this.toast.show('No usable recent workspace to open');
       return false;
     }
