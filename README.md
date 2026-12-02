@@ -91,3 +91,4 @@ Full module map: [Architecture](docs/ARCHITECTURE.md).
 | [Architecture](docs/ARCHITECTURE.md) | Module map, data flow, repository layout |
 | [Validation](docs/VALIDATION.md) | Test and browser harness results |
 | [Git flow](docs/GIT_FLOW.md) | Branching, PR and release flow |
+| [Security](docs/SECURITY.md) | Vulnerability reporting and disclosure policy |
