@@ -33,19 +33,24 @@
 
       <nav class="menubar-items">
         <div class="menu-wrap">
-          <button class="menu-trigger" id="menuFileBtn">File</button>
-          <div class="dropdown-panel" id="menuFileDropdown">
-            <div class="dropdown-option" id="optNewWorkspace">New Workspace…</div>
-            <div class="dropdown-option" id="optOpenWorkspace">Open Workspace (.json)</div>
-            <div class="dropdown-option" id="optSaveWorkspace">Save Workspace (.json)</div>
-            <div class="dropdown-option" id="optSaveWorkspaceAs">Save Workspace As… (.json)</div>
-            <div class="dropdown-option" id="optExportWav">Export Active Pattern...</div>
-            <div class="dropdown-option" id="optExportLoop">Export Loop Arrangement...</div>
+          <button class="menu-trigger" id="menuFileBtn" aria-controls="menuFileDropdown" aria-haspopup="menu" aria-expanded="false">File</button>
+          <div class="menu-sheet-backdrop" id="menuFileBackdrop" aria-hidden="true"></div>
+          <div class="dropdown-panel" id="menuFileDropdown" role="menu" aria-label="File menu">
+            <div class="dropdown-panel-header">
+              <span class="dropdown-panel-title">File</span>
+              <button class="dropdown-panel-close" id="menuFileCloseBtn" type="button" aria-label="Close file menu">✕</button>
+            </div>
+            <div class="dropdown-option" id="optNewWorkspace" role="menuitem">New Workspace…</div>
+            <div class="dropdown-option" id="optOpenWorkspace" role="menuitem">Open Workspace (.json)</div>
+            <div class="dropdown-option" id="optSaveWorkspace" role="menuitem">Save Workspace (.json)</div>
+            <div class="dropdown-option" id="optSaveWorkspaceAs" role="menuitem">Save Workspace As… (.json)</div>
+            <div class="dropdown-option" id="optExportWav" role="menuitem">Export Active Pattern...</div>
+            <div class="dropdown-option" id="optExportLoop" role="menuitem">Export Loop Arrangement...</div>
             <div class="dropdown-sep"></div>
-            <div class="dropdown-option" id="optLoadKit">Load Custom Drum Kit (WAV/MP3)</div>
-            <div class="dropdown-option" id="optUnloadSamples">Unload Custom Samples (Synth)</div>
+            <div class="dropdown-option" id="optLoadKit" role="menuitem">Load Custom Drum Kit (WAV/MP3)</div>
+            <div class="dropdown-option" id="optUnloadSamples" role="menuitem">Unload Custom Samples (Synth)</div>
             <div class="dropdown-sep"></div>
-            <div class="dropdown-option danger-opt" id="optResetWorkspace">Reset Factory Workspace</div>
+            <div class="dropdown-option danger-opt" id="optResetWorkspace" role="menuitem">Reset Factory Workspace</div>
           </div>
         </div>
 
