@@ -1,8 +1,9 @@
 import { getBeatGroupSize } from '../sequencer/pattern.js';
 import { getChannelVolume, isChannelAudible } from '../sequencer/mixer.js';
 import { createElement, byId } from '../utils/dom.js';
-
-const TRACK_DRAG_TYPE = 'application/x-zeeone-track';
+import { TrackMenuController } from './grid/track-menu.js';
+import { TrackReorderController } from './grid/track-reorder.js';
+import { TrackVolumeDrawer } from './grid/track-volume-drawer.js';
 
 export class SequencerGrid {
   constructor({
@@ -36,41 +37,23 @@ export class SequencerGrid {
       this.onOpenKit();
     });
 
-    document.addEventListener('click', event => {
-      if (!event.target.closest('.track-more-btn') && !event.target.closest('.track-actions-menu')) {
-        this.closeTrackMenus();
-      }
+    this.trackMenu = new TrackMenuController({ matrix: this.matrix });
+    this.trackVolumeDrawer = new TrackVolumeDrawer({ state: this.state });
+    this.trackReorder = new TrackReorderController({
+      matrix: this.matrix,
+      state: this.state,
+      toast: this.toast,
+      onReordered: sourceId => {
+        this.render();
+        const moved = this.state.getTrack(sourceId);
+        this.toast.show(`Reordered: ${moved ? moved.name : 'Track'}`);
+      },
     });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') this.closeTrackMenus();
-    });
-    this.matrix.closest('.matrix-viewport')?.addEventListener('scroll', () => this.closeTrackMenus(), { passive: true });
-    window.addEventListener('resize', () => this.closeTrackMenus(), { passive: true });
   }
 
-  closeTrackMenus(exceptMenu = null) {
-    for (const menu of this.matrix.querySelectorAll('.track-actions-menu.open')) {
-      if (menu === exceptMenu) continue;
-      menu.classList.remove('open');
-      const btn = menu.parentElement?.querySelector('.track-more-btn');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-    }
-  }
+  closeTrackMenus(exceptMenu = null) { this.trackMenu.close(exceptMenu); }
 
-  toggleTrackMenu(button, menu) {
-    const willOpen = !menu.classList.contains('open');
-    this.closeTrackMenus(willOpen ? menu : null);
-    menu.classList.toggle('open', willOpen);
-    button.setAttribute('aria-expanded', String(willOpen));
-    if (willOpen) {
-      const rect = button.getBoundingClientRect();
-      const menuW = 196;
-      const left = Math.max(8, Math.min(rect.right - menuW, window.innerWidth - menuW - 8));
-      const top = Math.min(rect.bottom + 4, window.innerHeight - 56);
-      menu.style.left = `${left}px`;
-      menu.style.top = `${top}px`;
-    }
-  }
+  toggleTrackMenu(button, menu) { this.trackMenu.toggle(button, menu); }
 
   render() {
     this.matrix.replaceChildren();
@@ -97,7 +80,7 @@ export class SequencerGrid {
         className: 'seq-row',
         dataset: { trackId: track.id },
       });
-      this.bindRowReorder(row, track);
+      this.trackReorder.bindRow(row, track);
       row.append(this.buildTrackHeader(track), this.buildPadsRow(track, pattern, totalSteps, groupSize));
       this.matrix.appendChild(row);
     }
@@ -181,21 +164,7 @@ export class SequencerGrid {
     const header = createElement('div', {
       className: 'track-header' + (hasSample ? ' has-sample' : ''),
     });
-    dragGrip.addEventListener('dragstart', event => {
-      if (!event.dataTransfer) {
-        event.preventDefault();
-        return;
-      }
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData(TRACK_DRAG_TYPE, track.id);
-      event.dataTransfer.setData('text/plain', track.id);
-      header.classList.add('dragging');
-    });
-    dragGrip.addEventListener('dragend', () => {
-      header.classList.remove('dragging');
-      this.clearDropIndicators();
-    });
-    this.bindTouchReorder(dragGrip, track, header);
+    this.trackReorder.bindGrip(dragGrip, track, header);
 
     const nameWrap = createElement('div', {
       className: 'track-name-wrap',
@@ -335,135 +304,6 @@ export class SequencerGrid {
     return header;
   }
 
-  clearDropIndicators() {
-    for (const row of this.matrix.querySelectorAll('.seq-row')) {
-      row.classList.remove('drop-before', 'drop-after');
-    }
-  }
-
-  /**
-   * Touch/pen fallback for row reordering. Mouse input keeps the existing
-   * HTML5 drag/drop path; touch pointers cannot reliably start a native drag,
-   * so the same grip drives a small pointer session and reuses moveTrack().
-   */
-  bindTouchReorder(grip, track, header) {
-    grip.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'mouse' || (event.button !== 0 && event.pointerType !== 'touch')) return;
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      const sourceRow = grip.closest('.seq-row');
-      const sourceId = sourceRow?.dataset.trackId || track.id;
-      const pointerId = event.pointerId;
-      let targetId = null;
-      let insertAfter = false;
-      let active = true;
-
-      try {
-        if (grip.setPointerCapture) grip.setPointerCapture(pointerId);
-      } catch (_) {
-        // Capture is an enhancement; elementFromPoint still tracks the finger.
-      }
-
-      header.classList.add('dragging');
-      document.body.classList.add('reordering-track');
-
-      const updateTarget = pointerEvent => {
-        this.clearDropIndicators();
-        const hit = document.elementFromPoint(pointerEvent.clientX, pointerEvent.clientY);
-        const row = hit && hit.closest ? hit.closest('.seq-row') : null;
-        targetId = row && row.dataset.trackId !== sourceId ? row.dataset.trackId : null;
-        insertAfter = false;
-        if (!row || !targetId) return;
-
-        const rect = row.getBoundingClientRect();
-        insertAfter = pointerEvent.clientY > rect.top + rect.height / 2;
-        row.classList.add(insertAfter ? 'drop-after' : 'drop-before');
-      };
-
-      let finish;
-      const cleanup = () => {
-        grip.removeEventListener('pointermove', onMove);
-        grip.removeEventListener('pointerup', onUp);
-        grip.removeEventListener('pointercancel', onCancel);
-        grip.removeEventListener('lostpointercapture', onLost);
-        header.classList.remove('dragging');
-        document.body.classList.remove('reordering-track');
-        this.clearDropIndicators();
-        try {
-          if (grip.hasPointerCapture && grip.hasPointerCapture(pointerId)) {
-            grip.releasePointerCapture(pointerId);
-          }
-        } catch (_) {}
-      };
-      const onMove = pointerEvent => {
-        if (!active || pointerEvent.pointerId !== pointerId) return;
-        pointerEvent.preventDefault();
-        updateTarget(pointerEvent);
-      };
-      const onUp = pointerEvent => finish(pointerEvent, true);
-      const onCancel = pointerEvent => finish(pointerEvent, false);
-      const onLost = pointerEvent => finish(pointerEvent, false);
-
-      finish = (pointerEvent, commit) => {
-        if (!active || pointerEvent.pointerId !== pointerId) return;
-        active = false;
-        const destination = targetId;
-        const after = insertAfter;
-        cleanup();
-        if (!commit || !destination) return;
-        if (this.state.moveTrack(sourceId, destination, after)) {
-          this.render();
-          const moved = this.state.getTrack(sourceId);
-          this.toast.show(`Reordered: ${moved ? moved.name : 'Track'}`);
-        }
-      };
-
-      grip.addEventListener('pointermove', onMove);
-      grip.addEventListener('pointerup', onUp);
-      grip.addEventListener('pointercancel', onCancel);
-      grip.addEventListener('lostpointercapture', onLost);
-      updateTarget(event);
-    });
-  }
-
-  bindRowReorder(row, track) {
-    const isTrackDrag = event => Boolean(
-      event.dataTransfer
-      && Array.from(event.dataTransfer.types || []).includes(TRACK_DRAG_TYPE),
-    );
-    const isAfter = event => {
-      const rect = row.getBoundingClientRect();
-      return event.clientY > rect.top + rect.height / 2;
-    };
-
-    row.addEventListener('dragover', event => {
-      if (!isTrackDrag(event)) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'move';
-      const after = isAfter(event);
-      row.classList.toggle('drop-before', !after);
-      row.classList.toggle('drop-after', after);
-    });
-    row.addEventListener('dragleave', () => {
-      row.classList.remove('drop-before', 'drop-after');
-    });
-    row.addEventListener('drop', event => {
-      if (!isTrackDrag(event)) return;
-      event.preventDefault();
-      row.classList.remove('drop-before', 'drop-after');
-      const sourceId = event.dataTransfer.getData(TRACK_DRAG_TYPE)
-        || event.dataTransfer.getData('text/plain');
-      if (!sourceId || sourceId === track.id) return;
-      if (this.state.moveTrack(sourceId, track.id, isAfter(event))) {
-        this.render();
-        const name = this.state.getTrack(sourceId) ? this.state.getTrack(sourceId).name : 'Track';
-        this.toast.show(`Reordered: ${name}`);
-      }
-    });
-  }
-
   buildPadsRow(track, pattern, totalSteps, groupSize) {
     const padsRow = createElement('div', { className: 'pads-row' });
     const rowKey = track.patternKey;
@@ -594,54 +434,11 @@ export class SequencerGrid {
     this.currentPlayheadStep = stepIndex;
   }
 
-  ensureVolumeDrawer() {
-    if (this.volumeDrawer) return this.volumeDrawer;
-    const drawer = document.createElement('div');
-    drawer.className = 'track-volume-drawer';
-    drawer.innerHTML = `
-      <div class="track-volume-drawer-inner">
-        <div class="track-volume-drawer-head">
-          <button type="button" class="track-volume-drawer-close" aria-label="Close volume">✕</button>
-          <span class="track-volume-drawer-title">Volume</span>
-        </div>
-        <div class="track-volume-drawer-body">
-          <input type="range" class="track-volume-drawer-slider" min="0" max="100" value="85" orient="vertical" aria-label="Track volume" />
-          <div class="track-volume-drawer-readout"><span class="track-volume-drawer-num">85</span>%</div>
-        </div>
-      </div>`;
-    document.body.appendChild(drawer);
-    drawer.addEventListener('click', e => { if (e.target === drawer) this.closeVolumeDrawer(); });
-    drawer.querySelector('.track-volume-drawer-close').addEventListener('click', () => this.closeVolumeDrawer());
-    const slider = drawer.querySelector('.track-volume-drawer-slider');
-    slider.addEventListener('input', e => {
-      if (!this.activeVolumeTrack) return;
-      const pct = Math.max(0, Math.min(100, Number(e.target.value)));
-      const vol = this.state.setTrackVolume(this.activeVolumeTrack.id, pct / 100);
-      const p = Math.round(vol * 100);
-      this.activeVolumeTrack.slider.value = String(p);
-      this.activeVolumeTrack.valueEl.textContent = `${p}%`;
-      const btnVal = this.activeVolumeTrack.btn.querySelector('.track-volume-btn-val');
-      if (btnVal) btnVal.textContent = `${p}%`;
-      drawer.querySelector('.track-volume-drawer-num').textContent = String(p);
-    });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') this.closeVolumeDrawer(); });
-    this.volumeDrawer = drawer;
-    return drawer;
-  }
+  ensureVolumeDrawer() { return this.trackVolumeDrawer.ensure(); }
 
   openVolumeDrawer(track, slider, valueEl, btn) {
-    const drawer = this.ensureVolumeDrawer();
-    this.activeVolumeTrack = { id: track.id, slider, valueEl, btn };
-    const pct = Math.round(getChannelVolume(this.state.workspace, track.id) * 100);
-    const ds = drawer.querySelector('.track-volume-drawer-slider');
-    ds.value = String(pct);
-    drawer.querySelector('.track-volume-drawer-num').textContent = String(pct);
-    drawer.querySelector('.track-volume-drawer-title').textContent = track.name || 'Volume';
-    drawer.classList.add('open');
+    this.trackVolumeDrawer.open(track, slider, valueEl, btn);
   }
 
-  closeVolumeDrawer() {
-    if (this.volumeDrawer) this.volumeDrawer.classList.remove('open');
-    this.activeVolumeTrack = null;
-  }
+  closeVolumeDrawer() { this.trackVolumeDrawer.close(); }
 }
