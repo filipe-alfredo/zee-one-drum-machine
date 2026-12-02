@@ -1,0 +1,22 @@
+# CODEOWNERS
+# Assigns ownership for security-sensitive and release-critical paths.
+# NOTE: This repository currently has a single maintainer. Owner-only CODEOWNERS
+# does not provide independent review when the same person authors changes.
+# Add trusted reviewers here when available.
+
+# GitHub workflows and automation
+/.github/workflows/ @filipe-alfredo
+/.github/dependabot.yml @filipe-alfredo
+
+# Dependency manifests and lockfiles
+/package.json @filipe-alfredo
+/package-lock.json @filipe-alfredo
+
+# Build/release/scripts and desktop packaging
+/scripts/** @filipe-alfredo
+/electron/** @filipe-alfredo
+/capacitor.config.json @filipe-alfredo
+
+# Security and governance documentation
+/docs/SECURITY.md @filipe-alfredo
+/docs/audit/** @filipe-alfredo
