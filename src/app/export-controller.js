@@ -68,11 +68,4 @@ export class ExportController {
     }
   }
 
-  exportWav() {
-    return this.exportAudio('pattern', 'wav');
-  }
-
-  exportLoopWav() {
-    return this.exportAudio('loop', 'wav');
-  }
 }
