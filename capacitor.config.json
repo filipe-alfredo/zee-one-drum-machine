@@ -1,0 +1,8 @@
+{
+  "appId": "com.zeeone.drummachine",
+  "appName": "ZeeOne Drum Machine",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
