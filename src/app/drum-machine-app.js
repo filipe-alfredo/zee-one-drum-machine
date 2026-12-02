@@ -378,14 +378,6 @@ export class DrumMachineApp {
     return this.exportController.exportAudio(kind, formatId);
   }
 
-  exportWav() {
-    return this.exportController.exportWav();
-  }
-
-  exportLoopWav() {
-    return this.exportController.exportLoopWav();
-  }
-
   removeSample(track) { this.kitActions.removeSample(track); }
 
   restoreCustomSamples(snapshot, runtimeSamples, message) { this.kitActions.restoreCustomSamples(snapshot, runtimeSamples, message); }
