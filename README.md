@@ -88,6 +88,9 @@ Full module map: [Architecture](docs/ARCHITECTURE.md).
 | [Export formats](docs/EXPORT_FORMATS.md) | WAV / MP3 / M4A, WhatsApp, file names |
 | [Sequencer](docs/SEQUENCER.md) | Steps, timing, arrangement rules |
 | [Audio engine](docs/AUDIO_ENGINE.md) | Synthesis, mixing, playback |
+| [DOM contracts](docs/DOM_CONTRACTS.md) | DOM ID/class contracts for UI work |
+| [WebView integration](docs/WEBVIEW_INTEGRATION.md) | Capacitor/WebView shell: audio unlock, persistence, offline |
+| [WebView release gate](docs/WEBVIEW_RELEASE_GATE.md) | Real-device checklist before release |
 | [Architecture](docs/ARCHITECTURE.md) | Module map, data flow, repository layout |
 | [Validation](docs/VALIDATION.md) | Test and browser harness results |
 | [Git flow](docs/GIT_FLOW.md) | Branching, PR and release flow |

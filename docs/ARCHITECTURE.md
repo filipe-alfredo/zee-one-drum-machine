@@ -14,15 +14,20 @@ The app is a static ES Module project with no framework, bundler, or runtime dep
   - `src/app/view-controller.js`: sidebar/topbar/loop layout state.
   - `src/app/playback-controller.js`: play/stop/preview and loop-mode playback switching.
   - `src/app/kit-actions-controller.js`: visibility preset, clear kit/all, sample remove/restore/unload.
+  - `src/app/undoable-actions.js`: capture/apply/undo snapshots for destructive kit/visibility/pattern actions.
+- Audio export pipeline:
+  - `src/audio/export-audio.js`: shared offline render + format dispatch.
+  - `src/audio/export-formats.js`: WAV/M4A/MP3 descriptors.
+  - `src/audio/instrument-renderers.js`: synthesis renderers per instrument.
 
 ## Layers
 
 | Layer | Main modules | Responsibility |
 | --- | --- | --- |
-| State | `src/state/app-state.js`, `src/state/workspace-*.js`, `src/state/workspace/*` | Workspace model, normalization, CRUD, undo snapshots, file persistence/handles. |
+| State | `src/state/app-state.js`, `src/state/workspace-model.js`, `src/state/workspace-file.js`, `src/state/workspace/*`, `src/state/*-operations.js` | Workspace model, normalization, CRUD, undo snapshots, file persistence/handles. |
 | Audio/timing | `src/audio/*`, `src/sequencer/*` | Web Audio engine, synthesis/sample playback, scheduler, mixer, offline render, WAV/M4A/MP3 encoding. |
 | Kits | `src/kits/*` | Instrument definitions, kit loading/decoding, sample cache, ZIP handling, sample data. |
-| UI | `src/ui/*` | DOM rendering/event handling. UI modules receive dependencies/callbacks; no storage logic. |
+| UI | `src/ui/*` | DOM rendering/event handling. UI modules receive dependencies/callbacks; no storage logic. Includes `src/ui/grid/*` submodules for track menu/reorder/volume drawer. |
 | Utils | `src/utils/*` | DOM helpers, clamping/IDs, file output/save targets. |
 
 ## Key flows
@@ -38,12 +43,12 @@ The app is a static ES Module project with no framework, bundler, or runtime dep
 ```text
 index.html      Static markup and module entry
 src/app.js      Bootstrap
-src/app/        App controllers and DrumMachineApp
-src/audio/      Engine, export, encoders, sample playback
+src/app/        App controllers and DrumMachineApp (+ undoable actions)
+src/audio/      Engine, export render/encoders, instrument renderers, sample playback
 src/sequencer/  Clock, sequencer, pattern/arrangement/mixer/factory patterns
 src/kits/       Instruments, kit loading, ZIP, sample data/cache
-src/state/      AppState, workspace file/desktop/handle helpers
-src/ui/         Grid, panels, dialogs, controls, templates
+src/state/      AppState, workspace file/model, operations, desktop/handle backends
+src/ui/         Grid, panels, dialogs, controls, templates, grid submodules
 src/utils/      DOM, helpers, file output
 styles/         CSS
 assets/         Fonts/icons/static assets
