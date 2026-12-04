@@ -24,13 +24,28 @@ const mimeTypes = new Map([
   ['.mp3', 'audio/mpeg'],
 ]);
 
+const ALLOWED_STATIC_PREFIXES = [
+  'index.html',
+  `styles${path.sep}`,
+  `src${path.sep}`,
+  `assets${path.sep}`,
+];
+const BLOCKED_STATIC_SEGMENTS = new Set(['.git', 'node_modules', 'electron', 'scripts', 'docs', 'tests']);
+
+function isAllowedStaticPath(resolved) {
+  if (resolved === root) return false;
+  if (!resolved.startsWith(root + path.sep)) return false;
+  const relative = path.relative(root, resolved);
+  const segments = relative.split(path.sep);
+  if (segments.some(segment => BLOCKED_STATIC_SEGMENTS.has(segment))) return false;
+  return ALLOWED_STATIC_PREFIXES.some(prefix => relative === prefix || relative.startsWith(prefix));
+}
+
 function resolveRequestPath(urlPath) {
   const decoded = decodeURIComponent(urlPath);
-  const relative = decoded.replace(/^\/+/, '');
+  const relative = decoded.replace(/^\/+/, '') || 'index.html';
   const resolved = path.resolve(root, relative || 'index.html');
-
-  // Prevent path traversal outside the project directory.
-  if (resolved !== root && !resolved.startsWith(root + path.sep)) return null;
+  if (!isAllowedStaticPath(resolved)) return null;
   return resolved;
 }
 
@@ -43,21 +58,20 @@ const server = createServer(async (request, response) => {
       return;
     }
 
-    let stats;
+    let data;
     try {
-      stats = await readFile(filePath);
+      data = await readFile(filePath);
     } catch (_) {
-      // Directory requests fall back to index.html.
-      filePath = path.join(filePath, 'index.html');
-      stats = await readFile(filePath);
+      response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+      return;
     }
 
     const contentType = mimeTypes.get(path.extname(filePath).toLowerCase()) || 'application/octet-stream';
     response.writeHead(200, {
       'Content-Type': contentType,
-      'Content-Length': stats.byteLength,
+      'Content-Length': data.byteLength,
     });
-    response.end(request.method === 'HEAD' ? undefined : stats);
+    response.end(request.method === 'HEAD' ? undefined : data);
   } catch (_) {
     response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
   }

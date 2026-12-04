@@ -28,15 +28,70 @@ const MIME_TYPES = new Map([
   ['.mp3', 'audio/mpeg'],
 ]);
 
+const ALLOWED_STATIC_PREFIXES = [
+  'index.html',
+  'styles' + path.sep,
+  'src' + path.sep,
+  'assets' + path.sep,
+];
+const BLOCKED_STATIC_SEGMENTS = new Set(['.git', 'node_modules', 'electron', 'scripts', 'docs', 'tests']);
+
 const pendingSaves = new Map();
+const authorizedWorkspacePaths = new Set();
 let staticServer = null;
 let mainWindow = null;
+
+function canonicalFilePath(filePath) {
+  if (typeof filePath !== 'string' || !filePath.trim()) return null;
+  return path.resolve(filePath);
+}
+
+function pathKey(filePath) {
+  const canonical = canonicalFilePath(filePath);
+  if (!canonical) return null;
+  return process.platform === 'win32' ? canonical.toLowerCase() : canonical;
+}
+
+function authorizeWorkspacePath(filePath) {
+  const key = pathKey(filePath);
+  if (key) authorizedWorkspacePaths.add(key);
+  return canonicalFilePath(filePath);
+}
+
+function isAuthorizedWorkspacePath(filePath) {
+  const key = pathKey(filePath);
+  return Boolean(key && authorizedWorkspacePaths.has(key));
+}
+
+function assertAuthorizedWorkspacePath(filePath, { extensions = null } = {}) {
+  const canonical = canonicalFilePath(filePath);
+  if (!canonical || !isAuthorizedWorkspacePath(canonical)) {
+    throw new Error('The requested file path is not authorized.');
+  }
+  if (Array.isArray(extensions) && extensions.length > 0) {
+    const ext = path.extname(canonical).toLowerCase();
+    const allowed = extensions.map(item => item.toLowerCase());
+    if (!allowed.includes(ext)) {
+      throw new Error('The requested file type is not allowed.');
+    }
+  }
+  return canonical;
+}
+
+function isAllowedStaticPath(resolved) {
+  if (resolved === ROOT) return false;
+  if (!resolved.startsWith(ROOT + path.sep)) return false;
+  const relative = path.relative(ROOT, resolved);
+  const segments = relative.split(path.sep);
+  if (segments.some(segment => BLOCKED_STATIC_SEGMENTS.has(segment))) return false;
+  return ALLOWED_STATIC_PREFIXES.some(prefix => relative === prefix || relative.startsWith(prefix));
+}
 
 function resolveRequestPath(urlPath) {
   const decoded = decodeURIComponent(urlPath);
   const relative = decoded.replace(/^\/+/, '') || 'index.html';
   const resolved = path.resolve(ROOT, relative);
-  if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) return null;
+  if (!isAllowedStaticPath(resolved)) return null;
   return resolved;
 }
 
@@ -127,13 +182,14 @@ function registerFileHandlers() {
 
     if (result.canceled || !result.filePath) return { canceled: true };
 
+    const authorizedPath = authorizeWorkspacePath(result.filePath);
     const requestId = `save_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-    pendingSaves.set(requestId, result.filePath);
+    pendingSaves.set(requestId, authorizedPath);
     return {
       canceled: false,
       requestId,
-      filePath: result.filePath,
-      name: path.basename(result.filePath),
+      filePath: authorizedPath,
+      name: path.basename(authorizedPath),
     };
   });
 
@@ -147,23 +203,27 @@ function registerFileHandlers() {
     });
     if (result.canceled || !result.filePaths.length) return { canceled: true };
 
-    const filePath = result.filePaths[0];
+    const filePath = authorizeWorkspacePath(result.filePaths[0]);
     return { canceled: false, filePath, name: path.basename(filePath) };
   });
 
   ipcMain.handle('zeeone:read-file', async (_event, options = {}) => {
-    if (typeof options.filePath !== 'string' || !options.filePath) {
-      throw new Error('No file path was supplied.');
-    }
-    return fs.readFile(options.filePath, 'utf8');
+    const filePath = assertAuthorizedWorkspacePath(options.filePath, { extensions: ['.json'] });
+    return fs.readFile(filePath, 'utf8');
   });
 
   ipcMain.handle('zeeone:write-file', async (_event, options = {}) => {
     const { requestId, data } = options;
-    const filePath = pendingSaves.get(requestId) || options.filePath;
-    if (typeof filePath !== 'string' || !filePath) {
-      throw new Error('The chosen save location is no longer available.');
+    let filePath;
+    let allowAnyAuthorizedExtension = false;
+    if (typeof requestId === 'string' && requestId) {
+      filePath = pendingSaves.get(requestId);
+      if (!filePath) throw new Error('The chosen save location is no longer available.');
+      allowAnyAuthorizedExtension = true;
+    } else {
+      filePath = options.filePath;
     }
+    filePath = assertAuthorizedWorkspacePath(filePath, { extensions: allowAnyAuthorizedExtension ? null : ['.json'] });
 
     const bytes = Buffer.from(data instanceof Uint8Array ? data : new Uint8Array(data));
     await fs.writeFile(filePath, bytes);
@@ -171,10 +231,16 @@ function registerFileHandlers() {
     return { saved: true, bytes: bytes.length };
   });
 
-  ipcMain.handle('zeeone:get-last-workspace', async () => readLastWorkspace());
+  ipcMain.handle('zeeone:get-last-workspace', async () => {
+    const last = await readLastWorkspace();
+    if (last && last.filePath) authorizeWorkspacePath(last.filePath);
+    return last;
+  });
 
-  ipcMain.handle('zeeone:set-last-workspace', async (_event, options = {}) =>
-    rememberLastWorkspace(options.filePath));
+  ipcMain.handle('zeeone:set-last-workspace', async (_event, options = {}) => {
+    const filePath = assertAuthorizedWorkspacePath(options.filePath, { extensions: ['.json'] });
+    return rememberLastWorkspace(filePath);
+  });
 }
 
 async function createWindow(url) {
