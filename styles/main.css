@@ -902,10 +902,16 @@
       cursor: not-allowed;
     }
 
-    .track-mini-btn--layers {
-      min-width: 38px;
-      font-size: 9px;
+    .track-mini-btn--text {
+      width: auto;
+      min-width: 24px;
       padding: 0 4px;
+      font-size: 9px;
+      line-height: 1;
+    }
+
+    .track-mini-btn--layers {
+      min-width: 22px;
     }
 
     .kit-slot-note {
