@@ -18,21 +18,28 @@ import { getChannelVolume, isChannelAudible } from './mixer.js';
  * playhead callback is supplied by the application.
  */
 export class Sequencer {
-  constructor({ audioEngine, state, kitManager, onStep = null, getScheduleSource = null }) {
+  constructor({ audioEngine, state, kitManager, onStep = null, getScheduleSource = null, onCueChange = null, onPatternCueApplied = null, onLoopRestartCueApplied = null }) {
     this.audioEngine = audioEngine;
     this.state = state;
     this.kitManager = kitManager;
     this.onStep = onStep;
     this.getScheduleSourceOverride = getScheduleSource;
+    this.onCueChange = onCueChange;
+    this.onPatternCueApplied = onPatternCueApplied;
+    this.onLoopRestartCueApplied = onLoopRestartCueApplied;
     this.playbackGeneration = 0;
     this.visualQueue = [];
     this.visualRafId = null;
+    this.armedPatternCueId = null;
+    this.armedLoopRestart = false;
+    this._lastAppliedPatternCueId = null;
 
     this.clock = new SchedulerClock({
       getCurrentTime: () => this.audioEngine.currentTime,
       getEvents: () => this.getScheduleSource().events(),
       getCycleDuration: () => this.getScheduleSource().duration(),
       onEvent: (event, nominalTime) => this.scheduleEvent(event, nominalTime),
+      onCycleWrap: (info) => this.handleCycleWrap(info),
     });
   }
 
@@ -102,6 +109,10 @@ export class Sequencer {
     this.clock.stop();
     this.playbackGeneration += 1;
     this.stopVisualLoop();
+    // Cancel any armed performance cues; stopped transport has no boundary.
+    this.armedPatternCueId = null;
+    this.armedLoopRestart = false;
+    if (typeof this.onCueChange === 'function') this.onCueChange(null);
     if (typeof this.onStep === 'function') this.onStep(0, true);
   }
 
@@ -116,6 +127,89 @@ export class Sequencer {
 
   ensureValidStep() {
     this.clock.ensureValidStep();
+  }
+
+  isArrangementPlaybackActive() {
+    const arrangement = this.state.workspace && this.state.workspace.arrangement;
+    return Boolean(arrangement && arrangement.enabled) && typeof this.getScheduleSourceOverride !== 'function';
+  }
+
+  isPatternPlaybackActive() {
+    return !this.isArrangementPlaybackActive() && typeof this.getScheduleSourceOverride !== 'function';
+  }
+
+  getArmedCue() {
+    if (this.armedPatternCueId) return { type: 'pattern', patternId: this.armedPatternCueId };
+    if (this.armedLoopRestart) return { type: 'loopRestart' };
+    return null;
+  }
+
+  notifyCueChange() {
+    if (typeof this.onCueChange === 'function') this.onCueChange(this.getArmedCue());
+  }
+
+  armPatternCue(patternId) {
+    if (!patternId) return false;
+    this.armedPatternCueId = patternId;
+    this.armedLoopRestart = false;
+    this.notifyCueChange();
+    return true;
+  }
+
+  armLoopRestartCue() {
+    this.armedLoopRestart = true;
+    this.armedPatternCueId = null;
+    this.notifyCueChange();
+    return true;
+  }
+
+  cancelCue() {
+    const had = Boolean(this.armedPatternCueId || this.armedLoopRestart);
+    this.armedPatternCueId = null;
+    this.armedLoopRestart = false;
+    if (had) this.notifyCueChange();
+    return had;
+  }
+
+  handleCycleWrap(_info) {
+    // Ignore cues during preview/special override.
+    if (typeof this.getScheduleSourceOverride === 'function') return;
+
+    if (this.armedPatternCueId) {
+      // Only apply in pattern mode.
+      const arrangement = this.state.workspace && this.state.workspace.arrangement;
+      if (!(arrangement && arrangement.enabled)) {
+        const targetId = this.armedPatternCueId;
+        this.armedPatternCueId = null;
+        // Select pattern; caller (app) will refresh via onCueChange + selection hook.
+        const selected = this.state.selectPattern(targetId);
+        this.notifyCueChange();
+        if (selected && typeof this.onCueChange === 'function') {
+          // onCueChange already fired; app can also listen via a separate hook.
+        }
+        // expose applied target for app through a property read on next tick
+        this._lastAppliedPatternCueId = targetId;
+        if (typeof this.onPatternCueApplied === 'function') this.onPatternCueApplied(targetId);
+        return;
+      }
+      // If we got here, arrangement is enabled: cue is invalid.
+      this.armedPatternCueId = null;
+      this.notifyCueChange();
+      return;
+    }
+
+    if (this.armedLoopRestart) {
+      const arrangement = this.state.workspace && this.state.workspace.arrangement;
+      if (arrangement && arrangement.enabled) {
+        this.armedLoopRestart = false;
+        this.notifyCueChange();
+        if (typeof this.onLoopRestartCueApplied === 'function') this.onLoopRestartCueApplied();
+      } else {
+        // Not in loop mode anymore; cancel.
+        this.armedLoopRestart = false;
+        this.notifyCueChange();
+      }
+    }
   }
 
   scheduleEvent(event, nominalStepTime) {

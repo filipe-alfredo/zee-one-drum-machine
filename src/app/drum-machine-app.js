@@ -4,6 +4,7 @@ import { AudioEngine } from '../audio/audio-engine.js';
 import { ExportController } from './export-controller.js';
 import { ViewController } from './view-controller.js';
 import { PlaybackController } from './playback-controller.js';
+import { PerformanceController } from './performance-controller.js';
 import { KitActionsController } from './kit-actions-controller.js';
 import { KitManager } from '../kits/kit-manager.js';
 import { dataUrlToBytes } from '../kits/sample-data.js';
@@ -89,6 +90,18 @@ export class DrumMachineApp {
       toast: this.toast,
     });
 
+    this.performance = new PerformanceController({
+      state: this.state,
+      sequencer: this.sequencer,
+      toast: this.toast,
+    });
+    this.sequencer.onCueChange = () => this.refreshPerformanceUI();
+    this.sequencer.onPatternCueApplied = (patternId) => this.afterPatternCueApplied(patternId);
+    this.sequencer.onLoopRestartCueApplied = () => {
+      this.toast.show('Loop restarted from the beginning');
+      this.refreshPerformanceUI();
+    };
+
     this.grid = new SequencerGrid({
       state: this.state,
       kitManager: this.kitManager,
@@ -107,17 +120,19 @@ export class DrumMachineApp {
       toast: this.toast,
       confirmDialog: this.confirmDialog,
       itemEditor: this.itemEditor,
-      onPatternSelected: (pattern, hiddenTracks) => this.afterPatternSelected(pattern, hiddenTracks),
+      onPatternSelected: (pattern, hiddenTracks) => this.handlePatternSelectionRequest(pattern.id, hiddenTracks),
       onGeneratePattern: () => this.openGeneratePatternDialog(),
       onChange: () => this.refreshWorkspaceUI(),
+      performance: this.performance,
     });
 
     this.loopPanel = new LoopPanel({
       state: this.state,
       toast: this.toast,
-      confirmDialog: this.confirmDialog,
       onLoopModeChanged: () => this.afterLoopModeChanged(),
       onExportWav: () => this.promptExport('loop'),
+      onRowEdited: (rowId) => this.performance.setLastEditedLoopRowId(rowId),
+      onCueLoopRestart: () => this.handleLoopRestartCue(),
       onToggleCollapse: () => this.toggleLoopPanel(),
       onToggleMaximize: () => this.toggleLoopMaximize(),
       onPreviewPattern: (pattern, shouldPlay) => this.setPatternPreview(pattern, shouldPlay),
@@ -163,6 +178,9 @@ export class DrumMachineApp {
     this.controls = new Controls({
       onPlayToggle: () => this.togglePlayback(),
       onStop: () => this.stopPlayback(),
+      onTogglePerformance: (enabled) => this.handlePerformanceToggle(enabled),
+      onTapTempo: () => this.handleTapTempo(),
+      onCancelCue: () => this.handleCancelCue(),
       onTempoChange: value => this.changeTempo(value),
       onTimeSignatureChange: value => this.changeTimeSignature(value),
       onSwingChange: value => this.changeSwing(value),
@@ -186,6 +204,10 @@ export class DrumMachineApp {
     });
     this.view.bind({ controls: this.controls, loopPanel: this.loopPanel });
     this.playback.bind({ controls: this.controls });
+    this.performance.bind({
+      onStateChanged: () => this.refreshPerformanceUI(),
+      onPatternSelected: (patternId) => this.selectPatternImmediate(patternId),
+    });
 
     this.startup = new StartupDialog({
       onNewProject: () => this.startNewProject(),
@@ -401,9 +423,95 @@ export class DrumMachineApp {
     this.controls.setGroovePreset(pattern ? getGroovePresetId(pattern.swing, pattern.humanize) : 'straight');
     this.controls.setGlobalVolume(this.state.workspace.globalVolume);
     this.controls.setPlaying(this.sequencer.isPlaying);
+    this.refreshPerformanceUI();
     this.patternsPanel.render();
     this.grid.render();
     this.loopPanel.render();
+  }
+
+  refreshPerformanceUI() {
+    if (this.controls && typeof this.controls.setPerformanceState === 'function') {
+      this.controls.setPerformanceState({
+        enabled: this.state.isPerformanceEnabled(),
+        cue: this.sequencer.getArmedCue(),
+      });
+    }
+    if (this.patternsPanel && typeof this.patternsPanel.renderPerformance === 'function') {
+      this.patternsPanel.renderPerformance();
+    }
+    if (this.loopPanel && typeof this.loopPanel.setPerformanceState === 'function') {
+      this.loopPanel.setPerformanceState({
+        enabled: this.state.isPerformanceEnabled(),
+        cue: this.sequencer.getArmedCue(),
+      });
+    }
+  }
+
+  handlePerformanceToggle(enabled) {
+    const next = this.performance.setEnabled(enabled);
+    this.toast.show(next ? 'Performance mode on' : 'Performance mode off');
+    this.refreshWorkspaceUI();
+  }
+
+  handleTapTempo() {
+    const bpm = this.performance.tap(Date.now());
+    if (bpm === null) {
+      if (this.state.isPerformanceEnabled()) this.toast.show('Tap again to set tempo');
+      return;
+    }
+    // applyTapTempoBpm already persisted + notified; refresh UI.
+    this.refreshWorkspaceUI();
+    this.toast.show(`Tempo: ${bpm} BPM`);
+  }
+
+  handleCancelCue() {
+    const canceled = this.performance.cancelCue();
+    if (canceled) this.toast.show('Cue canceled');
+    this.refreshPerformanceUI();
+  }
+
+  handleLoopRestartCue() {
+    const result = this.performance.armLoopRestart();
+    if (result.armed) this.toast.show('Loop restart cued for next cycle');
+    else if (result.canceled) this.toast.show('Loop restart cue canceled');
+    this.refreshPerformanceUI();
+  }
+
+  handlePatternSelectionRequest(patternId) {
+    const pattern = this.state.getPattern(patternId);
+    if (!pattern) return;
+    const hiddenTracks = this.state.getHiddenTracksForPattern(pattern);
+    const result = this.performance.requestPatternSelection(patternId);
+    if (result.armed) {
+      this.toast.show(`Cue: "${pattern.name}" at next bar`);
+      this.refreshPerformanceUI();
+      return;
+    }
+    if (result.canceled) {
+      this.toast.show('Pattern cue canceled');
+      this.refreshPerformanceUI();
+      return;
+    }
+    // immediate apply handled via callback -> selectPatternImmediate; but callback may also be used.
+    if (result.applied) {
+      // onPatternSelected callback already invoked by controller; nothing else.
+      // But ensure hiddenTracks prompt logic runs (selectPatternImmediate handles it).
+    }
+  }
+
+  selectPatternImmediate(patternId) {
+    const hiddenTracks = this.state.getHiddenTracksForPattern(this.state.getPattern(patternId));
+    const selected = this.state.selectPattern(patternId);
+    if (!selected) return;
+    this.afterPatternSelected(selected, hiddenTracks);
+  }
+
+  afterPatternCueApplied(patternId) {
+    // Cue applied at cycle boundary by sequencer; state already selected.
+    const pattern = this.state.getPattern(patternId) || this.state.activePattern;
+    if (!pattern) return;
+    this.refreshWorkspaceUI();
+    this.toast.show(`Now playing: "${pattern.name}"`);
   }
 
   refreshAllUI() {

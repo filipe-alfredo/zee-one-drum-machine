@@ -179,6 +179,7 @@ export function removeGeneratedPattern(state, { patternId, previousActivePattern
 
   state.workspace.patterns = state.workspace.patterns.filter(item => item.id !== patternId);
   removePatternFromArrangement(state.arrangement, patternId);
+  if (typeof state.removePatternFromSetlists === 'function') state.removePatternFromSetlists(patternId);
 
   const fallbackActiveId = state.workspace.patterns.some(item => item.id === previousActivePatternId)
     ? previousActivePatternId
@@ -224,6 +225,7 @@ export function deletePattern(state, patternId) {
 
   state.workspace.patterns = state.workspace.patterns.filter(item => item.id !== patternId);
   removePatternFromArrangement(state.arrangement, patternId);
+  if (typeof state.removePatternFromSetlists === 'function') state.removePatternFromSetlists(patternId);
   if (state.workspace.activePatternId === patternId) {
     state.workspace.activePatternId = state.workspace.patterns[0].id;
     syncPatternTracks(state, state.activePattern);

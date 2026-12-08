@@ -276,6 +276,59 @@ export function tracksFromKits(kits) {
   });
 }
 
+export function createDefaultPerformance() {
+  return {
+    enabled: false,
+    activeSetlistId: 'setlist_default',
+    setlists: [
+      {
+        id: 'setlist_default',
+        name: 'Setlist 1',
+        items: [],
+      },
+    ],
+  };
+}
+
+export function normalizePerformance(raw, patterns) {
+  const fallback = createDefaultPerformance();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback;
+  const validPatternIds = new Set((Array.isArray(patterns) ? patterns : []).map(p => p.id));
+  const seenSetlistIds = new Set();
+  const setlists = [];
+  const rawSetlists = Array.isArray(raw.setlists) ? raw.setlists : [];
+  for (const rawSetlist of rawSetlists) {
+    if (!rawSetlist || typeof rawSetlist !== 'object' || Array.isArray(rawSetlist)) continue;
+    let id = typeof rawSetlist.id === 'string' && rawSetlist.id ? rawSetlist.id : createId('setl');
+    while (seenSetlistIds.has(id)) id = createId('setl');
+    seenSetlistIds.add(id);
+    const name = typeof rawSetlist.name === 'string' && rawSetlist.name.trim()
+      ? rawSetlist.name.slice(0, 120)
+      : `Setlist ${setlists.length + 1}`;
+    const seenItemIds = new Set();
+    const items = [];
+    for (const rawItem of Array.isArray(rawSetlist.items) ? rawSetlist.items : []) {
+      if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) continue;
+      const patternId = typeof rawItem.patternId === 'string' ? rawItem.patternId : '';
+      if (!patternId || !validPatternIds.has(patternId)) continue;
+      let itemId = typeof rawItem.id === 'string' && rawItem.id ? rawItem.id : createId('sli');
+      while (seenItemIds.has(itemId)) itemId = createId('sli');
+      seenItemIds.add(itemId);
+      items.push({ id: itemId, patternId });
+    }
+    setlists.push({ id, name, items });
+  }
+  if (setlists.length === 0) return { ...fallback, enabled: Boolean(raw.enabled) };
+  const activeSetlistId = setlists.some(s => s.id === raw.activeSetlistId)
+    ? raw.activeSetlistId
+    : setlists[0].id;
+  return {
+    enabled: Boolean(raw.enabled),
+    activeSetlistId,
+    setlists,
+  };
+}
+
 export function createDefaultWorkspace() {
   const groups = [
     { id: 'grp_default', name: 'Default', collapsed: false, hidden: false, isFactory: true },
@@ -311,6 +364,7 @@ export function createDefaultWorkspace() {
     patterns,
     kits: createDefaultKits(),
     arrangement: createDefaultArrangement(),
+    performance: createDefaultPerformance(),
   };
 
   for (const track of tracksFromKits(workspace.kits)) {
@@ -428,5 +482,6 @@ export function normalizeWorkspace(data) {
     patterns,
     kits,
     arrangement: normalizeArrangement(data.arrangement, patterns),
+    performance: normalizePerformance(data.performance, patterns),
   };
 }

@@ -24,6 +24,8 @@ export class LoopPanel {
     onToggleCollapse,
     onToggleMaximize,
     onPreviewPattern,
+    onRowEdited,
+    onCueLoopRestart,
   }) {
     this.state = state;
     this.toast = toast;
@@ -32,12 +34,15 @@ export class LoopPanel {
     this.onToggleCollapse = onToggleCollapse || (() => {});
     this.onToggleMaximize = onToggleMaximize || (() => {});
     this.onPreviewPattern = onPreviewPattern || (() => Promise.resolve(false));
+    this.onRowEdited = onRowEdited || (() => {});
+    this.onCueLoopRestart = onCueLoopRestart || (() => {});
 
     this.panel = byId('loopPanel');
     this.toggleButton = byId('btnToggleLoopPanel');
     this.maximizeButton = byId('btnMaximizeLoopPanel');
     this.modeButton = byId('btnLoopMode');
     this.addButton = byId('btnAddLoopPattern');
+    this.cueStartButton = byId('btnCueLoopStart');
     this.clearButton = byId('btnClearLoop');
     this.exportButton = byId('btnExportLoop');
     this.grid = byId('loopGrid');
@@ -51,6 +56,7 @@ export class LoopPanel {
     this.previewPatternId = null;
     this.pickerSelection = new Set();
     this.currentKey = '';
+    this._perfState = { enabled: false, cue: null };
 
     this.bindEvents();
   }
@@ -67,6 +73,9 @@ export class LoopPanel {
     });
 
     this.addButton.addEventListener('click', () => this.openPicker());
+    if (this.cueStartButton) {
+      this.cueStartButton.addEventListener('click', () => this.onCueLoopRestart());
+    }
     byId('closeLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
     byId('cancelLoopPatternModalBtn').addEventListener('click', () => this.closePicker());
     this.pickerAccept.addEventListener('click', () => this.addSelectedPatterns());
@@ -213,6 +222,26 @@ export class LoopPanel {
     this.maximizeButton.classList.toggle('is-maximized', isMaximized);
   }
 
+  setPerformanceState({ enabled = false, cue = null } = {}) {
+    this._perfState = { enabled: Boolean(enabled), cue: cue || null };
+    this._applyPerformanceState();
+  }
+
+  _applyPerformanceState() {
+    if (!this.cueStartButton) return;
+    const { enabled, cue } = this._perfState || { enabled: false, cue: null };
+    const loopMode = Boolean(this.state.arrangement && this.state.arrangement.enabled);
+    const armed = Boolean(cue && cue.type === 'loopRestart');
+    this.cueStartButton.disabled = !enabled || !loopMode;
+    this.cueStartButton.classList.toggle('is-armed', armed);
+    this.cueStartButton.textContent = armed ? 'Cue Armed' : 'Cue Start';
+    this.cueStartButton.title = !enabled
+      ? 'Enable Performance mode to cue loop restart'
+      : (!loopMode
+        ? 'Enable Loop mode to cue loop restart'
+        : (armed ? 'Cancel loop restart cue' : 'Cue jump to loop start at next cycle boundary'));
+  }
+
   render() {
     const arrangement = this.state.arrangement;
     const patterns = this.state.workspace.patterns;
@@ -238,6 +267,8 @@ export class LoopPanel {
     this.meta.textContent = `${rows} rows • ${blocks} blocks • ${beats} beats`;
 
     this.renderTimeline(arrangement, patternById);
+    // keep last perf state (app calls refreshPerformanceUI explicitly)
+    this._applyPerformanceState();
   }
 
   renderTimeline(arrangement, patternById) {
@@ -295,10 +326,12 @@ export class LoopPanel {
       attributes: { type: 'number', min: '40', max: '240', value: String(row.bpm), title: `BPM for ${name}`, 'aria-label': `BPM for ${name}` },
     });
     bpm.addEventListener('change', event => {
+      this.onRowEdited(row.id);
       const value = this.state.setLoopRowBpm(row.id, event.target.value);
       event.target.value = String(value);
       this.render();
     });
+    bpm.addEventListener('focus', () => this.onRowEdited(row.id));
     label.appendChild(bpm);
 
     const remove = createElement('button', {
@@ -340,6 +373,7 @@ export class LoopPanel {
   }
 
   toggleCell(rowId, beat) {
+    this.onRowEdited(rowId);
     const result = this.state.toggleLoopBlock(rowId, beat);
     if (!result) {
       this.toast.show('That cell could not be painted');
