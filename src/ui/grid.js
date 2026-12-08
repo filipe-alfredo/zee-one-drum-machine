@@ -258,15 +258,15 @@ export class SequencerGrid {
       dataset: { act: 'solo' },
     });
     const addLayerButton = createElement('button', {
-      className: 'track-mini-btn' + (atLayerLimit ? ' is-disabled' : ''),
-      text: 'Add layer…',
+      className: 'track-mini-btn track-mini-btn--text' + (atLayerLimit ? ' is-disabled' : ''),
+      text: '+L',
       title: atLayerLimit ? `Maximum 4 sources reached for ${track.name}` : `Add sample layer to ${track.name}`,
       dataset: { act: 'add-layer' },
       attributes: atLayerLimit ? { 'aria-disabled': 'true' } : {},
     });
     const layersButton = createElement('button', {
-      className: 'track-mini-btn track-mini-btn--layers',
-      text: `Layers… (${layerCount}/4)`,
+      className: 'track-mini-btn track-mini-btn--text track-mini-btn--layers',
+      text: `L${layerCount}`,
       title: `Manage layers for ${track.name} (${sourceCount}/4 sources)`,
       dataset: { act: 'layers' },
     });
