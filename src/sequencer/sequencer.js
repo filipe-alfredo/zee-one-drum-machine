@@ -3,7 +3,13 @@ import {
   getArrangementEvents,
 } from './arrangement.js';
 import { SchedulerClock } from './clock.js';
-import { getStepCountForSig, getStepDurationSec } from './pattern.js';
+import {
+  getHumanizeSigned,
+  getHumanizedGainMultiplier,
+  getStepCountForSig,
+  getStepDurationSec,
+  getSwingOffsetForStep,
+} from './pattern.js';
 import { getChannelVolume, isChannelAudible } from './mixer.js';
 
 /**
@@ -118,6 +124,14 @@ export class Sequencer {
 
     if (pattern) {
       const trackLayers = (workspace.kits && workspace.kits.trackLayers) || {};
+      const eventBpm = Number(event.bpm) || pattern.bpm;
+      const stepDurationSec = getStepDurationSec(eventBpm);
+      const swingOffset = getSwingOffsetForStep(event.stepIndex, pattern.swing, stepDurationSec);
+      const audioTime = nominalStepTime + swingOffset;
+      const occurrenceKey = event.source === 'loop'
+        ? `row:${event.rowId || ''}:block:${event.blockId || ''}`
+        : `cycle:${this.clock.cycleIndex}`;
+
       for (const track of this.state.tracks) {
         const row = pattern.grid[track.patternKey];
         if (!row || !row[event.stepIndex]) continue;
@@ -130,21 +144,28 @@ export class Sequencer {
         const hasPlayableLayer = layers.some(layer => !layer.muted && this.kitManager.getBuffer(layer.sampleId));
         if (!hasBase && !hasPlayableLayer) continue;
 
-        const actualAudioTime = Math.max(this.audioEngine.currentTime, nominalStepTime);
+        const signed = getHumanizeSigned({
+          patternId: pattern.id,
+          trackKey: track.patternKey,
+          stepIndex: event.stepIndex,
+          occurrenceKey,
+        });
+        const humanGainMul = getHumanizedGainMultiplier(pattern.humanize, signed);
+        const actualAudioTime = Math.max(this.audioEngine.currentTime, audioTime);
         if (hasBase) {
           this.audioEngine.play(
             track.id,
             actualAudioTime,
             buffer,
             track.legacyInstrumentId,
-            trackGain,
+            trackGain * humanGainMul,
           );
         }
         for (const layer of layers) {
           if (!layer || layer.muted) continue;
           const layerBuffer = this.kitManager.getBuffer(layer.sampleId);
           if (!layerBuffer) continue;
-          const gain = trackGain * (Math.max(0, Math.min(100, Number(layer.gain) || 0)) / 100);
+          const gain = trackGain * (Math.max(0, Math.min(100, Number(layer.gain) || 0)) / 100) * humanGainMul;
           this.audioEngine.play(track.id, actualAudioTime, layerBuffer, '', gain);
         }
       }

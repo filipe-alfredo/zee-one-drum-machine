@@ -23,6 +23,8 @@ import {
   getStepCountForSig,
   isValidTimeSignature,
   normalizeGrid,
+  normalizeHumanize,
+  normalizeSwing,
   resizeGrid,
 } from '../sequencer/pattern.js';
 import { clampBpm, clampVolume, createId } from '../utils/helpers.js';
@@ -289,6 +291,8 @@ export function createDefaultWorkspace() {
       name: factoryPattern.name,
       bpm: factoryPattern.bpm,
       timeSignature,
+      swing: 0,
+      humanize: 0,
       grid: buildGridFromHits(factoryPattern.hits, totalSteps),
     };
   });
@@ -376,6 +380,8 @@ export function normalizeWorkspace(data) {
       name: String(rawPattern.name || 'Pattern'),
       bpm: clampBpm(rawPattern.bpm),
       timeSignature,
+      swing: normalizeSwing(rawPattern.swing),
+      humanize: normalizeHumanize(rawPattern.humanize),
       grid: normalizeGrid(rawPattern.grid, totalSteps),
     });
   }

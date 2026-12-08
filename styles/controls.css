@@ -521,6 +521,86 @@
       border-color: var(--orange-primary);
     }
 
+    .control-box--groove {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 56px;
+      height: auto;
+      padding: 8px 10px;
+      flex-wrap: wrap;
+    }
+
+    .groove-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .groove-field--preset {
+      gap: 6px;
+    }
+
+    .groove-field-label {
+      font-family: "Rajdhani", sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .groove-select {
+      min-width: 132px;
+      width: 132px;
+    }
+
+    .groove-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .groove-range {
+      width: 88px;
+      min-width: 72px;
+    }
+
+    .groove-num {
+      width: 52px;
+      min-width: 52px;
+    }
+
+    .groove-unit {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      min-width: 10px;
+    }
+
+    @media (max-width: 860px) {
+      .control-box--groove {
+        align-items: flex-start;
+      }
+      .groove-field {
+        flex: 1 1 100%;
+        justify-content: space-between;
+      }
+      .groove-field--preset {
+        justify-content: flex-start;
+      }
+      .groove-readout {
+        flex: 1 1 auto;
+      }
+      .groove-range {
+        width: 100%;
+        flex: 1 1 60px;
+        min-width: 50px;
+      }
+    }
+
 /* Left Sidebar: Grouped Patterns */
     .patterns-sidebar {
       width: var(--sidebar-width, 315px);

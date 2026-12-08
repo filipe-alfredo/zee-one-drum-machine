@@ -262,6 +262,14 @@ export class AppState {
     return patternOps.setBpm(this, value);
   }
 
+  setSwing(value) {
+    return patternOps.setSwing(this, value);
+  }
+
+  setHumanize(value) {
+    return patternOps.setHumanize(this, value);
+  }
+
   setTimeSignature(value) {
     return patternOps.setTimeSignature(this, value);
   }

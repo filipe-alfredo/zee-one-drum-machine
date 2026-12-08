@@ -1,4 +1,5 @@
 import { byId, qs } from '../utils/dom.js';
+import { getGroovePresetId, GROOVE_PRESETS } from '../sequencer/pattern.js';
 import { AudioEngine } from '../audio/audio-engine.js';
 import { ExportController } from './export-controller.js';
 import { ViewController } from './view-controller.js';
@@ -158,6 +159,9 @@ export class DrumMachineApp {
       onStop: () => this.stopPlayback(),
       onTempoChange: value => this.changeTempo(value),
       onTimeSignatureChange: value => this.changeTimeSignature(value),
+      onSwingChange: value => this.changeSwing(value),
+      onHumanizeChange: value => this.changeHumanize(value),
+      onGroovePresetChange: value => this.applyGroovePreset(value),
       onGlobalVolumeChange: value => this.changeGlobalVolume(value),
       onClearKit: () => this.clearKit(),
       onClearAll: () => this.clearAll(),
@@ -319,6 +323,9 @@ export class DrumMachineApp {
     const pattern = this.state.activePattern;
     this.controls.setTempo(pattern ? pattern.bpm : 100);
     this.controls.setTimeSignature(pattern ? pattern.timeSignature : '4/4');
+    this.controls.setSwing(pattern ? pattern.swing : 0);
+    this.controls.setHumanize(pattern ? pattern.humanize : 0);
+    this.controls.setGroovePreset(pattern ? getGroovePresetId(pattern.swing, pattern.humanize) : 'straight');
     this.controls.setGlobalVolume(this.state.workspace.globalVolume);
     this.controls.setPlaying(this.sequencer.isPlaying);
     this.patternsPanel.render();
@@ -363,6 +370,43 @@ export class DrumMachineApp {
     this.grid.render();
     this.loopPanel.render();
     this.toast.show(`Time Signature: ${result.timeSignature} (${result.totalSteps} steps)`);
+  }
+
+  syncGrooveControls() {
+    const pattern = this.state.activePattern;
+    const swing = pattern ? pattern.swing : 0;
+    const humanize = pattern ? pattern.humanize : 0;
+    this.controls.setSwing(swing);
+    this.controls.setHumanize(humanize);
+    this.controls.setGroovePreset(getGroovePresetId(swing, humanize));
+    if (this.grid && typeof this.grid.updateHeaderMeta === 'function') {
+      this.grid.updateHeaderMeta();
+    }
+  }
+
+  changeSwing(value) {
+    this.state.setSwing(value);
+    this.syncGrooveControls();
+  }
+
+  changeHumanize(value) {
+    this.state.setHumanize(value);
+    this.syncGrooveControls();
+  }
+
+  applyGroovePreset(presetId) {
+    if (presetId === 'custom') {
+      this.syncGrooveControls();
+      return;
+    }
+    const preset = GROOVE_PRESETS.find(item => item.id === presetId);
+    if (!preset) {
+      this.syncGrooveControls();
+      return;
+    }
+    this.state.setSwing(preset.swing);
+    this.state.setHumanize(preset.humanize);
+    this.syncGrooveControls();
   }
 
   changeGlobalVolume(value) {

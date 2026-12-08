@@ -257,3 +257,62 @@ test('MIDI export remains one note per hit per track when track layers exist', (
   assert.equal(noteOffs.length, 1);
   assert.deepEqual(noteOns.map(e => e.note), [36]);
 });
+
+test('pattern MIDI export applies swing timing and deterministic humanize velocity', () => {
+  const pattern = {
+    id: 'pat_groove',
+    name: 'Groove',
+    bpm: 120,
+    timeSignature: '4/4',
+    swing: 50,
+    humanize: 20,
+    grid: {
+      kick: [false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false],
+    },
+  };
+  const workspace = { visibleTracks: { kick: true }, muted: {}, solo: {}, globalVolume: 0.85 };
+  const tracks = [{ id: 'kick', name: 'Kick', kind: 'synth', sampleId: null, legacyInstrumentId: 'kick', patternKey: 'kick' }];
+
+  const events = parseTrackEvents(buildMidiFileForPattern({ pattern, workspace, tracks }));
+  const noteOns = events.filter(event => event.type === 'noteOn');
+  assert.equal(noteOns.length, 1);
+  // step 2 is swung: 0.25s + (0.5*0.125s) = 0.3125s => 300 ticks at 120 BPM / PPQ 480
+  assert.equal(noteOns[0].tick, 300);
+  assert.ok(noteOns[0].velocity >= 94 && noteOns[0].velocity <= 106);
+  assert.notEqual(noteOns[0].velocity, 0);
+
+  // deterministic: same input => same output
+  const events2 = parseTrackEvents(buildMidiFileForPattern({ pattern, workspace, tracks }));
+  const noteOns2 = events2.filter(event => event.type === 'noteOn');
+  assert.equal(noteOns2[0].tick, 300);
+  assert.equal(noteOns2[0].velocity, noteOns[0].velocity);
+
+  // humanize 0 keeps velocity 100
+  const straight = { ...pattern, swing: 0, humanize: 0 };
+  const straightOns = parseTrackEvents(buildMidiFileForPattern({ pattern: straight, workspace, tracks }))
+    .filter(event => event.type === 'noteOn');
+  assert.equal(straightOns[0].tick, 240);
+  assert.equal(straightOns[0].velocity, 100);
+});
+
+test('loop MIDI export applies swing and humanize using row/block occurrence', () => {
+  const pattern = {
+    id: 'p1', name: 'A', bpm: 100, timeSignature: '4/4', swing: 50, humanize: 20,
+    grid: { kick: [false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false] },
+  };
+  const arrangement = {
+    enabled: true,
+    timelineBeats: 32,
+    rows: [
+      { id: 'r1', patternId: 'p1', bpm: 120, blocks: [{ id: 'b1', start: 0, beats: 4 }] },
+    ],
+  };
+  const workspace = { visibleTracks: { kick: true }, muted: {}, solo: {} };
+  const tracks = [{ id: 'kick', name: 'Kick', kind: 'synth', sampleId: null, legacyInstrumentId: 'kick', patternKey: 'kick' }];
+  const ons = parseTrackEvents(buildMidiFileForLoop({ arrangement, patterns: [pattern], workspace, tracks }))
+    .filter(event => event.type === 'noteOn');
+  assert.equal(ons.length, 1);
+  // 120 BPM row: step 2 nominal 0.25s, swing 50% of 0.125s => +0.0625s = 0.3125s. Ref 120 BPM => 300 ticks.
+  assert.equal(ons[0].tick, 300);
+  assert.ok(ons[0].velocity >= 94 && ons[0].velocity <= 106);
+});

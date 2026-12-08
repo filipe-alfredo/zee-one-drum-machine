@@ -6,7 +6,13 @@ import {
 } from '../sequencer/arrangement.js';
 import { renderInstrumentSound } from './sample-player.js';
 import { INSTRUMENTS } from '../kits/instruments.js';
-import { getStepCountForSig, getStepDurationSec } from '../sequencer/pattern.js';
+import {
+  getHumanizeSigned,
+  getHumanizedGainMultiplier,
+  getStepCountForSig,
+  getStepDurationSec,
+  getSwingOffsetForStep,
+} from '../sequencer/pattern.js';
 import { getChannelVolume, getGlobalVolume, isChannelAudible } from '../sequencer/mixer.js';
 
 function getCustomBuffer(customBuffers, trackId) {
@@ -84,6 +90,13 @@ async function renderEventsToAudio({
     const pattern = event.pattern;
     if (!pattern) continue;
 
+    const eventBpm = Number(event.bpm) || pattern.bpm;
+    const stepDurationSec = getStepDurationSec(eventBpm);
+    const swingOffset = getSwingOffsetForStep(event.stepIndex, pattern.swing, stepDurationSec);
+    const occurrenceKey = (event.rowId && event.blockId)
+      ? `row:${event.rowId}:block:${event.blockId}`
+      : (event.occurrenceKey || 'export:0');
+
     for (const track of activeTracks) {
       if (!isChannelAudible(workspace, track.id)) continue;
       const row = pattern.grid[track.patternKey];
@@ -96,10 +109,17 @@ async function renderEventsToAudio({
       const hasLayer = layers.some(layer => !layer.muted && getCustomBuffer(customBuffers, layer.sampleId));
       if (!hasBase && !hasLayer) continue;
 
-      const when = Math.max(0, event.time);
+      const signed = getHumanizeSigned({
+        patternId: pattern.id,
+        trackKey: track.patternKey,
+        stepIndex: event.stepIndex,
+        occurrenceKey,
+      });
+      const humanGainMul = getHumanizedGainMultiplier(pattern.humanize, signed);
+      const when = Math.max(0, (Number(event.time) || 0) + swingOffset);
       if (hasBase) {
         const trackGain = offlineContext.createGain();
-        trackGain.gain.value = trackGainValue;
+        trackGain.gain.value = trackGainValue * humanGainMul;
         trackGain.connect(masterGain);
         renderInstrumentSound(
           offlineContext,
@@ -116,7 +136,7 @@ async function renderEventsToAudio({
         const layerBuffer = getCustomBuffer(customBuffers, layer.sampleId);
         if (!layerBuffer) continue;
         const layerGain = offlineContext.createGain();
-        layerGain.gain.value = trackGainValue * (Math.max(0, Math.min(100, Number(layer.gain) || 0)) / 100);
+        layerGain.gain.value = trackGainValue * (Math.max(0, Math.min(100, Number(layer.gain) || 0)) / 100) * humanGainMul;
         layerGain.connect(masterGain);
         renderInstrumentSound(
           offlineContext,

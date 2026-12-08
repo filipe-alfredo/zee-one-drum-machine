@@ -7,6 +7,9 @@ export class Controls {
     onStop,
     onTempoChange,
     onTimeSignatureChange,
+    onSwingChange,
+    onHumanizeChange,
+    onGroovePresetChange,
     onGlobalVolumeChange,
     onClearKit,
     onClearAll,
@@ -27,6 +30,9 @@ export class Controls {
     this.onStop = onStop;
     this.onTempoChange = onTempoChange;
     this.onTimeSignatureChange = onTimeSignatureChange;
+    this.onSwingChange = onSwingChange || (() => {});
+    this.onHumanizeChange = onHumanizeChange || (() => {});
+    this.onGroovePresetChange = onGroovePresetChange || (() => {});
     this.onGlobalVolumeChange = onGlobalVolumeChange || (() => {});
     this.onClearKit = onClearKit;
     this.onClearAll = onClearAll;
@@ -47,6 +53,11 @@ export class Controls {
     this.tempoSlider = byId('tempoSlider');
     this.tempoNumber = byId('tempoNumber');
     this.timeSignatureSelect = byId('timeSigSelect');
+    this.groovePresetSelect = byId('groovePresetSelect');
+    this.swingSlider = byId('swingSlider');
+    this.swingNumber = byId('swingNumber');
+    this.humanizeSlider = byId('humanizeSlider');
+    this.humanizeNumber = byId('humanizeNumber');
     this.globalVolumeSlider = byId('globalVolumeSlider');
     this.globalVolumeNumber = byId('globalVolumeNum');
     this.globalVolumeBox = byId('globalVolumeBox');
@@ -57,6 +68,7 @@ export class Controls {
     this.bindHelpModal();
     this.bindToolbar();
     this.bindTempoAndTimeSignature();
+    this.bindGroove();
     this.bindGlobalVolume();
     this.bindWorkspaceFileInput();
     this.bindKeyboardShortcuts();
@@ -216,6 +228,34 @@ export class Controls {
     });
   }
 
+  bindGroove() {
+    if (this.groovePresetSelect) {
+      this.groovePresetSelect.addEventListener('change', event => {
+        this.onGroovePresetChange(event.target.value);
+      });
+    }
+    if (this.swingSlider) {
+      this.swingSlider.addEventListener('input', event => {
+        this.onSwingChange(event.target.value);
+      });
+    }
+    if (this.swingNumber) {
+      this.swingNumber.addEventListener('change', event => {
+        this.onSwingChange(event.target.value);
+      });
+    }
+    if (this.humanizeSlider) {
+      this.humanizeSlider.addEventListener('input', event => {
+        this.onHumanizeChange(event.target.value);
+      });
+    }
+    if (this.humanizeNumber) {
+      this.humanizeNumber.addEventListener('change', event => {
+        this.onHumanizeChange(event.target.value);
+      });
+    }
+  }
+
   bindGlobalVolume() {
     this.globalVolumeSlider.addEventListener('input', event => {
       this.onGlobalVolumeChange(Number(event.target.value) / 100);
@@ -261,6 +301,24 @@ export class Controls {
     this.timeSignatureSelect.value = TIME_SIGNATURE_PRESETS.includes(timeSignature)
       ? timeSignature
       : '4/4';
+  }
+
+  setSwing(value) {
+    const normalized = Math.max(0, Math.min(60, Math.round(Number(value) || 0)));
+    if (this.swingSlider) this.swingSlider.value = normalized;
+    if (this.swingNumber) this.swingNumber.value = normalized;
+  }
+
+  setHumanize(value) {
+    const normalized = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+    if (this.humanizeSlider) this.humanizeSlider.value = normalized;
+    if (this.humanizeNumber) this.humanizeNumber.value = normalized;
+  }
+
+  setGroovePreset(presetId) {
+    if (!this.groovePresetSelect) return;
+    const allowed = new Set(['straight', 'light-swing', 'medium-swing', 'hard-swing', 'humanized', 'swing-humanize', 'custom']);
+    this.groovePresetSelect.value = allowed.has(presetId) ? presetId : 'custom';
   }
 
   setGlobalVolume(volume) {
