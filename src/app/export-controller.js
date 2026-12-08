@@ -1,5 +1,6 @@
 import { renderAudioExport } from '../audio/export-audio.js';
 import { buildExportFileName, getExportFormat } from '../audio/export-formats.js';
+import { renderMidiExport } from '../audio/midi-export.js';
 import { buildLoopWavFileName, buildWavFileName } from '../audio/wav-export.js';
 import { requestSaveTarget, writeSaveTarget } from '../utils/file-output.js';
 
@@ -16,8 +17,8 @@ export class ExportController {
     this.exportFormatDialog.open({
       title: isLoop ? 'Export Loop Arrangement' : 'Export Active Pattern',
       message: isLoop
-        ? 'Choose the audio format for one full cycle of the painted loop. The silent tail is cropped in every format.'
-        : 'Choose the audio format for the active pattern. Hidden tracks stay silent.',
+        ? 'Choose the export format for one full cycle of the painted loop. Audio exports crop the silent tail.'
+        : 'Choose the export format for the active pattern. Hidden tracks stay silent.',
       onSelect: formatId => this.exportAudio(kind, formatId),
     });
   }
@@ -48,17 +49,28 @@ export class ExportController {
     if (!target) return;
 
     try {
-      if (format.id !== 'wav') this.toast.show(`Encoding ${format.label}... please wait`);
-      const blob = await renderAudioExport({
-        kind,
-        format: format.id,
-        pattern,
-        arrangement: this.state.arrangement,
-        patterns: this.state.workspace.patterns,
-        workspace: this.state.workspace,
-        tracks: this.state.tracks,
-        customBuffers: this.kitManager.getBuffers(),
-      });
+      if (format.id !== 'wav' && format.id !== 'midi') {
+        this.toast.show(`Encoding ${format.label}... please wait`);
+      }
+      const blob = format.id === 'midi'
+        ? renderMidiExport({
+          kind,
+          pattern,
+          arrangement: this.state.arrangement,
+          patterns: this.state.workspace.patterns,
+          workspace: this.state.workspace,
+          tracks: this.state.tracks,
+        })
+        : await renderAudioExport({
+          kind,
+          format: format.id,
+          pattern,
+          arrangement: this.state.arrangement,
+          patterns: this.state.workspace.patterns,
+          workspace: this.state.workspace,
+          tracks: this.state.tracks,
+          customBuffers: this.kitManager.getBuffers(),
+        });
       await writeSaveTarget(target, blob, {
         toast: this.toast,
         successMessage: name => `Exported ${format.label}: ${name}`,
