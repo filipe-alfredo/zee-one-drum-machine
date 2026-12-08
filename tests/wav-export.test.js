@@ -194,3 +194,62 @@ test('renderPatternToAudioBuffer mixes base and unmuted layers with layer gain',
     else globalThis.window = prev;
   }
 });
+
+test('renderPatternToAudioBuffer applies swing offset and humanize gain deterministically', async () => {
+  const created = [];
+  class FakeGain {
+    constructor() { this.gain = { value: 1 }; this.connections = []; }
+    connect(target) { this.connections.push(target); }
+  }
+  class FakeBufferSource {
+    constructor() { this.buffer = null; this.connections = []; this.startedAt = null; }
+    connect(target) { this.connections.push(target); }
+    start(time) { this.startedAt = time; }
+  }
+  class FakeOfflineAudioContext {
+    constructor(channels, length, sampleRate) {
+      this.numberOfChannels = channels;
+      this.length = length;
+      this.sampleRate = sampleRate;
+      this.currentTime = 0;
+      this.destination = { kind: 'destination' };
+      this.sources = [];
+      this.gains = [];
+      created.push(this);
+    }
+    createGain() { const g = new FakeGain(); this.gains.push(g); return g; }
+    createBufferSource() { const s = new FakeBufferSource(); this.sources.push(s); return s; }
+    createBuffer(channels, length, sampleRate) {
+      return { numberOfChannels: channels, length, sampleRate, getChannelData() { return new Float32Array(length); } };
+    }
+    async startRendering() {
+      return { numberOfChannels: 2, length: this.length, sampleRate: this.sampleRate, getChannelData() { return new Float32Array(this.length); } };
+    }
+  }
+
+  const prev = globalThis.window;
+  globalThis.window = { OfflineAudioContext: FakeOfflineAudioContext };
+  try {
+    const { renderPatternToAudioBuffer } = await import('../src/audio/wav-export.js?groove');
+    const pattern = {
+      id: 'p1', name: 'P', bpm: 120, timeSignature: '4/4', swing: 50, humanize: 20,
+      grid: { kick: [false, false, true, false, false, false, false, false, false, false, false, false, false, false, false, false] },
+    };
+    const workspace = { globalVolume: 1, visibleTracks: { kick: true }, muted: { kick: false }, solo: {}, trackVolumes: { kick: 1 } };
+    const tracks = [{ id: 'kick', name: 'Kick', kind: 'sample', sampleId: 'kick', legacyInstrumentId: '', patternKey: 'kick' }];
+    const customBuffers = new Map([['kick', { duration: 0.1 }]]);
+
+    await renderPatternToAudioBuffer({ pattern, workspace, customBuffers, tracks, trackLayers: {} });
+    const ctx = created[created.length - 1];
+    assert.equal(ctx.sources.length, 1);
+    // step 2 nominal 0.25s + swing 50% of 0.125s (0.0625) = 0.3125s
+    assert.ok(Math.abs(ctx.sources[0].startedAt - 0.3125) < 1e-9);
+    // humanize 20% => gain in [0.96, 1.04] for track gain 1.0
+    const trackGain = ctx.gains[1].gain.value;
+    assert.ok(trackGain >= 0.96 && trackGain <= 1.04);
+    assert.notEqual(trackGain, 1);
+  } finally {
+    if (prev === undefined) delete globalThis.window;
+    else globalThis.window = prev;
+  }
+});

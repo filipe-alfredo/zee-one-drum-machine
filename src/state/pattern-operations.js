@@ -8,6 +8,8 @@ import {
   getStepCountForSig,
   isValidTimeSignature,
   normalizeGrid,
+  normalizeHumanize,
+  normalizeSwing,
   resizeGrid,
 } from '../sequencer/pattern.js';
 import { clampBpm, createId } from '../utils/helpers.js';
@@ -98,6 +100,22 @@ export function setBpm(state, value) {
   return bpm;
 }
 
+export function setSwing(state, value) {
+  const pattern = state.activePattern;
+  if (!pattern) return 0;
+  pattern.swing = normalizeSwing(value);
+  state.persist();
+  return pattern.swing;
+}
+
+export function setHumanize(state, value) {
+  const pattern = state.activePattern;
+  if (!pattern) return 0;
+  pattern.humanize = normalizeHumanize(value);
+  state.persist();
+  return pattern.humanize;
+}
+
 export function setTimeSignature(state, value) {
   const pattern = state.activePattern;
   if (!pattern) return null;
@@ -114,16 +132,19 @@ export function setTimeSignature(state, value) {
   return { timeSignature, totalSteps: newStepCount };
 }
 
-export function addPattern(state, { name, groupId, bpm, timeSignature, grid }) {
+export function addPattern(state, { name, groupId, bpm, timeSignature, grid, swing, humanize }) {
   const group = state.getGroup(groupId) || state.workspace.groups[0];
   const signature = isValidTimeSignature(timeSignature) ? timeSignature : '4/4';
   const totalSteps = getStepCountForSig(signature);
+  const source = state.activePattern;
   const pattern = {
     id: createId('pat'),
     groupId: group.id,
     name,
     bpm: clampBpm(bpm),
     timeSignature: signature,
+    swing: normalizeSwing(swing !== undefined ? swing : (source ? source.swing : 0)),
+    humanize: normalizeHumanize(humanize !== undefined ? humanize : (source ? source.humanize : 0)),
     grid: grid
       ? normalizeGrid(grid, totalSteps, [...state.trackPatternKeys, ...Object.keys(grid)])
       : buildEmptyGrid(totalSteps, state.trackPatternKeys),
@@ -155,6 +176,8 @@ export function duplicatePattern(state, patternId) {
     name: `${source.name} (Copy)`,
     bpm: source.bpm,
     timeSignature: source.timeSignature,
+    swing: normalizeSwing(source.swing),
+    humanize: normalizeHumanize(source.humanize),
     grid: cloneGrid(source.grid),
   };
   state.workspace.patterns.push(copy);
@@ -203,6 +226,8 @@ export function capturePatternState(state, patternId = null) {
     id: pattern.id,
     bpm: pattern.bpm,
     timeSignature: pattern.timeSignature,
+    swing: normalizeSwing(pattern.swing),
+    humanize: normalizeHumanize(pattern.humanize),
     grid: cloneGrid(pattern.grid, [
       ...state.trackPatternKeys,
       ...Object.keys(pattern.grid || {}),
@@ -220,6 +245,8 @@ export function restorePatternState(state, snapshot) {
     : '4/4';
   pattern.timeSignature = timeSignature;
   pattern.bpm = clampBpm(snapshot.bpm);
+  pattern.swing = normalizeSwing(snapshot.swing);
+  pattern.humanize = normalizeHumanize(snapshot.humanize);
   pattern.grid = normalizeGrid(snapshot.grid, getStepCountForSig(timeSignature), [
     ...state.trackPatternKeys,
     ...Object.keys(snapshot.grid || {}),
@@ -242,6 +269,8 @@ export function restoreActiveFactoryPattern(state) {
   const totalSteps = getStepCountForSig(timeSignature);
   pattern.timeSignature = timeSignature;
   pattern.bpm = clampBpm(factory.bpm);
+  pattern.swing = 0;
+  pattern.humanize = 0;
   pattern.grid = normalizeGrid(
     buildGridFromHits(factory.hits, totalSteps),
     totalSteps,

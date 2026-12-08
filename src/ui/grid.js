@@ -480,10 +480,15 @@ export class SequencerGrid {
 
     const meta = byId('patternMetaDisplay');
     const strong = createElement('strong', { text: pattern ? pattern.name : 'None' });
+    const swing = pattern ? (Number(pattern.swing) || 0) : 0;
+    const humanize = pattern ? (Number(pattern.humanize) || 0) : 0;
+    const grooveLabel = (swing > 0 || humanize > 0)
+      ? ` • Groove S${swing}%/H${humanize}%`
+      : '';
     meta.replaceChildren(
       document.createTextNode('Pattern: '),
       strong,
-      document.createTextNode(` • ${totalSteps} steps`),
+      document.createTextNode(` • ${totalSteps} steps${grooveLabel}`),
     );
 
     byId('openTracksModalBtn').textContent =

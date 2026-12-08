@@ -1,5 +1,5 @@
 import { clampBpm, createId } from '../utils/helpers.js';
-import { getStepCountForSig } from './pattern.js';
+import { getStepCountForSig, getStepDurationSec, getSwingOffsetForStep } from './pattern.js';
 
 /**
  * Bottom-of-screen loop arranger. Patterns are vertical rows; the horizontal
@@ -338,7 +338,9 @@ export function getArrangementDurationSec(arrangement, patterns = []) {
   const events = getArrangementEvents(arrangement, patterns);
   if (events.length === 0) return 0;
   const last = events[events.length - 1];
-  return last.time + (60 / clampBpm(last.bpm)) / STEPS_PER_BEAT;
+  const stepDuration = getStepDurationSec(last.bpm);
+  const swingOffset = getSwingOffsetForStep(last.stepIndex, last.pattern && last.pattern.swing, stepDuration);
+  return last.time + swingOffset + stepDuration;
 }
 
 /** Event times for the playhead: which block is active at one elapsed second. */

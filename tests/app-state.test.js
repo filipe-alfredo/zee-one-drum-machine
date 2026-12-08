@@ -22,6 +22,10 @@ test('default workspace matches the shipped application', () => {
   assert.equal(workspace.patterns[0].name, 'Reggae Rockers');
   assert.equal(workspace.patterns.find(pattern => pattern.id === 'pat_rock_1').bpm, 100);
   assert.deepEqual(workspace.kits, createDefaultKits());
+  for (const pattern of workspace.patterns) {
+    assert.equal(pattern.swing, 0);
+    assert.equal(pattern.humanize, 0);
+  }
 });
 
 test('BPM is clamped to the existing 40–240 range', () => {
@@ -195,6 +199,8 @@ test('invalid workspaces are rejected and valid ones normalized', () => {
   assert.equal(normalized.patterns[0].bpm, 240);
   assert.equal(normalized.patterns[0].timeSignature, '4/4');
   assert.equal(normalized.patterns[0].grid.kick.length, 16);
+  assert.equal(normalized.patterns[0].swing, 0);
+  assert.equal(normalized.patterns[0].humanize, 0);
   assert.equal(normalized.activePatternId, 'p1');
   assert.equal(normalized.trackVolumes.kick, 1);
 });
@@ -693,4 +699,54 @@ test('removeTrackSample moves layers when sample track id differs from restored 
   assert.equal(state.getTrackLayers('snare').length, 1);
   assert.equal(state.getTrackLayers('smp_sn').length, 0);
   assert.ok(state.workspace.kits.samples.some(s => s.id === 'lyr1'));
+});
+
+test('workspace normalizes and round-trips per-pattern groove fields', () => {
+  const data = createDefaultWorkspace();
+  data.patterns[0].swing = 58.2;
+  data.patterns[0].humanize = 200;
+  delete data.patterns[1].swing;
+  data.patterns[1].humanize = -4;
+
+  const normalized = normalizeWorkspace(data);
+  assert.equal(normalized.patterns[0].swing, 58);
+  assert.equal(normalized.patterns[0].humanize, 100);
+  assert.equal(normalized.patterns[1].swing, 0);
+  assert.equal(normalized.patterns[1].humanize, 0);
+
+  const roundTrip = normalizeWorkspace(JSON.parse(JSON.stringify(normalized)));
+  assert.equal(roundTrip.patterns[0].swing, 58);
+  assert.equal(roundTrip.patterns[0].humanize, 100);
+});
+
+test('new patterns inherit groove and capture/restore/factory-reset keep groove semantics', () => {
+  const state = new AppState();
+  state.selectPattern('pat_rock_1');
+  state.setSwing(54);
+  state.setHumanize(15);
+
+  const created = state.addPattern({ name: 'Inherited', groupId: state.workspace.groups[0].id, bpm: 120, timeSignature: '4/4' });
+  assert.equal(created.swing, 54);
+  assert.equal(created.humanize, 15);
+
+  const copy = state.duplicatePattern('pat_rock_1');
+  assert.equal(copy.swing, 54);
+  assert.equal(copy.humanize, 15);
+
+  const snapshot = state.capturePatternState('pat_rock_1');
+  assert.equal(snapshot.swing, 54);
+  assert.equal(snapshot.humanize, 15);
+  state.setSwing(0);
+  state.setHumanize(0);
+  assert.equal(state.restorePatternState(snapshot), true);
+  assert.equal(state.activePattern.swing, 54);
+  assert.equal(state.activePattern.humanize, 15);
+
+  const result = state.restoreActiveFactoryPattern();
+  assert.equal(result.restored, 1);
+  assert.equal(state.activePattern.swing, 0);
+  assert.equal(state.activePattern.humanize, 0);
+  assert.equal(state.restorePatternState(result.snapshot), true);
+  assert.equal(state.activePattern.swing, 54);
+  assert.equal(state.activePattern.humanize, 15);
 });

@@ -17,7 +17,13 @@
  *   This keeps real-time placement correct even when rows use different BPMs.
  */
 import { getArrangementEvents } from '../sequencer/arrangement.js';
-import { getStepCountForSig, getStepDurationSec } from '../sequencer/pattern.js';
+import {
+  getHumanizeSigned,
+  getHumanizedVelocity,
+  getStepCountForSig,
+  getStepDurationSec,
+  getSwingOffsetForStep,
+} from '../sequencer/pattern.js';
 import { isChannelAudible } from '../sequencer/mixer.js';
 
 export const MIDI_PPQ = 480;
@@ -165,9 +171,17 @@ function collectPatternNoteEvents({ pattern, workspace, tracks }) {
     const note = getMidiNoteForTrack(track);
     for (let stepIndex = 0; stepIndex < totalSteps; stepIndex += 1) {
       if (!row[stepIndex]) continue;
-      const startTick = secondsToTicks(stepIndex * stepDuration, pattern.bpm);
-      const endTick = Math.max(startTick + 1, secondsToTicks((stepIndex + 1) * stepDuration, pattern.bpm));
-      events.push({ tick: startTick, type: 'on', note, velocity: MIDI_DEFAULT_VELOCITY });
+      const swingOffset = getSwingOffsetForStep(stepIndex, pattern.swing, stepDuration);
+      const signed = getHumanizeSigned({
+        patternId: pattern.id,
+        trackKey: track.patternKey,
+        stepIndex,
+        occurrenceKey: 'export:0',
+      });
+      const velocity = getHumanizedVelocity(pattern.humanize, signed);
+      const startTick = secondsToTicks((stepIndex * stepDuration) + swingOffset, pattern.bpm);
+      const endTick = Math.max(startTick + 1, secondsToTicks((stepIndex * stepDuration) + swingOffset + stepDuration, pattern.bpm));
+      events.push({ tick: startTick, type: 'on', note, velocity });
       events.push({ tick: endTick, type: 'off', note, velocity: 0 });
     }
   }
@@ -184,15 +198,25 @@ function collectLoopNoteEvents({ arrangement, patterns, workspace, tracks }) {
   for (const source of sourceEvents) {
     const pattern = source.pattern;
     if (!pattern) continue;
-    const stepDurationSec = (60 / Math.max(1, source.bpm)) / 4;
+    const stepDurationSec = getStepDurationSec(source.bpm);
+    const swingOffset = getSwingOffsetForStep(source.stepIndex, pattern.swing, stepDurationSec);
+    const occurrenceKey = `row:${source.rowId || ''}:block:${source.blockId || ''}`;
     for (const track of activeTracks) {
       if (!isChannelAudible(workspace, track.id)) continue;
       const row = pattern.grid ? pattern.grid[track.patternKey] : null;
       if (!Array.isArray(row) || !row[source.stepIndex]) continue;
       const note = getMidiNoteForTrack(track);
-      const startTick = secondsToTicks(source.time, REFERENCE_LOOP_BPM);
-      const endTick = Math.max(startTick + 1, secondsToTicks(source.time + stepDurationSec, REFERENCE_LOOP_BPM));
-      events.push({ tick: startTick, type: 'on', note, velocity: MIDI_DEFAULT_VELOCITY });
+      const signed = getHumanizeSigned({
+        patternId: pattern.id,
+        trackKey: track.patternKey,
+        stepIndex: source.stepIndex,
+        occurrenceKey,
+      });
+      const velocity = getHumanizedVelocity(pattern.humanize, signed);
+      const startSec = source.time + swingOffset;
+      const startTick = secondsToTicks(startSec, REFERENCE_LOOP_BPM);
+      const endTick = Math.max(startTick + 1, secondsToTicks(startSec + stepDurationSec, REFERENCE_LOOP_BPM));
+      events.push({ tick: startTick, type: 'on', note, velocity });
       events.push({ tick: endTick, type: 'off', note, velocity: 0 });
     }
   }
