@@ -155,7 +155,7 @@ test('donation markup exposes one accessible dialog with exactly three tabs', as
   const templateHtml = await readFile(new URL('../src/ui/templates/peripheral-modals.html', import.meta.url), 'utf8');
   const html = `${indexHtml}\n${templateHtml}`;
 
-  const toolbar = indexHtml.match(/<section class="main-toolbar">([\s\S]*?)<\/section>/)?.[1] || '';
+  const toolbar = indexHtml.match(/<section class="main-toolbar"[^>]*>([\s\S]*?)<\/section>/)?.[1] || '';
   const topBar = indexHtml.match(/<div class="top-right-group">([\s\S]*?)<\/header>/)?.[1] || '';
   assert.match(toolbar, /class="tb-btn tb-btn--donation[^"]*" id="btnDonation"/);
   assert.match(toolbar, /<img class="donation-image" src="assets\/buttons\/pay-me\.png" alt="" aria-hidden="true" \/>/);

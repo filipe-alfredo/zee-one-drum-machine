@@ -752,7 +752,7 @@
     @media (pointer: coarse) and (max-width: 900px) {
       button,
       [role="button"],
-      input:not([type="checkbox"]):not([type="radio"]),
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
       select,
       textarea,
       .modal-input,
@@ -789,10 +789,66 @@
         border-radius: 6px;
       }
 
+    }
+
+    /* At 641-900px the main toolbar is still visible inline (Tempo/Volume
+       are not inside More there), so its numeric inputs and the Time
+       Signature select keep their original 40px base height instead of
+       the generic 44px coarse floor above. Sliders are excluded from
+       that floor already and keep their base 5px track. Below 641px
+       nothing changes: inside More they keep the 44px mobile adaptation. */
+    @media (pointer: coarse) and (min-width: 641px) and (max-width: 900px) {
+      .control-box--tempo #tempoNumber,
+      .global-volume-box #globalVolumeNum,
+      .control-box--sig .sig-select {
+        min-height: 40px;
+        height: 40px;
+      }
+    }
+
+    /* At 641-900px Patterns and the Drum Grid keep their desktop sizes:
+       undo the generic 44px coarse floors above for sidebar/grid elements
+       only (their base heights/widths in controls.css/sequencer.css apply
+       again). The generic coarse rules stay at <=900px for everything else
+       (toolbar, modals, menus). Below 641px nothing changes. */
+    @media (pointer: coarse) and (min-width: 641px) and (max-width: 900px) {
+      .patterns-sidebar .pattern-item,
+      .patterns-sidebar .search-box,
+      .patterns-sidebar .search-box-wrap .search-box input,
+      .patterns-sidebar .mini-pill-btn,
+      .patterns-sidebar .collapse-toggle,
+      .patterns-sidebar .icon-micro-btn,
+      .drum-panel .tracks-btn,
+      .drum-panel .kit-modal-btn,
+      .track-header .track-mini-btn {
+        min-height: 0;
+        min-width: 0;
+      }
+
+      /* Keep the desktop min-widths of the text/layer track buttons. */
+      .track-header .track-mini-btn--text {
+        min-width: 24px;
+      }
+
+      .track-header .track-mini-btn--layers {
+        min-width: 22px;
+      }
+    }
+
+    /* Slider adaptation (44px hit area, transparent input, 20px thumb) is
+       mobile-only: it applies solely at <=640px, where Tempo/Volume live
+       inside More. At 641-900px coarse pointers keep the original base
+       slider (5px track, --bg-elevated background, 13px thumb) instead of
+       the transparent 44px box. The generic min-height rules above stay
+       at <=900px, with range inputs excluded so they keep their base
+       height in that range; height/min-height below restore the hit
+       area at <=640px. */
+    @media (pointer: coarse) and (max-width: 640px) {
       /* Keep the native slider thumb large without stretching the visible
          track: the input becomes a 44px hit area, the track stays 5px/3px. */
       input[type="range"] {
         height: 44px;
+        min-height: 44px;
         background: transparent;
         border: 0;
       }
