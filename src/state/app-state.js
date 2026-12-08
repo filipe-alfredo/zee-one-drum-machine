@@ -334,8 +334,16 @@ export class AppState {
     return groupMixerOps.deleteGroup(this, groupId);
   }
 
-  addPattern({ name, groupId, bpm, timeSignature, grid }) {
-    return patternOps.addPattern(this, { name, groupId, bpm, timeSignature, grid });
+  addPattern({ name, groupId, bpm, timeSignature, grid, swing, humanize }) {
+    return patternOps.addPattern(this, { name, groupId, bpm, timeSignature, grid, swing, humanize });
+  }
+
+  makeUniquePatternName(baseName) {
+    return patternOps.makeUniquePatternName(this, baseName);
+  }
+
+  removeGeneratedPattern({ patternId, previousActivePatternId }) {
+    return patternOps.removeGeneratedPattern(this, { patternId, previousActivePatternId });
   }
 
   updatePattern(patternId, { name, groupId }) {

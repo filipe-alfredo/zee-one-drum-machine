@@ -11,6 +11,7 @@ export class PatternsPanel {
     confirmDialog,
     itemEditor,
     onPatternSelected,
+    onGeneratePattern,
     onChange,
   }) {
     this.state = state;
@@ -18,12 +19,14 @@ export class PatternsPanel {
     this.confirmDialog = confirmDialog;
     this.itemEditor = itemEditor;
     this.onPatternSelected = onPatternSelected;
+    this.onGeneratePattern = onGeneratePattern || (() => {});
     this.onChange = onChange;
 
     this.container = byId('patternsList');
     this.searchInput = byId('patternSearch');
     this.hiddenToggle = byId('btnToggleHiddenGroups');
     this.restoreButton = byId('btnRestoreActivePattern');
+    this.generateButton = byId('btnGeneratePattern');
 
     this.searchInput.addEventListener('input', () => this.render());
     byId('btnNewGroup').addEventListener('click', () => this.createGroup());
@@ -31,6 +34,9 @@ export class PatternsPanel {
       const activePattern = this.state.activePattern;
       this.createPatternInGroup(activePattern ? activePattern.groupId : null);
     });
+    if (this.generateButton) {
+      this.generateButton.addEventListener('click', () => this.onGeneratePattern());
+    }
     this.restoreButton.addEventListener('click', () => this.restoreActivePattern());
     this.hiddenToggle.addEventListener('click', () => {
       this.state.setShowHiddenGroups(!this.state.workspace.showHiddenGroups);

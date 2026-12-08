@@ -433,6 +433,40 @@
       max-width: 420px;
     }
 
+    .modal-box--generate {
+      max-width: 460px;
+    }
+
+    .generate-seed-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .generate-seed-row .modal-input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .generate-seed-random {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+
+    .generate-context {
+      margin: 2px 0 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .generate-warning {
+      margin: 0;
+      color: #f3c969;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
     .modal-box--help {
       max-width: 510px;
     }
