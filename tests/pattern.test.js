@@ -5,11 +5,19 @@ import {
   buildGridFromHits,
   cloneGrid,
   getBeatGroupSize,
+  getGroovePresetId,
+  getHumanizeSigned,
+  getHumanizedGainMultiplier,
+  getHumanizedVelocity,
+  getSwingOffsetForStep,
+  getSwingOffsetSec,
   getTimeSignatureError,
   getStepCountForSig,
   getStepDurationSec,
   isValidTimeSignature,
   normalizeGrid,
+  normalizeHumanize,
+  normalizeSwing,
   resizeGrid,
   TIME_SIGNATURE_PRESETS,
 } from '../src/sequencer/pattern.js';
@@ -89,4 +97,65 @@ test('cloneGrid does not share row arrays', () => {
   const copy = cloneGrid(original);
   copy.kick[0] = false;
   assert.equal(original.kick[0], true);
+});
+
+test('swing normalization clamps to 0-60 and humanize to 0-100', () => {
+  assert.equal(normalizeSwing(-1), 0);
+  assert.equal(normalizeSwing(0), 0);
+  assert.equal(normalizeSwing(54.2), 54);
+  assert.equal(normalizeSwing(99), 60);
+  assert.equal(normalizeSwing('x'), 0);
+  assert.equal(normalizeHumanize(-5), 0);
+  assert.equal(normalizeHumanize(20.6), 21);
+  assert.equal(normalizeHumanize(999), 100);
+  assert.equal(normalizeHumanize(undefined), 0);
+});
+
+test('swing offset applies only to off-beat 8th 16th steps (2,6,10,14)', () => {
+  const stepDuration = getStepDurationSec(120); // 0.125
+  assert.equal(getSwingOffsetSec(0, stepDuration), 0);
+  assert.equal(getSwingOffsetForStep(0, 58, stepDuration), 0);
+  assert.equal(getSwingOffsetForStep(1, 58, stepDuration), 0);
+  assert.equal(getSwingOffsetForStep(3, 58, stepDuration), 0);
+  assert.equal(getSwingOffsetForStep(4, 58, stepDuration), 0);
+  const expected = 0.58 * stepDuration;
+  assert.ok(Math.abs(getSwingOffsetForStep(2, 58, stepDuration) - expected) < 1e-9);
+  assert.ok(Math.abs(getSwingOffsetForStep(6, 58, stepDuration) - expected) < 1e-9);
+  assert.ok(Math.abs(getSwingOffsetForStep(10, 58, stepDuration) - expected) < 1e-9);
+  assert.ok(Math.abs(getSwingOffsetForStep(14, 58, stepDuration) - expected) < 1e-9);
+  // defensive cap (< stepDuration)
+  assert.ok(getSwingOffsetSec(60, stepDuration) < stepDuration);
+});
+
+test('humanize is deterministic and identity at 0%', () => {
+  const base = { patternId: 'p1', trackKey: 'kick', stepIndex: 4, occurrenceKey: 'cycle:0' };
+  const a = getHumanizeSigned(base);
+  const b = getHumanizeSigned({ ...base });
+  const c = getHumanizeSigned({ ...base, occurrenceKey: 'cycle:1' });
+  assert.equal(a, b);
+  assert.ok(a >= -1 && a <= 1);
+  assert.notEqual(a, c); // different occurrence should usually differ (deterministic hash)
+
+  assert.equal(getHumanizedVelocity(0, a), 100);
+  assert.equal(getHumanizedGainMultiplier(0, a), 1);
+
+  const vel = getHumanizedVelocity(20, 1);
+  const gain = getHumanizedGainMultiplier(20, -1);
+  assert.equal(vel, 106); // 100 + round(1*0.2*30)=106
+  assert.ok(Math.abs(gain - 0.96) < 1e-9); // 1 + (-1*0.2*0.2)=0.96
+  assert.ok(getHumanizedVelocity(100, -1) >= 1);
+  assert.ok(getHumanizedVelocity(100, 1) <= 127);
+  assert.ok(getHumanizedGainMultiplier(100, -1) >= 0.75);
+  assert.ok(getHumanizedGainMultiplier(100, 1) <= 1.25);
+});
+
+test('groove preset id matches exact values and falls back to custom', () => {
+  assert.equal(getGroovePresetId(0, 0), 'straight');
+  assert.equal(getGroovePresetId(54, 0), 'light-swing');
+  assert.equal(getGroovePresetId(58, 0), 'medium-swing');
+  assert.equal(getGroovePresetId(60, 0), 'hard-swing');
+  assert.equal(getGroovePresetId(0, 20), 'humanized');
+  assert.equal(getGroovePresetId(54, 15), 'swing-humanize');
+  assert.equal(getGroovePresetId(54, 16), 'custom');
+  assert.equal(getGroovePresetId(10, 0), 'custom');
 });

@@ -23,12 +23,13 @@ export async function renderAudioExport({
   workspace,
   tracks = null,
   customBuffers = null,
+  trackLayers = null,
   onProgress = null,
 }) {
   const format = getExportFormat(formatId);
   if (!format) throw new Error(`Unknown export format: ${formatId}`);
 
-  const options = { workspace, tracks, customBuffers };
+  const options = { workspace, tracks, customBuffers, trackLayers };
   const rendered = kind === 'loop'
     ? await renderArrangementToAudioBuffer({ arrangement, patterns, ...options })
     : await renderPatternToAudioBuffer({ pattern, ...options });

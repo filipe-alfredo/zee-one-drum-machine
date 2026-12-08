@@ -26,6 +26,7 @@ export class SchedulerClock {
     this.currentStep = 0;
     this.cycleStart = 0;
     this.cursor = 0;
+    this.cycleIndex = 0;
   }
 
   get isRunning() {
@@ -35,6 +36,7 @@ export class SchedulerClock {
   start() {
     if (this.timerId !== null) return false;
     this.currentStep = 0;
+    this.cycleIndex = 0;
     this.cycleStart = this.getCurrentTime() + this.startDelaySec;
     this.cursor = 0;
     this.timerId = setInterval(() => this.tick(), this.lookaheadMs);
@@ -56,12 +58,14 @@ export class SchedulerClock {
         // Empty cycles advance quietly; active cycles restart from event 0.
         if (this.cursor === 0 && events.length === 0) {
           this.cycleStart = horizon;
+          this.cycleIndex += 1;
           break;
         }
         const nextStart = this.cycleStart + duration;
         if (nextStart + (events[0] ? events[0].time : 0) >= horizon) break;
         this.cycleStart = nextStart;
         this.cursor = 0;
+        this.cycleIndex += 1;
         continue;
       }
 
@@ -81,6 +85,7 @@ export class SchedulerClock {
     }
     this.currentStep = 0;
     this.cursor = 0;
+    this.cycleIndex = 0;
   }
 
   ensureValidStep() {

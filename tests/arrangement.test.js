@@ -234,3 +234,21 @@ test('normalization rejects unknown patterns, caps rows/blocks and clamps values
   assert.equal(manyBlocks.rows[0].blocks[0].beats, 4);
   assert.deepEqual(normalizeArrangement(null, patterns), createDefaultArrangement());
 });
+
+test('arrangement duration stays nominal when last step is not swung', () => {
+  const swungPatterns = [
+    { id: 'p4', name: 'Four', timeSignature: '4/4', swing: 60, humanize: 0 },
+  ];
+  const arrangement = createDefaultArrangement();
+  const row = addArrangementRow(arrangement, 'p4', swungPatterns, 120);
+  toggleArrangementBlock(arrangement, row.id, 0, swungPatterns);
+  // 4/4 at 120 BPM = 2.0s nominal. Last step index 15 (%4==3) is not swung.
+  assert.equal(getArrangementDurationSec(arrangement, swungPatterns), 2);
+
+  // 2/4 has 8 steps; last step index 7 is also not swung (%4==3), so duration stays nominal.
+  const swung2 = [{ id: 'p2', name: 'Two', timeSignature: '2/4', swing: 50, humanize: 0 }];
+  const arrangement2 = createDefaultArrangement();
+  const row2 = addArrangementRow(arrangement2, 'p2', swung2, 120);
+  toggleArrangementBlock(arrangement2, row2.id, 0, swung2);
+  assert.equal(getArrangementDurationSec(arrangement2, swung2), 1);
+});

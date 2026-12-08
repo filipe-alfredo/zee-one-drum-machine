@@ -11,7 +11,8 @@ export function initTrackMaps(state, trackId) {
 
 export function ensureTrackOrder(state) {
   const kits = state.workspace.kits;
-  const samples = Array.isArray(kits.samples) ? kits.samples : [];
+  const samples = (Array.isArray(kits.samples) ? kits.samples : [])
+    .filter(sample => sample && sample.isLayerAsset !== true);
   const synths = Array.isArray(kits.synthTracks) ? kits.synthTracks : [];
   const validIds = new Set([...samples.map(sample => sample.id), ...synths]);
   const seen = new Set();

@@ -1,7 +1,7 @@
 import { byId } from '../utils/dom.js';
 import { EXPORT_FORMATS } from '../audio/export-formats.js';
 
-/** Modal that lets the user pick WAV, M4A or MP3 before an export starts. */
+/** Modal that lets the user pick the export format before an export starts. */
 export class ExportFormatDialog {
   constructor() {
     this.modal = byId('exportFormatModal');
@@ -46,7 +46,7 @@ export class ExportFormatDialog {
 
   open({ title, message, onSelect }) {
     this.titleElement.textContent = title || 'Export Format';
-    this.messageElement.textContent = message || 'Choose the audio format for this export.';
+    this.messageElement.textContent = message || 'Choose the export format for this export.';
     this.callback = typeof onSelect === 'function' ? onSelect : null;
     this.modal.classList.add('open');
     setTimeout(() => {

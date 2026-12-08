@@ -23,13 +23,18 @@ import {
   getStepCountForSig,
   isValidTimeSignature,
   normalizeGrid,
+  normalizeHumanize,
+  normalizeSwing,
   resizeGrid,
 } from '../sequencer/pattern.js';
 import { clampBpm, clampVolume, createId } from '../utils/helpers.js';
 
-export const KITS_VERSION = 2;
+export const KITS_VERSION = 3;
 export const DEFAULT_TRACK_VOLUME = 1;
 export const DEFAULT_GLOBAL_VOLUME = 0.85;
+export const MAX_TRACK_LAYERS = 3;
+export const MAX_TRACK_SOURCES = 4;
+export const DEFAULT_LAYER_GAIN = 100;
 
 export function createDefaultKits() {
   return {
@@ -38,7 +43,20 @@ export function createDefaultKits() {
     synthTracks: ALL_INSTRUMENT_IDS.slice(),
     active: {},
     trackOrder: ALL_INSTRUMENT_IDS.slice(),
+    trackLayers: {},
   };
+}
+
+function cloneTrackLayers(trackLayers) {
+  const source = trackLayers && typeof trackLayers === 'object' && !Array.isArray(trackLayers)
+    ? trackLayers
+    : {};
+  const out = {};
+  for (const [trackId, layers] of Object.entries(source)) {
+    if (!Array.isArray(layers)) continue;
+    out[trackId] = layers.map(layer => ({ ...layer }));
+  }
+  return out;
 }
 
 /** Plain-data copy of the kit and its mixer maps, safe to keep for Undo. */
@@ -51,6 +69,7 @@ export function cloneKitsState(workspace) {
       synthTracks: Array.isArray(kits.synthTracks) ? kits.synthTracks.slice() : [],
       active: { ...(kits.active || {}) },
       trackOrder: Array.isArray(kits.trackOrder) ? kits.trackOrder.slice() : [],
+      trackLayers: cloneTrackLayers(kits.trackLayers),
     },
     visibleTracks: { ...(workspace.visibleTracks || {}) },
     trackVolumes: { ...(workspace.trackVolumes || {}) },
@@ -82,7 +101,7 @@ export function normalizeSample(raw, seenIds, fallbackId = '') {
   seenIds.add(id);
 
   const fileName = typeof raw.fileName === 'string' ? raw.fileName.slice(0, 160) : '';
-  return {
+  const sample = {
     id,
     instrumentId: INSTRUMENT_BY_ID.has(raw.instrumentId) ? raw.instrumentId : '',
     label: typeof raw.label === 'string' ? raw.label.slice(0, 160) : fileName || 'Sample',
@@ -95,6 +114,49 @@ export function normalizeSample(raw, seenIds, fallbackId = '') {
       : mimeTypeForFileName(fileName),
     data: raw.data,
   };
+  if (raw.isLayerAsset === true) sample.isLayerAsset = true;
+  return sample;
+}
+
+function clampLayerGain(value) {
+  const numeric = Math.round(Number(value));
+  if (!Number.isFinite(numeric)) return DEFAULT_LAYER_GAIN;
+  return Math.max(0, Math.min(100, numeric));
+}
+
+export function normalizeTrackLayer(raw, seenLayerIds, sampleIds) {
+  if (!raw || typeof raw !== 'object') return null;
+  const sampleId = typeof raw.sampleId === 'string' ? raw.sampleId : '';
+  if (!sampleId || !sampleIds.has(sampleId)) return null;
+  let id = typeof raw.id === 'string' && raw.id ? raw.id : createId('lyr');
+  if (seenLayerIds.has(id)) id = createId('lyr');
+  seenLayerIds.add(id);
+  return {
+    id,
+    sampleId,
+    gain: clampLayerGain(raw.gain),
+    muted: Boolean(raw.muted),
+  };
+}
+
+export function normalizeTrackLayers(rawTrackLayers, validTrackIds, sampleIds) {
+  const source = rawTrackLayers && typeof rawTrackLayers === 'object' && !Array.isArray(rawTrackLayers)
+    ? rawTrackLayers
+    : {};
+  const seenLayerIds = new Set();
+  const out = {};
+  for (const [rawTrackId, rawLayers] of Object.entries(source)) {
+    const trackId = String(rawTrackId);
+    if (!validTrackIds.has(trackId) || !Array.isArray(rawLayers)) continue;
+    const layers = [];
+    for (const rawLayer of rawLayers) {
+      if (layers.length >= MAX_TRACK_LAYERS) break;
+      const normalized = normalizeTrackLayer(rawLayer, seenLayerIds, sampleIds);
+      if (normalized) layers.push(normalized);
+    }
+    if (layers.length > 0) out[trackId] = layers;
+  }
+  return out;
 }
 
 export function normalizeKits(raw) {
@@ -107,11 +169,14 @@ export function normalizeKits(raw) {
     const normalized = normalizeSample(sample, seenIds);
     if (normalized) samples.push(normalized);
   }
-  kits.samples = uniqueLabels(samples);
+  const baseSamples = samples.filter(sample => sample.isLayerAsset !== true);
+  const layerAssets = samples.filter(sample => sample.isLayerAsset === true);
 
-  const sampleInstruments = new Set(kits.samples.map(sample => sample.instrumentId).filter(Boolean));
+  const baseIds = new Set(baseSamples.map(sample => sample.id));
+  const sampleInstruments = new Set(baseSamples.map(sample => sample.instrumentId).filter(Boolean));
   const rawVersion = Number(raw.version) || 1;
-  if (rawVersion >= KITS_VERSION && Array.isArray(raw.synthTracks)) {
+  // rawVersion >= 2 introduced explicit synthTracks/trackOrder. v3 adds trackLayers.
+  if (rawVersion >= 2 && Array.isArray(raw.synthTracks)) {
     kits.synthTracks = [...new Set(
       raw.synthTracks
         .map(id => String(id))
@@ -123,10 +188,19 @@ export function normalizeKits(raw) {
     kits.synthTracks = ALL_INSTRUMENT_IDS.filter(id => !sampleInstruments.has(id));
   }
 
-  const validOrderIds = new Set([
-    ...kits.samples.map(sample => sample.id),
-    ...kits.synthTracks,
-  ]);
+  const validTrackIds = new Set([...baseIds, ...kits.synthTracks]);
+  const validSampleIds = new Set(samples.map(sample => sample.id));
+  kits.trackLayers = normalizeTrackLayers(raw.trackLayers, validTrackIds, validSampleIds);
+
+  // Keep base samples plus only layer assets that are still referenced.
+  const referencedLayerSampleIds = new Set();
+  for (const layers of Object.values(kits.trackLayers)) {
+    for (const layer of layers) referencedLayerSampleIds.add(layer.sampleId);
+  }
+  const keptLayerAssets = layerAssets.filter(sample => referencedLayerSampleIds.has(sample.id));
+  kits.samples = uniqueLabels([...baseSamples, ...keptLayerAssets]);
+
+  const validOrderIds = new Set([...baseIds, ...kits.synthTracks]);
   const seenOrderIds = new Set();
   kits.trackOrder = [];
   for (const rawId of Array.isArray(raw.trackOrder) ? raw.trackOrder : []) {
@@ -136,7 +210,7 @@ export function normalizeKits(raw) {
       seenOrderIds.add(id);
     }
   }
-  for (const sample of kits.samples) {
+  for (const sample of baseSamples) {
     if (!seenOrderIds.has(sample.id)) {
       kits.trackOrder.push(sample.id);
       seenOrderIds.add(sample.id);
@@ -162,6 +236,7 @@ export function tracksFromKits(kits) {
   const claimed = new Set();
 
   for (const sample of kits && Array.isArray(kits.samples) ? kits.samples : []) {
+    if (sample && sample.isLayerAsset === true) continue;
     const legacyInstrumentId = sample.instrumentId && INSTRUMENT_BY_ID.has(sample.instrumentId)
       ? sample.instrumentId
       : '';
@@ -216,6 +291,8 @@ export function createDefaultWorkspace() {
       name: factoryPattern.name,
       bpm: factoryPattern.bpm,
       timeSignature,
+      swing: 0,
+      humanize: 0,
       grid: buildGridFromHits(factoryPattern.hits, totalSteps),
     };
   });
@@ -303,6 +380,8 @@ export function normalizeWorkspace(data) {
       name: String(rawPattern.name || 'Pattern'),
       bpm: clampBpm(rawPattern.bpm),
       timeSignature,
+      swing: normalizeSwing(rawPattern.swing),
+      humanize: normalizeHumanize(rawPattern.humanize),
       grid: normalizeGrid(rawPattern.grid, totalSteps),
     });
   }

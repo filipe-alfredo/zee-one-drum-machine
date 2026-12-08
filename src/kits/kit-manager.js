@@ -1,6 +1,7 @@
 import { bytesToDataUrl, mimeTypeForFileName } from './sample-data.js';
 import { decodeAudioFile } from './kit-loader.js';
 import { sanitizeFileName } from './kit-format.js';
+import { createId } from '../utils/helpers.js';
 
 /**
  * Runtime mirror of the kit stored in AppState. Each imported file is its own
@@ -78,6 +79,31 @@ export class KitManager {
       kitName: 'Manual',
       mimeType,
       data: bytesToDataUrl(bytes, mimeType),
+      buffer,
+    };
+    this.addSample(sample);
+    const { buffer: _buffer, ...metadata } = sample;
+    return metadata;
+  }
+
+  async loadLayerFile(file, { path = '', label = '' } = {}) {
+    await this.audioEngine.ensureStarted();
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const buffer = await decodeAudioFile(this.audioEngine.context, new Blob([bytes.slice()]));
+    const fileName = file.name || 'sample.wav';
+    const mimeType = mimeTypeForFileName(fileName);
+    const id = createId('smp');
+    const sample = {
+      id,
+      instrumentId: '',
+      label: label || fileName.replace(/\.[^.]+$/, '') || fileName,
+      fileName,
+      path: path || `layers/${id}/${sanitizeFileName(fileName)}`,
+      kitId: 'manual-layer',
+      kitName: 'Manual Layer',
+      mimeType,
+      data: bytesToDataUrl(bytes, mimeType),
+      isLayerAsset: true,
       buffer,
     };
     this.addSample(sample);
