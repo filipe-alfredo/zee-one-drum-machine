@@ -81,7 +81,7 @@
   </header>
 
   <!-- ================= MAIN TOOLBAR ================= -->
-  <section class="main-toolbar">
+  <section class="main-toolbar" data-more-active="tempo">
     <div class="toolbar-section toolbar-section--primary toolbar-section--mobile-only">
       <button class="tb-btn tb-btn--mobile-only" id="btnPatternsDrawer" title="Open patterns" aria-label="Open patterns" aria-expanded="false" aria-controls="patternsSidebar">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -92,7 +92,7 @@
       </button>
     </div>
 
-    <div class="toolbar-section toolbar-section--more toolbar-section--file-actions">
+    <div class="toolbar-section toolbar-section--primary toolbar-section--transport">
       <button class="tb-btn" id="btnNew" title="Create a new workspace (blank grid or default synth kit)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -102,7 +102,6 @@
         </svg>
         <span>New</span>
       </button>
-
       <button class="tb-btn" id="btnOpen" title="Open Workspace (.json)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
@@ -110,7 +109,6 @@
         <span>Open</span>
       </button>
       <input type="file" id="workspaceFileInput" accept=".json" hidden />
-
       <button class="tb-btn tb-btn--primary" id="btnSave" title="Save Workspace (.json)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
@@ -119,10 +117,6 @@
         </svg>
         <span>Save</span>
       </button>
-    </div>
-
-
-    <div class="toolbar-section toolbar-section--primary">
       <button class="tb-btn play-btn" id="btnPlay" title="Play / Stop (Shortcut: Space)">
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <polygon class="icon-play" points="6,4 20,12 6,20" fill="#ff6b00" />
@@ -131,49 +125,12 @@
         <span>Play</span>
       </button>
 
-      <button class="tb-btn" id="btnClearKit" title="Hide all drum tracks on the right grid to start with a clean layout">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff8533" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <line x1="9" y1="9" x2="15" y2="15" />
-          <line x1="15" y1="9" x2="9" y2="15" />
-        </svg>
-        <span>Hide Tracks</span>
-      </button>
-      <button class="tb-btn tb-btn--muted" id="btnClearAll" title="Clear all active steps on current pattern (Shortcut: C)">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="3 6 5 6 21 6" />
-          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-          <line x1="10" y1="11" x2="10" y2="17" />
-          <line x1="14" y1="11" x2="14" y2="17" />
-        </svg>
-        <span>Clear All</span>
-      </button>
-
-      <button class="tb-btn tb-btn--mobile-only tb-btn--more-toggle" id="btnToolbarMore" title="More controls" aria-label="More controls" aria-expanded="false">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
-        </svg>
-        <span>More</span>
-      </button>
     </div>
 
-    <div class="toolbar-section toolbar-section--primary toolbar-section--performance">
-      <button class="tb-btn" id="btnPerformanceMode" title="Performance mode (opt-in)" aria-label="Performance mode" aria-pressed="false">
-        <span class="perf-dot" aria-hidden="true"></span>
-        <span>Perf</span>
-      </button>
-      <div class="perf-cue-status" id="perfCueStatus" aria-live="polite">
-        <span class="perf-cue-label" id="perfCueLabel">Cue: off</span>
-        <button class="tap-tempo-btn perf-cue-cancel" id="btnCancelCue" type="button" title="Cancel armed cue" aria-label="Cancel armed cue" hidden>Cancel</button>
-      </div>
-    </div>
-
-    <div class="toolbar-section toolbar-section--more toolbar-section--tempo">
-      <div class="control-box control-box--tempo">
-        <div class="tempo-top-row">
-          <span class="control-label">Tempo</span>
-          <button class="tap-tempo-btn" id="btnTapTempo" type="button" title="Tap tempo (2+ taps)" aria-label="Tap tempo">Tap</button>
-        </div>
+    <div class="toolbar-section toolbar-section--more toolbar-section--tempo" data-more-label="Tempo &amp; Volume" data-more-panel="tempo">
+      <button type="button" class="toolbar-more-label toolbar-more-label--mobile-only toolbar-more-tab" data-more-target="tempo" aria-pressed="true">Tempo &amp; Volume</button>
+      <div class="control-box control-box--tempo" data-more-content="tempo">
+        <span class="control-label">Tempo</span>
         <div class="tempo-readout">
           <input type="number" class="num-input" id="tempoNumber" min="40" max="240" value="100" />
           <span class="tempo-unit">bpm</span>
@@ -197,42 +154,8 @@
       </div>
     </div>
 
-    <div class="toolbar-section toolbar-section--more toolbar-section--groove">
-      <div class="control-box control-box--groove" id="grooveBox" title="Groove applies to pattern playback, preview, arrangement playback, and audio/MIDI export.">
-        <span class="control-label">Groove</span>
-        <label class="groove-field groove-field--preset" for="groovePresetSelect" title="Preset fills Swing and Humanize values. Manual edits switch to Custom.">
-          <span class="groove-field-label">Preset</span>
-          <select class="sig-select groove-select" id="groovePresetSelect">
-            <option value="straight">Straight</option>
-            <option value="light-swing">Light Swing</option>
-            <option value="medium-swing">Medium Swing</option>
-            <option value="hard-swing">Hard Swing</option>
-            <option value="humanized">Humanized</option>
-            <option value="swing-humanize">Swing + Humanize</option>
-            <option value="custom">Custom</option>
-          </select>
-        </label>
-        <label class="groove-field" for="swingSlider" title="Delays off-beat 8th notes (16th grid steps 2, 6, 10, 14...). 0% is straight.">
-          <span class="groove-field-label">Swing</span>
-          <div class="groove-readout">
-            <input type="range" class="orange-range groove-range" id="swingSlider" min="0" max="60" value="0" />
-            <input type="number" class="num-input groove-num" id="swingNumber" min="0" max="60" value="0" />
-            <span class="groove-unit">%</span>
-          </div>
-        </label>
-        <label class="groove-field" for="humanizeSlider" title="Adds subtle deterministic timing/velocity/gain variation per hit. 0% is exact.">
-          <span class="groove-field-label">Humanize</span>
-          <div class="groove-readout">
-            <input type="range" class="orange-range groove-range" id="humanizeSlider" min="0" max="100" value="0" />
-            <input type="number" class="num-input groove-num" id="humanizeNumber" min="0" max="100" value="0" />
-            <span class="groove-unit">%</span>
-          </div>
-        </label>
-      </div>
-    </div>
-
-    <div class="toolbar-section toolbar-section--more">
-      <div class="control-box global-volume-box" id="globalVolumeBox" title="Master output volume (applies to playback, audition and WAV export)">
+    <div class="toolbar-section toolbar-section--more toolbar-section--master">
+      <div class="control-box global-volume-box" id="globalVolumeBox" data-more-content="tempo" title="Master output volume (applies to playback, audition and WAV export)">
         <label class="control-label" for="globalVolumeSlider">Master<br>Volume</label>
         <div class="volume-readout">
           <input type="number" class="num-input volume-num" id="globalVolumeNum" min="0" max="100" value="85" />
@@ -240,6 +163,100 @@
         </div>
         <input type="range" class="orange-range volume-range" id="globalVolumeSlider" min="0" max="100" value="85" />
       </div>
+    </div>
+
+    <!-- Secondary: behind More (desktop toggle + mobile expand) -->
+    <div class="toolbar-secondary-row" id="toolbarSecondaryRow">
+    <div class="toolbar-section toolbar-section--secondary toolbar-section--edit" data-more-panel="edit">
+      <button type="button" class="toolbar-more-label toolbar-more-tab" data-more-target="edit" aria-pressed="false">Edit</button>
+      <div class="toolbar-section-group" data-more-content="edit">
+        <button class="tb-btn" id="btnClearKit" title="Hide all drum tracks on the right grid to start with a clean layout">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff8533" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <line x1="9" y1="9" x2="15" y2="15" />
+            <line x1="15" y1="9" x2="9" y2="15" />
+          </svg>
+          <span>Hide Tracks</span>
+        </button>
+        <button class="tb-btn tb-btn--muted" id="btnClearAll" title="Clear all active steps on current pattern (Shortcut: C)">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <line x1="10" y1="11" x2="10" y2="17" />
+            <line x1="14" y1="11" x2="14" y2="17" />
+          </svg>
+          <span>Clear All</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="toolbar-section toolbar-section--secondary toolbar-section--groove" id="grooveSection" data-more-panel="groove">
+      <button type="button" class="toolbar-more-label toolbar-more-tab" data-more-target="groove" aria-pressed="false"><span class="toolbar-more-tab-label--desktop">Groove</span><span class="toolbar-more-tab-label--mobile">Groove &amp; Time</span></button>
+      <div class="control-box control-box--groove" id="grooveBox" data-more-content="groove" title="Groove applies to pattern playback, preview, arrangement playback, and audio/MIDI export.">
+        <button class="groove-trigger" id="btnGrooveToggle" type="button" aria-expanded="false" aria-controls="groovePopover" aria-haspopup="true">
+          <span class="groove-trigger-label">Groove</span>
+          <span class="groove-caret" aria-hidden="true">▾</span>
+        </button>
+        <span class="groove-summary" id="grooveSummary">Straight</span>
+        <div class="groove-popover" id="groovePopover" hidden>
+          <label class="groove-field groove-field--preset" for="groovePresetSelect" title="Preset fills Swing and Humanize values. Manual edits switch to Custom.">
+            <span class="groove-field-label">Preset</span>
+            <select class="sig-select groove-select" id="groovePresetSelect">
+              <option value="straight">Straight</option>
+              <option value="light-swing">Light Swing</option>
+              <option value="medium-swing">Medium Swing</option>
+              <option value="hard-swing">Hard Swing</option>
+              <option value="humanized">Humanized</option>
+              <option value="swing-humanize">Swing + Humanize</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+          <label class="groove-field" for="swingSlider" title="Delays off-beat 8th notes (16th grid steps 2, 6, 10, 14...). 0% is straight.">
+            <span class="groove-field-label">Swing</span>
+            <div class="groove-readout">
+              <input type="range" class="orange-range groove-range" id="swingSlider" min="0" max="60" value="0" />
+              <input type="number" class="num-input groove-num" id="swingNumber" min="0" max="60" value="0" />
+              <span class="groove-unit">%</span>
+            </div>
+          </label>
+          <label class="groove-field" for="humanizeSlider" title="Adds subtle deterministic timing/velocity/gain variation per hit. 0% is exact.">
+            <span class="groove-field-label">Humanize</span>
+            <div class="groove-readout">
+              <input type="range" class="orange-range groove-range" id="humanizeSlider" min="0" max="100" value="0" />
+              <input type="number" class="num-input groove-num" id="humanizeNumber" min="0" max="100" value="0" />
+              <span class="groove-unit">%</span>
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+
+
+<div class="toolbar-section toolbar-section--secondary toolbar-section--performance toolbar-section--live" id="liveSection" data-more-panel="live">
+      <button type="button" class="toolbar-more-label toolbar-more-tab" data-more-target="live" aria-pressed="false"><span class="toolbar-more-tab-label--desktop">Live</span><span class="toolbar-more-tab-label--mobile">Performance</span></button>
+      <div class="toolbar-more-live-content" data-more-content="live">
+      <button class="tb-btn" id="btnPerformanceMode" title="Live mode (opt-in)" aria-label="Live mode" aria-pressed="false">
+        <span class="perf-dot" aria-hidden="true"></span>
+        <span>Live</span>
+      </button>
+      <div class="perf-live-strip" id="perfLiveStrip" aria-live="polite">
+        <button class="tap-tempo-btn" id="btnTapTempo" type="button" title="Tap tempo (2+ taps)" aria-label="Tap tempo">Tap</button>
+        <span class="perf-cue-label" id="perfCueLabel">Cue: off</span>
+        <button class="tap-tempo-btn perf-cue-cancel" id="btnCancelCue" type="button" title="Cancel armed cue" aria-label="Cancel armed cue" hidden>Cancel</button>
+      </div>
+      </div>
+    </div>
+
+    </div>
+
+    <div class="toolbar-section toolbar-section--primary toolbar-section--more-toggle-wrap">
+      <button class="tb-btn tb-btn--more-toggle" id="btnToolbarMore" title="More controls" aria-label="More controls" aria-expanded="false">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
+        </svg>
+        <span>More</span>
+      </button>
     </div>
 
     <button class="tb-btn tb-btn--donation toolbar-item--more" id="btnDonation" title="Pay me a beer — support ZeeOne development" aria-label="Pay me a beer" aria-haspopup="dialog">
@@ -363,16 +380,6 @@
           <span class="loop-btn-label">Loop</span>
         </button>
         <button class="loop-btn loop-btn--accent" id="btnAddLoopPattern" title="Choose workspace patterns to add as loop rows">+ Pattern</button>
-        <button class="loop-btn" id="btnCueLoopStart" title="Cue jump to loop start at next cycle boundary (Performance mode)" aria-label="Cue loop start">Cue Start</button>
-        <button class="loop-btn" id="btnClearLoop" title="Clear painted blocks or reset the whole loop grid" aria-label="Clear Loop">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-            <line x1="10" y1="11" x2="10" y2="17"></line>
-            <line x1="14" y1="11" x2="14" y2="17"></line>
-          </svg>
-          <span class="loop-btn-label">Clear</span>
-        </button>
         <button class="loop-btn loop-btn--export" id="btnExportLoop" title="Render one full loop cycle as audio or MIDI" aria-label="Export Loop">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -381,6 +388,28 @@
           </svg>
           <span class="loop-btn-label">Export</span>
         </button>
+        <div class="loop-more" id="loopMore">
+          <button class="loop-btn loop-btn--more" id="btnLoopMore" title="More loop actions" aria-label="More loop actions" aria-haspopup="menu" aria-expanded="false" aria-controls="loopMoreMenu">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="12" r="1.8"></circle>
+              <circle cx="12" cy="12" r="1.8"></circle>
+              <circle cx="19" cy="12" r="1.8"></circle>
+            </svg>
+            <span class="loop-btn-label">More</span>
+          </button>
+          <div class="loop-more-menu" id="loopMoreMenu" role="menu" aria-label="More loop actions">
+            <button class="loop-btn" id="btnCueLoopStart" role="menuitem" title="Cue jump to loop start at next cycle boundary (Live mode)" aria-label="Cue loop start">Cue Start</button>
+            <button class="loop-btn" id="btnClearLoop" role="menuitem" title="Clear painted blocks or reset the whole loop grid" aria-label="Clear Loop">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+              </svg>
+              <span class="loop-btn-label">Clear</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div class="loop-panel-actions">

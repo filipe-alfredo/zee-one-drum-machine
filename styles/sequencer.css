@@ -502,13 +502,31 @@
       margin-top: 4px;
     }
 
-    @media (max-width: 860px) {
+    @media (max-width: 640px) {
       .track-header {
         width: var(--track-header-width, 280px);
         min-width: var(--track-header-width, 280px);
       }
       .leds-bar {
         margin-left: var(--track-header-width, 280px);
+      }
+    }
+
+    /* Permanently for viewport > 640px (same start-docked behaviour as the
+       <=640px rules below, where it is not gated either): dock the table to
+       the start instead of centering it — centering overflows to the left
+       and cuts off the track list whenever the drum panel is narrower than
+       the 760px table (open sidebar, splitter drag, wider track-header).
+       No pinning: the track headers (name, volume and mini-buttons) and the
+       LEDs bar scroll together with the pads, exactly as at <=640px — the
+       base .leds-bar margin-left already offsets it by the header width.
+       This must not depend on panel width or a container query: such gates
+       silently dropped the left-alignment in some WebViews and whenever
+       the panel grew past the threshold while still overflowing. On wide
+       screens the table simply stays left-aligned instead of centered. */
+    @media (min-width: 641px) {
+      .matrix-viewport {
+        align-items: flex-start;
       }
     }
 
@@ -606,7 +624,7 @@
       }
     }
 
-    @media (pointer: coarse) and (max-width: 900px) {
+    @media (pointer: coarse) and (max-width: 640px) {
       :root {
         --row-height: 44px;
       }

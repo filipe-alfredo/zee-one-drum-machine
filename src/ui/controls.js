@@ -68,21 +68,27 @@ export class Controls {
     this.swingNumber = byId('swingNumber');
     this.humanizeSlider = byId('humanizeSlider');
     this.humanizeNumber = byId('humanizeNumber');
+    this.grooveToggleButton = byId('btnGrooveToggle');
+    this.groovePopover = byId('groovePopover');
+    this.grooveSummary = byId('grooveSummary');
     this.globalVolumeSlider = byId('globalVolumeSlider');
     this.globalVolumeNumber = byId('globalVolumeNum');
     this.globalVolumeBox = byId('globalVolumeBox');
     this.workspaceStatusText = byId('workspaceStatusText');
     this.workspaceFileInput = byId('workspaceFileInput');
+    this.perfLiveStrip = byId('perfLiveStrip');
 
     this.bindFileMenu();
     this.bindHelpModal();
     this.bindToolbar();
     this.bindTempoAndTimeSignature();
     this.bindGroove();
+    this.bindGroovePopover();
     this.bindGlobalVolume();
     this.bindWorkspaceFileInput();
     this.bindKeyboardShortcuts();
     this.bindPerformanceControls();
+    this.bindMoreTabs();
   }
 
   bindFileMenu() {
@@ -208,6 +214,8 @@ export class Controls {
         const expanded = toolbar.classList.toggle('toolbar-expanded');
         this.toolbarMoreButton.setAttribute('aria-expanded', String(expanded));
         this.toolbarMoreButton.classList.toggle('active', expanded);
+        if (!expanded) this.closeGroovePopover();
+        if (expanded) this.syncMoreTabs();
       });
     }
     byId('btnDonation').addEventListener('click', () => this.onOpenDonation());
@@ -243,28 +251,107 @@ export class Controls {
     if (this.groovePresetSelect) {
       this.groovePresetSelect.addEventListener('change', event => {
         this.onGroovePresetChange(event.target.value);
+        this.syncGrooveSummary();
       });
     }
     if (this.swingSlider) {
       this.swingSlider.addEventListener('input', event => {
         this.onSwingChange(event.target.value);
+        this.syncGrooveSummary();
       });
     }
     if (this.swingNumber) {
       this.swingNumber.addEventListener('change', event => {
         this.onSwingChange(event.target.value);
+        this.syncGrooveSummary();
       });
     }
     if (this.humanizeSlider) {
       this.humanizeSlider.addEventListener('input', event => {
         this.onHumanizeChange(event.target.value);
+        this.syncGrooveSummary();
       });
     }
     if (this.humanizeNumber) {
       this.humanizeNumber.addEventListener('change', event => {
         this.onHumanizeChange(event.target.value);
+        this.syncGrooveSummary();
       });
     }
+  }
+
+  bindGroovePopover() {
+    if (!this.grooveToggleButton || !this.groovePopover) return;
+    this.grooveToggleButton.addEventListener('click', event => {
+      event.stopPropagation();
+      this.toggleGroovePopover();
+    });
+    this.groovePopover.addEventListener('click', event => {
+      event.stopPropagation();
+    });
+    document.addEventListener('click', event => {
+      if (!this.isGrooveOpen()) return;
+      const box = byId('grooveBox');
+      if (box && box.contains(event.target)) return;
+      if (this.grooveToggleButton && this.grooveToggleButton.contains(event.target)) return;
+      this.closeGroovePopover();
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !this.isGrooveOpen()) return;
+      const modalOpen = document.querySelector('.modal-backdrop.open');
+      if (modalOpen) return;
+      this.closeGroovePopover();
+      this.grooveToggleButton.focus();
+    });
+    this.syncGrooveSummary();
+    this.syncRangeFill(this.swingSlider);
+    this.syncRangeFill(this.humanizeSlider);
+  }
+
+  syncRangeFill(input) {
+    if (!input) return;
+    const min = Number(input.min) || 0;
+    const max = Number(input.max) || 100;
+    const value = Number(input.value) || 0;
+    const percent = max > min
+      ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100))
+      : 0;
+    input.style.setProperty('--range-fill', `${percent}%`);
+  }
+
+  isGrooveOpen() {
+    return Boolean(this.groovePopover && !this.groovePopover.hidden);
+  }
+
+  toggleGroovePopover() {
+    if (this.isGrooveOpen()) this.closeGroovePopover();
+    else this.openGroovePopover();
+  }
+
+  openGroovePopover() {
+    if (!this.groovePopover || !this.grooveToggleButton) return;
+    this.groovePopover.hidden = false;
+    this.grooveToggleButton.setAttribute('aria-expanded', 'true');
+    this.grooveToggleButton.classList.add('active');
+  }
+
+  closeGroovePopover() {
+    if (!this.groovePopover || !this.grooveToggleButton) return;
+    this.groovePopover.hidden = true;
+    this.grooveToggleButton.setAttribute('aria-expanded', 'false');
+    this.grooveToggleButton.classList.remove('active');
+  }
+
+  syncGrooveSummary() {
+    if (!this.grooveSummary) return;
+    const swing = Math.max(0, Math.min(60, Math.round(Number(this.swingNumber?.value ?? this.swingSlider?.value ?? 0) || 0)));
+    const humanize = Math.max(0, Math.min(100, Math.round(Number(this.humanizeNumber?.value ?? this.humanizeSlider?.value ?? 0) || 0)));
+    let text = 'Straight';
+    if (swing > 0 && humanize > 0) text = `Swing ${swing}% · Hum ${humanize}%`;
+    else if (swing > 0) text = `Swing ${swing}%`;
+    else if (humanize > 0) text = `Humanize ${humanize}%`;
+    this.grooveSummary.textContent = text;
+    this.grooveSummary.title = text;
   }
 
   bindPerformanceControls() {
@@ -282,27 +369,61 @@ export class Controls {
     }
   }
 
+  bindMoreTabs() {
+    this.moreTabButtons = Array.from(document.querySelectorAll('.toolbar-more-tab[data-more-target]'));
+    if (!this.moreTabButtons.length) return;
+    this.moreTabButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        this.setActiveMoreTab(button.dataset.moreTarget);
+      });
+    });
+    this.syncMoreTabs();
+  }
+
+  setActiveMoreTab(target) {
+    const toolbar = qs('.main-toolbar');
+    if (!toolbar || !target) return;
+    toolbar.dataset.moreActive = target;
+    this.moreTabButtons?.forEach(button => {
+      const isActive = button.dataset.moreTarget === target;
+      button.classList.toggle('is-active', isActive);
+      button.setAttribute('aria-pressed', String(isActive));
+    });
+  }
+
+  syncMoreTabs() {
+    const toolbar = qs('.main-toolbar');
+    if (!toolbar) return;
+    const current = toolbar.dataset.moreActive;
+    const fallback = this.moreTabButtons?.[0]?.dataset.moreTarget || 'tempo';
+    this.setActiveMoreTab(current || fallback);
+  }
+
   setPerformanceState({ enabled = false, cue = null } = {}) {
+    const isEnabled = Boolean(enabled);
     if (this.performanceButton) {
-      this.performanceButton.setAttribute('aria-pressed', String(Boolean(enabled)));
-      this.performanceButton.classList.toggle('is-active', Boolean(enabled));
-      this.performanceButton.title = enabled
-        ? 'Performance mode on (click to disable)'
-        : 'Performance mode off (click to enable)';
+      this.performanceButton.setAttribute('aria-pressed', String(isEnabled));
+      this.performanceButton.classList.toggle('is-active', isEnabled);
+      this.performanceButton.title = isEnabled
+        ? 'Live mode on (click to disable)'
+        : 'Live mode off (click to enable)';
+    }
+    if (this.perfLiveStrip) {
+      this.perfLiveStrip.classList.toggle('is-active', isEnabled);
     }
     if (this.tapTempoButton) {
-      this.tapTempoButton.disabled = !enabled;
-      this.tapTempoButton.title = enabled ? 'Tap tempo (2+ taps)' : 'Enable Performance mode to use Tap Tempo';
+      this.tapTempoButton.disabled = !isEnabled;
+      this.tapTempoButton.title = isEnabled ? 'Tap tempo (2+ taps)' : 'Enable Live mode to use Tap Tempo';
     }
     if (this.perfCueLabel) {
-      let label = 'Cue: none';
-      if (!enabled) label = 'Cue: off';
-      else if (cue && cue.type === 'pattern') label = 'Cue: pattern armed';
-      else if (cue && cue.type === 'loopRestart') label = 'Cue: loop restart';
+      let label = 'Cue: off';
+      if (isEnabled && cue && cue.type === 'pattern') label = 'Cue: pattern armed';
+      else if (isEnabled && cue && cue.type === 'loopRestart') label = 'Cue: loop restart';
+      else if (isEnabled) label = 'Cue: none';
       this.perfCueLabel.textContent = label;
     }
     if (this.cancelCueButton) {
-      this.cancelCueButton.hidden = !(enabled && cue);
+      this.cancelCueButton.hidden = !(isEnabled && cue);
     }
   }
 
@@ -357,18 +478,23 @@ export class Controls {
     const normalized = Math.max(0, Math.min(60, Math.round(Number(value) || 0)));
     if (this.swingSlider) this.swingSlider.value = normalized;
     if (this.swingNumber) this.swingNumber.value = normalized;
+    this.syncRangeFill(this.swingSlider);
+    this.syncGrooveSummary();
   }
 
   setHumanize(value) {
     const normalized = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
     if (this.humanizeSlider) this.humanizeSlider.value = normalized;
     if (this.humanizeNumber) this.humanizeNumber.value = normalized;
+    this.syncRangeFill(this.humanizeSlider);
+    this.syncGrooveSummary();
   }
 
   setGroovePreset(presetId) {
     if (!this.groovePresetSelect) return;
     const allowed = new Set(['straight', 'light-swing', 'medium-swing', 'hard-swing', 'humanized', 'swing-humanize', 'custom']);
     this.groovePresetSelect.value = allowed.has(presetId) ? presetId : 'custom';
+    this.syncGrooveSummary();
   }
 
   setGlobalVolume(volume) {

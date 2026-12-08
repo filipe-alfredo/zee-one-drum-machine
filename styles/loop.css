@@ -166,6 +166,31 @@ body.loop-maximized .loop-restore-icon {
   border-color: var(--orange-primary);
 }
 
+/* More wrapper: on wide layouts it is transparent (display:contents) so
+   Cue Start / Clear stay inline in their original spots between + Pattern
+   and Export (see the order rules below); at <=900px it becomes a real
+   dropdown anchored to the More toggle, placed after Export. */
+.loop-more,
+.loop-more-menu {
+  display: contents;
+}
+
+#btnLoopMore {
+  display: none;
+}
+
+#btnCueLoopStart {
+  order: 3;
+}
+
+#btnClearLoop {
+  order: 4;
+}
+
+#btnExportLoop {
+  order: 5;
+}
+
 
 .loop-grid-viewport {
   flex: 1;
@@ -608,6 +633,68 @@ body.loop-maximized .loop-toolbar {
   }
 }
 
+/* <=900px: Cue Start and Clear move into the More dropdown; the main row
+   keeps only Loop, + Pattern, Export and More. */
+@media (max-width: 900px) {
+  .loop-toolbar {
+    overflow-x: visible;
+  }
+
+  .loop-button-group {
+    flex-wrap: nowrap;
+  }
+
+  .loop-more {
+    display: flex;
+    position: relative;
+    flex: 0 0 auto;
+    order: 0;
+  }
+
+  #btnLoopMore {
+    display: inline-flex;
+  }
+
+  #btnCueLoopStart,
+  #btnClearLoop,
+  #btnExportLoop {
+    order: 0;
+  }
+
+  .loop-more-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 120;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 190px;
+    max-width: calc(100vw - 16px);
+    padding: 6px;
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  }
+
+  .loop-more.is-open .loop-more-menu {
+    display: flex;
+  }
+
+  .loop-more-menu .loop-btn {
+    width: 100%;
+    flex: 0 0 auto;
+    justify-content: center;
+  }
+
+  /* Let the open dropdown paint over the grid instead of being clipped
+     by the panel's rounded-corner overflow while it is open. */
+  .loop-panel:has(.loop-more.is-open) {
+    overflow: visible;
+  }
+}
+
 @media (max-width: 640px) {
   :root {
     --loop-height: clamp(150px, 24dvh, 220px);
@@ -667,6 +754,7 @@ body.loop-maximized .loop-toolbar {
     flex-wrap: wrap;
     gap: 6px;
     order: 2;
+    position: relative;
   }
 
   .loop-btn {
@@ -695,6 +783,76 @@ body.loop-maximized .loop-toolbar {
     flex: 0 0 auto;
     width: auto;
     padding: 0 10px;
+  }
+
+  /* Main row (Loop | + Pattern | Export | More) shares the width equally:
+     every button gets the same flex basis so none of them stretches alone. */
+  .loop-button-group > .loop-btn,
+  .loop-button-group > .loop-more {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  #btnLoopMode,
+  #btnExportLoop {
+    flex: 1 1 0;
+  }
+
+  /* Keep icon + label on one line when the four equal buttons are narrow. */
+  .loop-button-group > .loop-btn,
+  #btnLoopMode,
+  #btnExportLoop,
+  #btnAddLoopPattern,
+  #btnLoopMore {
+    padding-left: 6px;
+    padding-right: 6px;
+    white-space: nowrap;
+  }
+
+  /* With contents here, the toggle itself is the flex item sharing the row
+     (a nested wrapper would not grow to the same width), and the open menu
+     anchors to the right edge of the button group instead of the wrapper. */
+  .loop-more {
+    display: contents;
+  }
+
+  #btnLoopMore {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    height: 44px;
+  }
+
+  /* On phones the open More menu is no longer an upward dropdown over
+     the grid: it becomes its own full-width row in flow inside the
+     button group (after the Loop/+Pattern/Export/More row), so the
+     toolbar grows and the loop grid viewport starts lower. */
+  .loop-more-menu {
+    position: static;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 0;
+    background-color: transparent;
+    border: 0;
+    box-shadow: none;
+    z-index: auto;
+  }
+
+  #loopMoreMenu .loop-btn {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    height: 44px;
+  }
+
+  /* In flow there is no overlay to paint outside the panel. */
+  .loop-panel:has(.loop-more.is-open) {
+    overflow: hidden;
   }
 
   .loop-btn--mode::before {

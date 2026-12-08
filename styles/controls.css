@@ -218,10 +218,12 @@
       background-color: var(--bg-surface);
       border-bottom: 1px solid var(--border-subtle);
       display: flex;
-      align-items: center;
+      align-items: flex-start;
+      align-content: flex-start;
+      flex-wrap: wrap;
       padding: 8px 14px;
       gap: 10px;
-      overflow-x: auto;
+      overflow: visible;
       flex-shrink: 0;
     }
 
@@ -241,6 +243,11 @@
     }
 
     .toolbar-section:last-child {
+      border-right: none;
+      padding-right: 0;
+    }
+
+    .toolbar-section--more-toggle-wrap {
       border-right: none;
       padding-right: 0;
     }
@@ -395,17 +402,21 @@
 
     .control-box--tempo {
       display: grid;
-      grid-template-columns: 44px 88px minmax(120px, 1fr);
+      grid-template-columns: 40px 84px minmax(64px, 96px);
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       height: 56px;
+    }
+
+    .control-box--tempo .num-input {
+      width: 58px;
     }
 
     .global-volume-box {
       display: grid;
-      grid-template-columns: 52px 88px minmax(120px, 1fr);
+      grid-template-columns: 46px 84px minmax(64px, 96px);
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       height: 56px;
     }
 
@@ -513,7 +524,7 @@
     }
 
     .volume-num {
-      width: 58px;
+      width: 48px;
     }
 
     .volume-active .volume-num {
@@ -939,7 +950,385 @@
       color: #c7cbd1;
     }
 
-    @media (max-width: 860px) {
+    /* ================= TOOLBAR MORE / SECONDARY / GROOVE POPOVER ================= */
+    .toolbar-secondary-row {
+      display: none;
+      width: 100%;
+    }
+
+    @media (min-width: 641px) {
+      /* Desktop toolbar: the main row never wraps. Items sit in max-content
+         grid columns and the toolbar scrolls horizontally when they do not
+         fit, so #btnDonation stays on the main row (last column, pushed to
+         the end by the flexible last track) instead of wrapping below.
+         The secondary row is a separate grid row spanning all columns. */
+      .main-toolbar {
+        display: grid;
+        grid-template-columns: repeat(5, max-content) minmax(max-content, 1fr);
+        align-items: flex-start;
+        overflow-x: auto;
+      }
+
+      .main-toolbar > * {
+        grid-row: 1;
+      }
+
+      .main-toolbar > .toolbar-secondary-row {
+        grid-row: 2;
+        grid-column: 1 / -1;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-secondary-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .toolbar-secondary-row .toolbar-section--secondary {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+        gap: 8px;
+      }
+
+      /* Desktop More labels are section labels (not mobile tabs): match
+         the .control-label typography. The two-class selector outranks
+         .toolbar-more-tab's font/color: inherit. Label-to-control spacing
+         comes from the section gap above, so margin-right is reset. */
+      .main-toolbar .toolbar-more-label {
+        font-family: "Rajdhani", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--text-secondary);
+        line-height: 1.15;
+        margin-right: 0;
+      }
+
+      .toolbar-section--more-toggle-wrap {
+        grid-column: 5;
+      }
+
+      #btnDonation {
+        grid-column: 6;
+        justify-self: end;
+        margin-left: 0;
+      }
+
+      /* A scroll container would clip the absolutely-positioned Groove
+         popover, so while it is open let the toolbar overflow visibly
+         (fallback for browsers without anchor positioning). */
+      .main-toolbar:has(.groove-popover:not([hidden])) {
+        overflow-x: visible;
+        overflow-y: visible;
+      }
+
+      .control-box--groove {
+        anchor-name: --groove-box;
+      }
+
+      @supports (top: anchor(bottom)) {
+        .main-toolbar:has(.groove-popover:not([hidden])) {
+          overflow-x: auto;
+        }
+
+        .control-box--groove .groove-popover:not([hidden]) {
+          position: fixed;
+          position-anchor: --groove-box;
+          top: calc(anchor(bottom) + 8px);
+          left: anchor(left);
+        }
+      }
+
+      /* LIVE module (desktop): one horizontal row at a single 36px scale.
+         Base .tb-btn is a 52px column (dot above the label) and the late
+         global .tap-tempo-btn is a ~21px badge; the #liveSection scope
+         outranks both. Mobile (@media max-width: 640px) is untouched. */
+      #liveSection .toolbar-more-live-content {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+      }
+
+      #liveSection #btnPerformanceMode {
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
+        min-height: 36px;
+        padding: 6px 12px;
+        min-width: 0;
+        border-radius: 6px;
+        box-sizing: border-box;
+        flex-shrink: 0;
+      }
+
+      #liveSection #btnPerformanceMode .perf-dot {
+        margin-right: 0;
+        flex-shrink: 0;
+      }
+
+      #liveSection #btnPerformanceMode.is-active {
+        background-color: rgba(255, 107, 0, 0.14);
+        border-color: rgba(255, 107, 0, 0.5);
+        color: var(--orange-bright);
+      }
+
+      #liveSection #btnPerformanceMode.is-active:hover {
+        background-color: rgba(255, 107, 0, 0.2);
+        border-color: var(--orange-primary);
+      }
+
+      #liveSection .perf-live-strip.is-active {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 8px;
+        min-height: 0;
+        flex-shrink: 0;
+      }
+
+      #liveSection #btnTapTempo,
+      #liveSection #btnCancelCue {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        min-height: 36px;
+        box-sizing: border-box;
+        padding: 6px 12px;
+        border-radius: 6px;
+        font-family: "Rajdhani", sans-serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      #liveSection #btnTapTempo {
+        min-width: 56px;
+      }
+
+      #liveSection #btnCancelCue {
+        min-width: 64px;
+      }
+
+      /* display:inline-flex above would otherwise override [hidden]. */
+      #liveSection #btnCancelCue[hidden] {
+        display: none;
+      }
+
+      #liveSection #btnTapTempo:focus-visible,
+      #liveSection #btnCancelCue:focus-visible {
+        outline: 2px solid var(--orange-bright);
+        outline-offset: 2px;
+      }
+
+      #liveSection .perf-cue-label {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 36px;
+        min-height: 36px;
+        min-width: 132px;
+        box-sizing: border-box;
+        padding: 0 10px;
+        background-color: var(--bg-deep);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        font-weight: 400;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      #liveSection .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) .perf-cue-label {
+        color: var(--orange-bright);
+        font-weight: 700;
+      }
+    }
+
+    .tb-btn--more-toggle.active {
+      border-color: var(--orange-primary);
+      color: var(--orange-bright);
+      background-color: rgba(255, 107, 0, 0.12);
+    }
+
+    .toolbar-more-label {
+      font-family: "Rajdhani", sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      margin-right: 2px;
+    }
+
+    .toolbar-more-tab {
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .toolbar-more-tab:focus-visible {
+      outline: 2px solid var(--orange-bright);
+      outline-offset: 2px;
+    }
+
+    .toolbar-more-label--mobile-only {
+      display: none;
+    }
+
+    .toolbar-more-tab-label--mobile {
+      display: none;
+    }
+
+    .toolbar-section-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toolbar-more-live-content {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Groove: trigger + summary + popover */
+    .control-box--groove {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 56px;
+      height: 56px;
+      padding: 8px 12px;
+      flex-wrap: nowrap;
+    }
+
+    .groove-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1f1f24;
+      border: 1px solid #3a3a42;
+      color: var(--text-primary);
+      border-radius: 5px;
+      padding: 6px 10px;
+      font-family: "Rajdhani", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .groove-trigger:hover {
+      border-color: var(--orange-primary);
+      color: var(--orange-bright);
+    }
+
+    .groove-trigger:focus-visible {
+      outline: 2px solid var(--orange-bright);
+      outline-offset: 2px;
+    }
+
+    .groove-caret {
+      font-size: 10px;
+      color: var(--orange-primary);
+      line-height: 1;
+    }
+
+    .groove-summary {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .groove-popover[hidden] {
+      display: none !important;
+    }
+
+    .groove-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      z-index: 450;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.8);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 320px;
+    }
+
+    .groove-popover .groove-field {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .groove-popover .groove-readout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 52px max-content;
+      width: 100%;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .groove-popover .groove-range {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .groove-popover .groove-select {
+      width: 100%;
+      min-width: 0;
+    }
+
+    /* Live mini-strip */
+    .perf-live-strip {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      min-height: 32px;
+    }
+
+    .perf-live-strip.is-active {
+      display: inline-flex;
+    }
+
+    .toolbar-section--performance {
+      gap: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 640px) {
       .patterns-sidebar {
         width: 225px;
         min-width: 190px;
@@ -1064,8 +1453,8 @@
       }
 
       .main-toolbar {
-        gap: 6px;
-        padding: 6px 8px;
+        gap: 3px;
+        padding: 6px 5px;
         flex-wrap: wrap;
         overflow-x: visible;
         scroll-snap-type: none;
@@ -1076,12 +1465,22 @@
       }
 
       .main-toolbar > .toolbar-section--more,
+      .main-toolbar > .toolbar-section--secondary,
       .control-box--more,
       .toolbar-item--more {
         display: none;
       }
 
-      .main-toolbar.toolbar-expanded .toolbar-section--more {
+      .main-toolbar > .toolbar-secondary-row {
+        display: none;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more,
+      .main-toolbar.toolbar-expanded .toolbar-section--secondary {
+        display: contents;
+      }
+
+      .main-toolbar.toolbar-expanded > .toolbar-secondary-row {
         display: contents;
       }
 
@@ -1104,42 +1503,123 @@
         margin-left: auto;
       }
 
-      /* Mobile main bar order: patterns -> play -> signature -> more(last) */
+      /* Mobile main bar order: patterns -> new -> open -> save -> play -> more -> signature.
+         Live lives inside More (secondary) and appears only when expanded. */
       #btnPatternsDrawer { order: 1; }
-      #btnPlay { order: 2; }
-      .toolbar-section--sig .control-box--sig { order: 3; }
-      #btnToolbarMore { order: 6; }
+      #btnNew { order: 2; }
+      #btnOpen { order: 3; }
+      #btnSave { order: 4; }
+      #btnPlay { order: 5; }
+      /* More sits right after Play, before the flexible Sig field: the Sig
+         box absorbs the slack (>=436px single line) or wraps below without
+         shrinking anyone (<=435px; at 320px More wraps beside it). */
+      #btnToolbarMore { order: 6; margin-left: 0; }
+      .toolbar-section--sig .control-box--sig { order: 7; }
 
+      .main-toolbar.toolbar-expanded #btnToolbarMore {
+        order: 6;
+        margin-left: 0;
+      }
+
+      /* Live section: shown inside expanded More menu */
+      .toolbar-section--live .perf-live-strip.is-active {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      /* Five primary buttons + More share the primary line in equal
+         flexible widths (flex:1 1 0), filling the bar edge to edge while
+         keeping the 56px height (and 56px floor) of the Sig reference box.
+         Icons stay centered: .tb-btn is a centered flex column and the
+         label span is hidden below. */
       #btnPatternsDrawer,
       #btnPlay,
+      #btnNew,
+      #btnOpen,
+      #btnSave {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 56px;
+        height: 56px;
+        min-height: 56px;
+        padding: 0;
+        gap: 0;
+      }
+
+      /* More: same equal-flex, icon-only button as the primaries, on the
+         primary line right after Play (collapsed and expanded). The
+         min-width floor keeps it from shrinking; @media (max-width: 360px)
+         below stops it stretching alone when it wraps to line 2. */
       #btnToolbarMore {
         flex: 1 1 0;
-        min-width: 44px;
-        padding: 6px 4px;
+        width: auto;
+        min-width: 56px;
+        height: 56px;
+        min-height: 56px;
+        padding: 0;
+        gap: 0;
       }
 
       #btnPatternsDrawer span,
       #btnPlay span,
+      #btnNew span,
+      #btnOpen span,
+      #btnSave span,
       #btnToolbarMore span {
         display: none;
       }
 
+      /* Sig: outer box restored to the original 56px reference chrome
+         (.control-box: --bg-deep, --border-strong, radius 6px; horizontal
+         padding 8px as in the HEAD mobile rule so the 40px select is not
+         clipped at 436px), so the visible container matches the 56px primaries
+         top and bottom. The inner select keeps its original 40px height
+         centered inside it and flexes to absorb the slack in the row.
+         min-width 72px (basis 72px) makes the row wrap deliberately
+         instead of shrinking the Sig below a usable width on narrow
+         screens: 5x56 + More 56 + 72 + gaps (6x3) + toolbar padding (10)
+         = 436px, fitting exactly at a 436px viewport in a single line;
+         below that the Sig (375/414px) wraps under the primary row. */
+      /* Below 640px the Signature lives only inside More, on the Groove &
+         Time tab (re-shown with display:flex in the groove rule below);
+         it stays out of the toolbar when collapsed and on the Tempo/Edit/
+         Live tabs, exactly like Tempo outside its own tab. */
       .toolbar-section--sig .control-box--sig {
-        flex: 0 1 auto;
-        min-width: 0;
+        display: none;
+        flex: 1 1 72px;
+        min-width: 72px;
         height: 56px;
+        min-height: 56px;
         padding: 8px 8px;
-        gap: 6px;
+        gap: 0;
+        background-color: var(--bg-deep);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
       }
 
       .toolbar-section--sig .control-box--sig .control-label {
-        display: none;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
       }
 
       .toolbar-section--sig .control-box--sig .sig-select {
-        min-width: 64px;
+        flex: 1 1 auto;
+        width: 100%;
+        min-width: 0;
         height: 40px;
-        padding: 0 8px;
+        min-height: 40px;
+        padding: 0 6px;
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border-strong);
+        border-radius: 4px;
+        text-align: center;
       }
 
       #btnToolbarMore svg {
@@ -1162,13 +1642,531 @@
         order: 10;
       }
 
-      .main-toolbar.toolbar-expanded #btnClearKit,
-      .main-toolbar.toolbar-expanded #btnClearAll {
+      .main-toolbar.toolbar-expanded[data-more-active="edit"] #btnClearKit,
+      .main-toolbar.toolbar-expanded[data-more-active="edit"] #btnClearAll {
         display: flex !important;
-        flex: 1 1 calc(50% - 4px);
+        flex: 1 1 calc((100% - 3px) / 2);
         min-width: 0;
         order: 11;
         min-height: 44px;
+      }
+
+      .toolbar-section-group {
+        display: contents;
+      }
+
+      .toolbar-more-label {
+        display: none;
+      }
+
+      /* Deliberate line break after the primary row when expanded: with
+         basis 0 the tabs would otherwise join the primary flex line in
+         the Sig field's hypothetical slack (visible from ~414px up). */
+      .main-toolbar.toolbar-expanded::after {
+        content: "";
+        flex: 1 1 100%;
+        height: 0;
+        min-height: 0;
+        margin-top: -3px;
+        order: 8;
+        pointer-events: none;
+      }
+
+      /* More tabs: balanced 2x2 grid (two equal tabs per line). Basis
+         accounts for the 3px toolbar gap plus each tab's 1.5px side margins
+         (2 tabs: 3px gap + 6px margins = 9px), so the pair fills the line
+         exactly with no overflow. */
+      .main-toolbar.toolbar-expanded .toolbar-more-label {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1 1 calc((100% - 9px) / 2);
+        min-width: 0;
+        min-height: 44px;
+        box-sizing: border-box;
+        margin: 0 1.5px;
+        order: 9;
+        padding: 8px 10px;
+        border: 1px solid #3a3a42;
+        border-radius: 6px;
+        background: #1a1a1f;
+        color: var(--text-secondary);
+        font-family: "Rajdhani", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        line-height: 1.1;
+        text-transform: uppercase;
+        text-align: center;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-label:hover {
+        border-color: rgba(255, 107, 0, 0.65);
+        color: var(--text-primary);
+        background: #222228;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-label.is-active,
+      .main-toolbar.toolbar-expanded .toolbar-more-label[aria-pressed="true"] {
+        border-color: var(--orange-primary);
+        background: rgba(255, 107, 0, 0.14);
+        color: var(--orange-bright);
+        box-shadow: inset 0 0 0 1px rgba(255, 107, 0, 0.18), inset 0 -2px 0 var(--orange-primary);
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-label--mobile-only {
+        display: inline-flex;
+      }
+
+      .toolbar-more-tab-label--desktop {
+        display: none;
+      }
+
+      .toolbar-more-tab-label--mobile {
+        display: inline;
+      }
+
+      /* Responsive tab labels (Groove & Time / Performance): the global
+         * rule in main.css sets font-family directly on every element, so
+         these spans computed Inter instead of inheriting the tab button's
+         Rajdhani. Inherit the tab's typography explicitly (Rajdhani,
+         11px, weight 700, letter-spacing 0.5px, line-height 1.1,
+         uppercase, tab color active/inactive) so the visible label of
+         every mobile tab computes identically. */
+      .main-toolbar.toolbar-expanded .toolbar-more-tab-label--mobile,
+      .main-toolbar.toolbar-expanded .toolbar-more-tab-label--desktop {
+        font: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        color: inherit;
+      }
+
+      /* Tabbed More content: show only the active section panel. */
+      .main-toolbar.toolbar-expanded[data-more-active] [data-more-content] {
+        display: none !important;
+      }
+
+      .main-toolbar.toolbar-expanded[data-more-active="tempo"] [data-more-content="tempo"],
+      .main-toolbar.toolbar-expanded[data-more-active="edit"] [data-more-content="edit"],
+      .main-toolbar.toolbar-expanded[data-more-active="groove"] [data-more-content="groove"],
+      .main-toolbar.toolbar-expanded[data-more-active="live"] [data-more-content="live"] {
+        display: flex !important;
+      }
+
+      .main-toolbar.toolbar-expanded[data-more-active="tempo"] .control-box--tempo[data-more-content="tempo"],
+      .main-toolbar.toolbar-expanded[data-more-active="tempo"] .global-volume-box[data-more-content="tempo"],
+      .main-toolbar.toolbar-expanded[data-more-active="edit"] .toolbar-section-group[data-more-content="edit"] {
+        display: grid !important;
+      }
+
+      .main-toolbar.toolbar-expanded[data-more-active="edit"] .toolbar-section-group[data-more-content="edit"] {
+        display: contents !important;
+      }
+
+      .main-toolbar.toolbar-expanded[data-more-active="groove"] .control-box--groove[data-more-content="groove"] {
+        display: flex !important;
+      }
+
+      /* Live card on mobile: same chrome and 62px reference height as the
+         Tempo card. Controls stay in one 44px row beside the Live toggle
+         (the <=400px cue-armed wrap is a dedicated sub-breakpoint below). */
+      .main-toolbar.toolbar-expanded[data-more-active="live"] .toolbar-more-live-content[data-more-content="live"] {
+        display: flex !important;
+        flex: 1 1 100%;
+        width: 100%;
+        order: 10;
+        align-items: stretch;
+        flex-wrap: nowrap;
+        gap: 8px;
+        box-sizing: border-box;
+        min-height: 62px;
+        padding: 8px 10px;
+        background-color: var(--bg-deep);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+      }
+
+      /* Groove accordion on mobile: closed card matches the Tempo card
+         (62px reference height = 44px touch row + 8px/8px padding + borders).
+         Trigger + summary share the first row, so the closed card has no
+         loose second line; the popover wraps full-width below them. */
+      .main-toolbar.toolbar-expanded .toolbar-section--secondary .control-box--groove {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+        height: auto;
+        min-height: 62px;
+        width: 100%;
+        flex: 1 1 100%;
+        order: 10;
+        padding: 8px 10px;
+      }
+
+      /* Groove tab: pull the existing Sig box onto the Groove line
+         (same order 10, before #grooveBox) instead of leaving it on the
+         primary row. The Sig keeps its 72px outer box / 56px height and
+         #grooveBox takes the rest of the line; its closed height drops
+         from 62px to the 56px Sig reference (44px trigger row + 5px
+         vertical padding + borders), while the open popover still grows
+         below the trigger inside the card. Outside this state (toolbar
+         collapsed or another More tab) the Sig box is display:none. */
+      .main-toolbar.toolbar-expanded[data-more-active="groove"] .toolbar-section--sig .control-box--sig {
+        display: flex;
+        order: 10;
+        /* First of three equal visible segments on the Groove line
+           (Sig | Groove trigger | Straight chip). */
+        flex: 1 1 0;
+        min-width: 0;
+        height: 56px;
+        min-height: 56px;
+      }
+
+      .main-toolbar.toolbar-expanded[data-more-active="groove"] .control-box--groove[data-more-content="groove"] {
+        /* Grow factor 2 = two segments, since trigger + summary live
+           inside it. The 68px basis is the fixed inset that belongs to
+           neither segment: this box's own 32px (10px+10px horizontal
+           padding + 2px borders + 10px trigger/summary gap) plus
+           2 x 18px for the Sig box, whose flex base clamps to its
+           padding+border insets (8px+8px + 2px) even at flex-basis:0.
+           After grow distribution the Sig box, trigger and summary
+           therefore each measure the same third instead of the inner
+           two landing ~18px narrower. max-width:none and min-width:0
+           keep the card (and the open popover inside it) on the Sig
+           line at two-thirds of the row. */
+        flex: 2 1 68px;
+        min-width: 0;
+        max-width: none;
+        width: auto;
+        min-height: 56px;
+        padding: 5px 10px;
+      }
+
+      /* Long summaries ("Swing 35% · Hum 20%") must stay on the trigger
+         row and compress instead of wrapping to a second row inside the
+         card: basis 0 keeps it on row 1 at any width, and block text
+         with the existing nowrap/ellipsis (plus the title set in
+         controls.js syncGrooveSummary) truncates gracefully. */
+      .main-toolbar.toolbar-expanded[data-more-active="groove"] .groove-trigger {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 44px;
+        min-height: 44px;
+      }
+
+      .main-toolbar.toolbar-expanded[data-more-active="groove"] .groove-summary {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 44px;
+        min-height: 44px;
+        display: block;
+        line-height: 44px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      /* Closed groove: compact trigger (label + caret together, no empty
+         middle) and the summary as a non-button chip that takes the slack. */
+      .main-toolbar.toolbar-expanded .groove-trigger {
+        flex: 0 0 auto;
+        min-width: 0;
+        height: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 0 12px;
+        gap: 6px;
+        justify-content: center;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-caret {
+        display: inline-block;
+        transition: transform 140ms ease;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-trigger[aria-expanded="true"] .groove-caret {
+        transform: rotate(180deg);
+      }
+
+      .main-toolbar.toolbar-expanded .groove-summary {
+        display: flex;
+        align-items: center;
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 0 12px;
+        background-color: var(--bg-deep);
+        border: 1px solid var(--border-subtle);
+        border-radius: 6px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        text-align: left;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover {
+        position: static;
+        flex: 1 1 100%;
+        min-width: 0;
+        width: 100%;
+        box-shadow: none;
+        padding: 8px 0 0;
+        border: none;
+        border-top: 1px solid var(--border-subtle);
+        border-radius: 0;
+        background: transparent;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-field {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 44px;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-readout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 52px 12px;
+        width: 100%;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-range,
+      .main-toolbar.toolbar-expanded .groove-popover .groove-select {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-select {
+        height: 44px;
+        min-height: 44px;
+        border-radius: 6px;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-num {
+        width: 52px;
+        min-width: 0;
+        height: 44px;
+        min-height: 44px;
+        border-radius: 6px;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-unit {
+        width: 12px;
+        min-width: 12px;
+        text-align: left;
+      }
+
+      /* Groove sliders (mobile popover only; the shared .orange-range rule
+         used by Tempo/Volume is untouched): 6px track, orange fill up to
+         the thumb via --range-fill, 22px thumb. */
+      .main-toolbar.toolbar-expanded .groove-popover .groove-range {
+        -webkit-appearance: none;
+        appearance: none;
+        height: 22px;
+        margin: 0;
+        background: transparent;
+        border: none;
+        outline-offset: 2px;
+        cursor: pointer;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-range::-webkit-slider-runnable-track {
+        height: 6px;
+        box-sizing: border-box;
+        background: linear-gradient(to right, var(--orange-primary) 0%, var(--orange-primary) var(--range-fill, 0%), #2e2e36 var(--range-fill, 0%), #2e2e36 100%);
+        border: 1px solid #3f3f4a;
+        border-radius: 3px;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 22px;
+        height: 22px;
+        margin-top: -9px;
+        border-radius: 6px;
+        background: var(--orange-primary);
+        border: 1px solid var(--orange-bright);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+        cursor: pointer;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-range::-moz-range-track {
+        height: 6px;
+        box-sizing: border-box;
+        background: #2e2e36;
+        border: 1px solid #3f3f4a;
+        border-radius: 3px;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-range::-moz-range-progress {
+        height: 6px;
+        background: var(--orange-primary);
+        border-radius: 3px;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-range::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: var(--orange-primary);
+        border: 1px solid var(--orange-bright);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+        cursor: pointer;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-range:hover::-webkit-slider-thumb {
+        background: var(--orange-bright);
+        box-shadow: 0 1px 6px rgba(255, 107, 0, 0.45);
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-range:active::-webkit-slider-thumb {
+        background: #e85a00;
+        cursor: grabbing;
+      }
+
+      .main-toolbar.toolbar-expanded .groove-popover .groove-range:focus-visible {
+        outline: 2px solid var(--orange-bright);
+        outline-offset: 2px;
+      }
+
+      /* Live inside the mobile card: one 44px row in every state. In the
+         base states (off / on without a cue) Live, Tap and Cue are three
+         equal thirds: Live takes flex 1, the strip takes flex 2 beside it,
+         and Tap/Cue split that strip evenly. The strip basis is 60px, not
+         0: a border-box flex-basis of 0 is clamped up to each item's
+         padding+border (26px on Live/Tap), so 60px (= 2x26px + the 8px
+         outer gap) is what makes the three visible widths exactly equal;
+         the Cue pill matches Tap's 12px inline padding for the same
+         reason. With a cue armed the strip redistributes by content
+         instead (dedicated >400px sub-breakpoint below; <=400px wraps,
+         also below). */
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnPerformanceMode {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+        height: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 0 12px;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnPerformanceMode .perf-dot {
+        margin-right: 0;
+        flex-shrink: 0;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content:has(.perf-live-strip.is-active) #btnPerformanceMode {
+        flex: 1 1 0;
+        width: auto;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active {
+        display: flex;
+        flex: 2 1 60px;
+        width: auto;
+        min-width: 0;
+        min-height: 44px;
+        align-items: stretch;
+        gap: 8px;
+        padding: 0;
+        flex-wrap: nowrap;
+      }
+
+      /* Expanded Performance tab (mobile only): the strip stays visible
+         even while Live is off, so Live | Tap | Cue share one row and the
+         toggle never occupies the full width. Tap already receives the
+         native `disabled` attribute from setPerformanceState; the Cue pill
+         gets matching muted treatment until Live activates the strip. */
+      .main-toolbar.toolbar-expanded[data-more-active="live"] .toolbar-more-live-content[data-more-content="live"] .perf-live-strip {
+        display: flex;
+        flex: 2 1 60px;
+        width: auto;
+        min-width: 0;
+        min-height: 44px;
+        align-items: stretch;
+        gap: 8px;
+        padding: 0;
+        flex-wrap: nowrap;
+      }
+
+      .main-toolbar.toolbar-expanded[data-more-active="live"] .toolbar-more-live-content[data-more-content="live"] .perf-live-strip:not(.is-active) .perf-cue-label {
+        opacity: 0.55;
+        color: var(--text-muted);
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnTapTempo {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 12px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnCancelCue {
+        flex: 0 0 auto;
+        min-width: 64px;
+        height: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 12px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnCancelCue[hidden] {
+        display: none;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-cue-label {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 1 1 0;
+        min-width: 0;
+        height: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 0 12px;
+        background-color: var(--bg-elevated);
+        border: 1px solid var(--border-strong);
+        border-radius: 6px;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 11px;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) .perf-cue-label {
+        color: var(--orange-bright);
+        font-weight: 700;
       }
 
       .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--tempo,
@@ -1335,6 +2333,100 @@
         top: -12px;
         height: 25px;
         touch-action: none;
+      }
+    }
+
+    /* >400px with a cue armed (Cancel visible): one row, status in full.
+       The three-thirds split cannot also fit Tap|Cue|Cancel at 414px
+       ("Cue: pattern armed" alone measures ~119px of text), so the strip
+       grows from flex 2 to flex 3 (Live keeps flex 1, landing within
+       ~11px of its third at 414px) and Tap/Cancel go compact fixed while
+       Cue takes the rest of the strip. */
+    @media (min-width: 401px) and (max-width: 640px) {
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) {
+        flex: 3 1 0;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) #btnTapTempo {
+        flex: 0 0 44px;
+        min-width: 44px;
+        padding: 0 6px;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) #btnCancelCue {
+        flex: 0 0 56px;
+        min-width: 56px;
+        padding: 0 6px;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) .perf-cue-label {
+        flex: 1 1 auto;
+        padding: 0 6px;
+      }
+    }
+
+    /* <=360px: six 56px-minimum buttons + 5x3px gaps + 10px toolbar
+       padding need 361px, so at 320px More cannot share line 1. It wraps
+       whole to line 2 as a 56x56 icon-only square instead of stretching
+       full-width alone (flex:0 0 56px overrides the flex:1 1 0 from the
+       <=640px block above); the five primaries still stretch edge to
+       edge on line 1. From 375px up all six share line 1. */
+    @media (max-width: 360px) {
+      #btnToolbarMore {
+        flex: 0 0 56px;
+        width: 56px;
+      }
+    }
+
+    /* <=400px with a cue armed: Live | Tap | Cancel stay on the control
+       row and the cue status takes the full module width on the next row
+       (36px, text in full). */
+    @media (max-width: 400px) {
+      .main-toolbar.toolbar-expanded[data-more-active="live"] .toolbar-more-live-content[data-more-content="live"]:has(.perf-live-strip.is-active #btnCancelCue:not([hidden])) {
+        flex-wrap: wrap;
+      }
+
+      .main-toolbar.toolbar-expanded[data-more-active="live"] .toolbar-more-live-content[data-more-content="live"]:has(.perf-live-strip.is-active #btnCancelCue:not([hidden])) #btnPerformanceMode {
+        flex: 0 0 72px;
+        width: 72px;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) {
+        flex-wrap: wrap;
+        height: auto;
+        gap: 8px;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) #btnTapTempo {
+        order: 1;
+        /* Undo the base-state equal third: first row keeps its compact
+           Tap | Cancel pair, Cue alone wraps full-width below. */
+        flex: 0 0 auto;
+        min-width: 56px;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) #btnCancelCue {
+        order: 2;
+      }
+
+      /* 100% of the strip + the 72px Live cell and the 8px card gap, pulled
+         back by the same 80px: the pill spans the full module width. */
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) .perf-cue-label {
+        order: 3;
+        flex: 1 1 calc(100% + 80px);
+        height: 36px;
+        min-height: 36px;
+        margin-left: -80px;
+        overflow: visible;
+        text-overflow: clip;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .main-toolbar.toolbar-expanded .groove-caret {
+        transition: none;
       }
     }
 
