@@ -1,4 +1,19 @@
 export const INSTRUMENT_RENDERERS = {
+  kick(audioContext, destinationNode, noiseBuffer, time) {
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(150, time);
+    oscillator.frequency.exponentialRampToValueAtTime(42, time + 0.11);
+    oscillator.frequency.exponentialRampToValueAtTime(28, time + 0.28);
+    gain.gain.setValueAtTime(1.0, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.3);
+    oscillator.connect(gain);
+    gain.connect(destinationNode);
+    oscillator.start(time);
+    oscillator.stop(time + 0.31);
+  },
+
   kick_dry(audioContext, destinationNode, noiseBuffer, time, instrumentId) {
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
