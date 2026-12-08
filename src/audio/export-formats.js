@@ -1,9 +1,10 @@
 /**
- * Export format descriptors shared by the format dialog and the audio renderers.
+ * Export format descriptors shared by the format dialog and the audio/MIDI exporters.
  *
  * WAV is written directly from the offline render. M4A is encoded by the
  * browser's MediaRecorder (AAC-LC in an MP4 container). MP3 is encoded by the
  * vendored LAME module, which is imported only when that format is chosen.
+ * MIDI exports note/timing data as a Standard MIDI File (no audio).
  */
 
 export const EXPORT_FORMATS = Object.freeze([
@@ -33,6 +34,15 @@ export const EXPORT_FORMATS = Object.freeze([
     extension: 'mp3',
     mimeType: 'audio/mpeg',
     saveDescription: 'MP3 audio',
+  }),
+  Object.freeze({
+    id: 'midi',
+    label: 'MIDI',
+    subtitle: 'Notes · .mid',
+    description: 'Note and timing data for DAWs and notation apps. Not audio. Exports the same scope you selected.',
+    extension: 'mid',
+    mimeType: 'audio/midi',
+    saveDescription: 'MIDI file',
   }),
 ]);
 
