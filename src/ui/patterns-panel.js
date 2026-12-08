@@ -11,19 +11,29 @@ export class PatternsPanel {
     confirmDialog,
     itemEditor,
     onPatternSelected,
+    onGeneratePattern,
     onChange,
+    performance,
   }) {
     this.state = state;
     this.toast = toast;
     this.confirmDialog = confirmDialog;
     this.itemEditor = itemEditor;
     this.onPatternSelected = onPatternSelected;
+    this.onGeneratePattern = onGeneratePattern || (() => {});
     this.onChange = onChange;
+    this.performance = performance || null;
 
     this.container = byId('patternsList');
     this.searchInput = byId('patternSearch');
     this.hiddenToggle = byId('btnToggleHiddenGroups');
     this.restoreButton = byId('btnRestoreActivePattern');
+    this.generateButton = byId('btnGeneratePattern');
+    this.setlistPanel = byId('setlistPanel');
+    this.setlistItems = byId('setlistItems');
+    this.setlistAddButton = byId('btnSetlistAddCurrent');
+    this.setlistPrevButton = byId('btnSetlistPrev');
+    this.setlistNextButton = byId('btnSetlistNext');
 
     this.searchInput.addEventListener('input', () => this.render());
     byId('btnNewGroup').addEventListener('click', () => this.createGroup());
@@ -31,11 +41,32 @@ export class PatternsPanel {
       const activePattern = this.state.activePattern;
       this.createPatternInGroup(activePattern ? activePattern.groupId : null);
     });
+    if (this.generateButton) {
+      this.generateButton.addEventListener('click', () => this.onGeneratePattern());
+    }
     this.restoreButton.addEventListener('click', () => this.restoreActivePattern());
     this.hiddenToggle.addEventListener('click', () => {
       this.state.setShowHiddenGroups(!this.state.workspace.showHiddenGroups);
       this.onChange();
     });
+
+    if (this.setlistAddButton) {
+      this.setlistAddButton.addEventListener('click', () => {
+        if (!this.performance) return;
+        const item = this.performance.addCurrentPatternToSetlist();
+        if (item) this.toast.show('Added to setlist');
+      });
+    }
+    if (this.setlistPrevButton) {
+      this.setlistPrevButton.addEventListener('click', () => {
+        if (this.performance) this.performance.stepSetlist(-1);
+      });
+    }
+    if (this.setlistNextButton) {
+      this.setlistNextButton.addEventListener('click', () => {
+        if (this.performance) this.performance.stepSetlist(1);
+      });
+    }
   }
 
   render() {
@@ -132,6 +163,7 @@ export class PatternsPanel {
 
     this.updateHiddenToggle();
     this.updateRestoreButton();
+    this.renderPerformance();
   }
 
   buildPatternItem(pattern) {
@@ -358,6 +390,68 @@ export class PatternsPanel {
           this.onChange();
         });
       },
+    });
+  }
+
+  renderPerformance() {
+    if (!this.setlistPanel) return;
+    const enabled = Boolean(this.state.isPerformanceEnabled && this.state.isPerformanceEnabled());
+    this.setlistPanel.hidden = !enabled;
+    if (!enabled || !this.setlistItems) {
+      if (this.setlistItems) this.setlistItems.replaceChildren();
+      return;
+    }
+
+    const entries = typeof this.state.getSetlistEntries === 'function' ? this.state.getSetlistEntries() : [];
+    this.setlistItems.replaceChildren();
+    if (entries.length === 0) {
+      this.setlistItems.appendChild(createElement('div', {
+        className: 'setlist-empty',
+        text: 'No setlist items yet. Use + Add.',
+      }));
+      return;
+    }
+
+    const activePatternId = this.state.workspace.activePatternId;
+    const cue = this.performance && this.performance.getCueStatus ? this.performance.getCueStatus() : null;
+
+    entries.forEach((entry, index) => {
+      const isActive = entry.patternId === activePatternId;
+      const isCued = Boolean(cue && cue.type === 'pattern' && cue.patternId === entry.patternId);
+      const item = createElement('div', {
+        className: 'setlist-item' + (isActive ? ' is-active' : '') + (isCued ? ' is-cued' : '') + (entry.missing ? ' is-missing' : ''),
+      });
+      item.appendChild(createElement('span', { className: 'setlist-index', text: String(index + 1) }));
+      item.appendChild(createElement('button', {
+        className: 'setlist-name',
+        text: entry.name,
+        title: entry.missing ? 'Missing pattern' : `Select ${entry.name}`,
+        attributes: { type: 'button' },
+        dataset: { setlistAction: 'select', patternId: entry.patternId },
+      }));
+      const actions = createElement('div', { className: 'setlist-item-actions' });
+      actions.append(
+        createElement('button', { className: 'icon-micro-btn', text: '↑', title: 'Move up', attributes: { type: 'button' }, dataset: { setlistAction: 'up', itemId: entry.id } }),
+        createElement('button', { className: 'icon-micro-btn', text: '↓', title: 'Move down', attributes: { type: 'button' }, dataset: { setlistAction: 'down', itemId: entry.id } }),
+        createElement('button', { className: 'icon-micro-btn danger', text: '✕', title: 'Remove from setlist', attributes: { type: 'button' }, dataset: { setlistAction: 'remove', itemId: entry.id } }),
+      );
+      item.appendChild(actions);
+
+      item.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-setlist-action]');
+        if (!btn) return;
+        const action = btn.dataset.setlistAction;
+        if (action === 'select') {
+          if (entry.patternId && this.onPatternSelected) this.onPatternSelected(this.state.getPattern(entry.patternId), []);
+        } else if (action === 'up') {
+          this.performance?.moveSetlistItem(entry.id, -1);
+        } else if (action === 'down') {
+          this.performance?.moveSetlistItem(entry.id, 1);
+        } else if (action === 'remove') {
+          this.performance?.removeSetlistItem(entry.id);
+        }
+      });
+      this.setlistItems.appendChild(item);
     });
   }
 }

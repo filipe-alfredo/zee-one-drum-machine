@@ -1,4 +1,10 @@
 import { byId } from '../utils/dom.js';
+import {
+  GENERATOR_DENSITIES,
+  GENERATOR_STYLES,
+  createRandomSeed,
+  normalizeGeneratorSeed,
+} from '../sequencer/pattern-generator.js';
 export class ConfirmDialog {
   constructor() {
     this.modal = byId('confirmModal');
@@ -106,5 +112,145 @@ export class ItemEditorDialog {
   close() {
     this.modal.classList.remove('open');
     this.saveHandler = null;
+  }
+}
+
+export class GeneratePatternDialog {
+  constructor({ toast }) {
+    this.toast = toast;
+    this.modal = byId('generatePatternModal');
+    this.titleElement = byId('generatePatternTitle');
+    this.styleSelect = byId('generatePatternStyle');
+    this.densitySelect = byId('generatePatternDensity');
+    this.seedInput = byId('generatePatternSeed');
+    this.randomizeButton = byId('generatePatternSeedRandom');
+    this.contextElement = byId('generatePatternContext');
+    this.warningElement = byId('generatePatternWarning');
+    this.confirmButton = byId('confirmGeneratePatternBtn');
+    this.cancelButton = byId('cancelGeneratePatternBtn');
+    this.closeButton = byId('closeGeneratePatternBtn');
+    this.onGenerate = null;
+    this._boundKeydown = event => this.handleKeydown(event);
+
+    this.closeButton.addEventListener('click', () => this.close());
+    this.cancelButton.addEventListener('click', () => this.close());
+    this.confirmButton.addEventListener('click', () => this.submit());
+    this.randomizeButton.addEventListener('click', () => {
+      this.seedInput.value = createRandomSeed();
+      this.seedInput.focus();
+    });
+    this.seedInput.addEventListener('input', () => {
+      const normalized = normalizeGeneratorSeed(this.seedInput.value);
+      if (this.seedInput.value !== normalized) this.seedInput.value = normalized;
+    });
+    this.seedInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        this.submit();
+      }
+    });
+    this.modal.addEventListener('click', event => {
+      if (event.target === this.modal) this.close();
+    });
+  }
+
+  open({ defaults = {}, context = {}, onGenerate }) {
+    this.onGenerate = onGenerate;
+    this.titleElement.textContent = 'Generate Pattern';
+    this.populateSelect(this.styleSelect, GENERATOR_STYLES, defaults.style || 'rock_pop');
+    this.populateSelect(this.densitySelect, GENERATOR_DENSITIES, defaults.density || 'medium');
+    this.seedInput.value = normalizeGeneratorSeed(defaults.seed || '') || createRandomSeed();
+
+    const bpm = Number(context.bpm) || 120;
+    const timeSignature = String(context.timeSignature || '4/4');
+    const swing = Number(context.swing) || 0;
+    const humanize = Number(context.humanize) || 0;
+    const knownInstrumentCount = Number(context.knownInstrumentCount) || 0;
+    const unknownSampleCount = Number(context.unknownSampleCount) || 0;
+
+    this.contextElement.textContent = `Context: ${bpm} BPM, ${timeSignature}, swing ${swing}%, humanize ${humanize}% (inherited from active pattern).`;
+
+    const warnings = [];
+    if (unknownSampleCount > 0) {
+      warnings.push(`${unknownSampleCount} unknown sample track${unknownSampleCount === 1 ? '' : 's'} will be left empty.`);
+    }
+    if (knownInstrumentCount === 0) {
+      warnings.push('No known instrument tracks are available. Add or show synth instrument tracks to generate a pattern.');
+    }
+    this.warningElement.hidden = warnings.length === 0;
+    this.warningElement.textContent = warnings.join(' ');
+    this.confirmButton.disabled = knownInstrumentCount === 0;
+
+    this.modal.classList.add('open');
+    document.addEventListener('keydown', this._boundKeydown);
+    setTimeout(() => {
+      this.styleSelect.focus();
+    }, 30);
+  }
+
+  populateSelect(select, options, selectedValue) {
+    select.replaceChildren();
+    for (const optionDef of options) {
+      const option = document.createElement('option');
+      option.value = optionDef.id;
+      option.textContent = optionDef.label;
+      if (optionDef.id === selectedValue) option.selected = true;
+      select.appendChild(option);
+    }
+  }
+
+  handleKeydown(event) {
+    if (!this.modal.classList.contains('open')) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.close();
+      return;
+    }
+    if (event.key === 'Tab') {
+      this.trapFocus(event);
+    }
+  }
+
+  trapFocus(event) {
+    const focusable = this.getFocusableElements();
+    if (focusable.length === 0) {
+      event.preventDefault();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey) {
+      if (active === first || !this.modal.contains(active)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  getFocusableElements() {
+    return Array.from(
+      this.modal.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+    ).filter(element => !element.disabled && !element.hidden && element.offsetParent !== null);
+  }
+
+  submit() {
+    if (this.confirmButton.disabled) return;
+    const style = this.styleSelect.value;
+    const density = this.densitySelect.value;
+    const seed = normalizeGeneratorSeed(this.seedInput.value) || createRandomSeed();
+    this.seedInput.value = seed;
+    const callback = this.onGenerate;
+    this.close();
+    if (typeof callback === 'function') callback({ style, density, seed });
+  }
+
+  close() {
+    this.modal.classList.remove('open');
+    document.removeEventListener('keydown', this._boundKeydown);
+    this.onGenerate = null;
   }
 }

@@ -1,5 +1,24 @@
 import { cloneGrid } from '../sequencer/pattern.js';
 
+/** Create a generated pattern and return snapshot for toast-undo. */
+export function applyGeneratedPatternCreate(state, { name, groupId, bpm, timeSignature, grid, swing, humanize }) {
+  const previousActivePatternId = state.workspace.activePatternId;
+  const pattern = state.addPattern({ name, groupId, bpm, timeSignature, grid, swing, humanize });
+  state.selectPattern(pattern.id);
+  return {
+    patternId: pattern.id,
+    previousActivePatternId,
+  };
+}
+
+export function undoGeneratedPatternCreate(state, snapshot) {
+  if (!snapshot || !snapshot.patternId) return null;
+  return state.removeGeneratedPattern({
+    patternId: snapshot.patternId,
+    previousActivePatternId: snapshot.previousActivePatternId,
+  });
+}
+
 /** Capture state needed to undo "Hide All Tracks" (visibility preset clear). */
 export function captureVisibilityReset(state) {
   return { previousVisibility: { ...state.workspace.visibleTracks } };

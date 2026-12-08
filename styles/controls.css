@@ -524,21 +524,27 @@
     .control-box--groove {
       display: flex;
       align-items: center;
-      gap: 10px;
+      align-content: center;
+      gap: 4px 8px;
       min-height: 56px;
       height: auto;
-      padding: 8px 10px;
+      padding: 6px 10px;
       flex-wrap: wrap;
+    }
+
+    .control-box--groove > .control-label {
+      white-space: nowrap;
     }
 
     .groove-field {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       min-width: 0;
     }
 
     .groove-field--preset {
+      flex: 1 0 0%;
       gap: 6px;
     }
 
@@ -550,27 +556,30 @@
       letter-spacing: 0.5px;
       color: var(--text-muted);
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .groove-select {
-      min-width: 132px;
-      width: 132px;
+      width: 110px;
+      min-width: 0;
+      max-width: 100%;
     }
 
     .groove-readout {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
+      min-width: 0;
     }
 
     .groove-range {
-      width: 88px;
-      min-width: 72px;
+      width: 64px;
+      min-width: 56px;
     }
 
     .groove-num {
-      width: 52px;
-      min-width: 52px;
+      width: 46px;
+      min-width: 46px;
     }
 
     .groove-unit {
@@ -578,27 +587,7 @@
       color: var(--text-muted);
       font-weight: 600;
       min-width: 10px;
-    }
-
-    @media (max-width: 860px) {
-      .control-box--groove {
-        align-items: flex-start;
-      }
-      .groove-field {
-        flex: 1 1 100%;
-        justify-content: space-between;
-      }
-      .groove-field--preset {
-        justify-content: flex-start;
-      }
-      .groove-readout {
-        flex: 1 1 auto;
-      }
-      .groove-range {
-        width: 100%;
-        flex: 1 1 60px;
-        min-width: 50px;
-      }
+      flex-shrink: 0;
     }
 
 /* Left Sidebar: Grouped Patterns */
@@ -1205,6 +1194,54 @@
         min-width: 0;
       }
 
+      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--groove {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .control-box--groove > .control-label {
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .groove-field {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr);
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        flex: initial;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .groove-field--preset {
+        flex: initial;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .groove-select {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .groove-readout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 52px max-content;
+        width: 100%;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .groove-range {
+        width: 100%;
+        min-width: 0;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-section--more .groove-num {
+        width: 52px;
+        min-width: 0;
+      }
+
       .tb-btn {
         min-width: 52px;
         padding: 6px 8px;
@@ -1300,3 +1337,15 @@
         touch-action: none;
       }
     }
+
+/* Performance mode (MVP) */
+.tempo-top-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;}
+.tap-tempo-btn{background:#1f1f24;border:1px solid #3a3a42;color:#f3f3f3;border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer;}
+.tap-tempo-btn:hover:not(:disabled){border-color:#ff6b00;color:#fff;}
+.tap-tempo-btn:disabled{opacity:.45;cursor:default;}
+.toolbar-section--performance{gap:8px;align-items:center;}
+.perf-dot{width:8px;height:8px;border-radius:50%;background:#555;display:inline-block;margin-right:6px;vertical-align:middle;}
+#btnPerformanceMode.is-active .perf-dot{background:#ff6b00;box-shadow:0 0 6px rgba(255,107,0,.8);}
+.perf-cue-status{display:flex;align-items:center;gap:8px;font-size:11px;color:#c9c9cf;min-width:120px;}
+.perf-cue-label{white-space:nowrap;}
+.perf-cue-cancel{padding:2px 6px;}

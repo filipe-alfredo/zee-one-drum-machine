@@ -49,6 +49,7 @@ import * as patternOps from './pattern-operations.js';
 import * as groupMixerOps from './group-mixer-operations.js';
 import * as arrangementOps from './arrangement-operations.js';
 import * as trackMapOps from './track-map-operations.js';
+import * as performanceOps from './performance-operations.js';
 
 export {
   createDefaultKits,
@@ -80,6 +81,10 @@ export class AppState {
   get arrangement() {
     if (!this.workspace.arrangement) this.workspace.arrangement = createDefaultArrangement();
     return this.workspace.arrangement;
+  }
+
+  get performance() {
+    return performanceOps.getPerformance(this);
   }
 
   get tracks() {
@@ -334,8 +339,16 @@ export class AppState {
     return groupMixerOps.deleteGroup(this, groupId);
   }
 
-  addPattern({ name, groupId, bpm, timeSignature, grid }) {
-    return patternOps.addPattern(this, { name, groupId, bpm, timeSignature, grid });
+  addPattern({ name, groupId, bpm, timeSignature, grid, swing, humanize }) {
+    return patternOps.addPattern(this, { name, groupId, bpm, timeSignature, grid, swing, humanize });
+  }
+
+  makeUniquePatternName(baseName) {
+    return patternOps.makeUniquePatternName(this, baseName);
+  }
+
+  removeGeneratedPattern({ patternId, previousActivePatternId }) {
+    return patternOps.removeGeneratedPattern(this, { patternId, previousActivePatternId });
   }
 
   updatePattern(patternId, { name, groupId }) {
@@ -416,4 +429,15 @@ export class AppState {
   getExportData() {
     return this.workspace;
   }
+
+  // Performance / setlist
+  isPerformanceEnabled() { return performanceOps.isPerformanceEnabled(this); }
+  setPerformanceEnabled(enabled) { return performanceOps.setPerformanceEnabled(this, enabled); }
+  getActiveSetlist() { return performanceOps.getActiveSetlist(this); }
+  getSetlistEntries() { return performanceOps.getSetlistEntries(this); }
+  addPatternToActiveSetlist(patternId) { return performanceOps.addPatternToActiveSetlist(this, patternId); }
+  removeSetlistItem(itemId) { return performanceOps.removeSetlistItem(this, itemId); }
+  moveSetlistItem(itemId, direction) { return performanceOps.moveSetlistItem(this, itemId, direction); }
+  stepSetlistPattern(direction) { return performanceOps.stepSetlistPattern(this, direction); }
+  removePatternFromSetlists(patternId) { return performanceOps.removePatternFromSetlists(this, patternId); }
 }
