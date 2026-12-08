@@ -58,6 +58,7 @@ async function renderEventsToAudio({
   workspace,
   customBuffers = null,
   tracks = null,
+  trackLayers = null,
   cropSilentTail = false,
 }) {
   const OfflineAudioContextClass = window.OfflineAudioContext || window.webkitOfflineAudioContext;
@@ -78,6 +79,7 @@ async function renderEventsToAudio({
   const noiseBuffer = createNoiseBuffer(offlineContext);
 
   const activeTracks = Array.isArray(tracks) ? tracks : defaultTracks();
+  const layersByTrack = trackLayers && typeof trackLayers === 'object' ? trackLayers : {};
   for (const event of Array.isArray(events) ? events : []) {
     const pattern = event.pattern;
     if (!pattern) continue;
@@ -87,20 +89,44 @@ async function renderEventsToAudio({
       const row = pattern.grid[track.patternKey];
       if (!row || !row[event.stepIndex]) continue;
 
+      const trackGainValue = getChannelVolume(workspace, track.id);
       const buffer = getCustomBuffer(customBuffers, track.id);
-      if (!buffer && !track.legacyInstrumentId) continue;
+      const layers = Array.isArray(layersByTrack[track.id]) ? layersByTrack[track.id] : [];
+      const hasBase = Boolean(buffer || track.legacyInstrumentId);
+      const hasLayer = layers.some(layer => !layer.muted && getCustomBuffer(customBuffers, layer.sampleId));
+      if (!hasBase && !hasLayer) continue;
 
-      const trackGain = offlineContext.createGain();
-      trackGain.gain.value = getChannelVolume(workspace, track.id);
-      trackGain.connect(masterGain);
-      renderInstrumentSound(
-        offlineContext,
-        trackGain,
-        noiseBuffer,
-        track.legacyInstrumentId,
-        Math.max(0, event.time),
-        buffer,
-      );
+      const when = Math.max(0, event.time);
+      if (hasBase) {
+        const trackGain = offlineContext.createGain();
+        trackGain.gain.value = trackGainValue;
+        trackGain.connect(masterGain);
+        renderInstrumentSound(
+          offlineContext,
+          trackGain,
+          noiseBuffer,
+          track.legacyInstrumentId,
+          when,
+          buffer,
+        );
+      }
+
+      for (const layer of layers) {
+        if (!layer || layer.muted) continue;
+        const layerBuffer = getCustomBuffer(customBuffers, layer.sampleId);
+        if (!layerBuffer) continue;
+        const layerGain = offlineContext.createGain();
+        layerGain.gain.value = trackGainValue * (Math.max(0, Math.min(100, Number(layer.gain) || 0)) / 100);
+        layerGain.connect(masterGain);
+        renderInstrumentSound(
+          offlineContext,
+          layerGain,
+          noiseBuffer,
+          '',
+          when,
+          layerBuffer,
+        );
+      }
     }
   }
 
@@ -126,7 +152,7 @@ export function trimAudioBuffer(audioBuffer, frameCount = audioBuffer.length) {
 }
 
 /** Render the active pattern offline and return the audio buffer plus usable frame count. */
-export async function renderPatternToAudioBuffer({ pattern, workspace, customBuffers = null, tracks = null }) {
+export async function renderPatternToAudioBuffer({ pattern, workspace, customBuffers = null, tracks = null, trackLayers = null }) {
   if (!pattern) throw new Error('No active pattern to export.');
 
   const count = getStepCountForSig(pattern.timeSignature);
@@ -141,6 +167,7 @@ export async function renderPatternToAudioBuffer({ pattern, workspace, customBuf
     workspace,
     customBuffers,
     tracks,
+    trackLayers,
   });
 }
 
@@ -151,6 +178,7 @@ export async function renderArrangementToAudioBuffer({
   workspace,
   customBuffers = null,
   tracks = null,
+  trackLayers = null,
 }) {
   if (!arrangement) throw new Error('No loop arrangement to export.');
 
@@ -160,6 +188,7 @@ export async function renderArrangementToAudioBuffer({
     workspace,
     customBuffers,
     tracks,
+    trackLayers,
     cropSilentTail: true,
   });
 }

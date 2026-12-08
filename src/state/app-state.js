@@ -32,12 +32,18 @@ import {
   tracksFromKits,
 } from './workspace-model.js';
 import {
+  addTrackLayer,
   captureKitsState,
   clearKitSamples,
+  getTrackLayerEntries,
+  getTrackSourceCount,
+  removeTrackLayer,
   removeTrackSample,
   replaceKitSamples,
   restoreKitsState,
+  setTrackLayerGain,
   setTrackSample,
+  toggleTrackLayerMute,
 } from './kit-operations.js';
 import * as patternOps from './pattern-operations.js';
 import * as groupMixerOps from './group-mixer-operations.js';
@@ -190,6 +196,30 @@ export class AppState {
 
   clearKitSamples() {
     clearKitSamples(this);
+  }
+
+  getTrackLayers(trackId) {
+    return getTrackLayerEntries(this, trackId);
+  }
+
+  getTrackSourceCount(trackId) {
+    return getTrackSourceCount(this, trackId);
+  }
+
+  addTrackLayer(trackId, metadata) {
+    return addTrackLayer(this, trackId, metadata);
+  }
+
+  removeTrackLayer(trackId, layerId) {
+    return removeTrackLayer(this, trackId, layerId);
+  }
+
+  setTrackLayerGain(trackId, layerId, gain) {
+    return setTrackLayerGain(this, trackId, layerId, gain);
+  }
+
+  toggleTrackLayerMute(trackId, layerId) {
+    return toggleTrackLayerMute(this, trackId, layerId);
   }
 
   /** Snapshot used by removable-sample actions so Undo can restore everything. */

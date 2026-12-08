@@ -70,6 +70,7 @@ export class ExportController {
           workspace: this.state.workspace,
           tracks: this.state.tracks,
           customBuffers: this.kitManager.getBuffers(),
+          trackLayers: this.state.workspace.kits.trackLayers || {},
         });
       await writeSaveTarget(target, blob, {
         toast: this.toast,

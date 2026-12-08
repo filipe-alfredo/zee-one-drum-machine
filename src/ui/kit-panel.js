@@ -16,6 +16,8 @@ export class KitPanel {
     onImportKit,
     onRemoveSample,
     onUnloadSamples,
+    onAddLayer,
+    onOpenLayers,
   }) {
     this.kitManager = kitManager;
     this.state = state;
@@ -25,6 +27,8 @@ export class KitPanel {
     this.onImportKit = onImportKit;
     this.onRemoveSample = onRemoveSample || (() => {});
     this.onUnloadSamples = onUnloadSamples || (() => {});
+    this.onAddLayer = onAddLayer || (() => {});
+    this.onOpenLayers = onOpenLayers || (() => {});
     this.activePreview = null;
 
     this.modal = byId('kitModal');
@@ -111,14 +115,19 @@ export class KitPanel {
 
     for (const track of this.state.tracks) {
       const sample = this.kitManager.getSample(track.id);
+      const layerCount = this.state.getTrackLayers(track.id).length;
+      const sourceCount = 1 + layerCount;
       const row = createElement('div', { className: 'sample-slot-row' });
 
       const info = createElement('div', { className: 'kit-slot-info' });
+      const baseLabel = sample
+        ? `● ${sample.label || sample.fileName}`
+        : '○ Built-in Web Audio Synth';
       info.append(
         createElement('strong', { className: 'kit-slot-name', text: track.name }),
         createElement('span', {
           className: 'kit-slot-status' + (sample ? ' is-custom' : ''),
-          text: sample ? `● ${sample.label || sample.fileName}` : '○ Built-in Web Audio Synth',
+          text: `${baseLabel} • ${sourceCount}/4 sources`,
         }),
       );
 
@@ -144,19 +153,42 @@ export class KitPanel {
         text: 'Assign File',
       });
       assignButton.addEventListener('click', () => this.assignFile(track));
-      actions.append(previewButton, assignButton);
 
-      if (sample) {
-        const hasSynth = Boolean(track.legacyInstrumentId);
-        const removeButton = createElement('button', {
+      const addLayerButton = createElement('button', {
+        className: 'btn-secondary btn-small',
+        text: 'Add layer',
+        attributes: { type: 'button' },
+        title: layerCount >= 3 ? 'Maximum 4 sources reached for this track' : `Add a sample layer to ${track.name}`,
+      });
+      addLayerButton.disabled = layerCount >= 3;
+      addLayerButton.addEventListener('click', () => this.onAddLayer(track));
+
+      const layersButton = createElement('button', {
+        className: 'btn-secondary btn-small',
+        text: `Layers… (${sourceCount}/4)`,
+        attributes: { type: 'button' },
+        title: `Manage layers for ${track.name}`,
+      });
+      layersButton.addEventListener('click', () => this.onOpenLayers(track));
+
+      actions.append(previewButton, assignButton, addLayerButton, layersButton);
+
+      if (sample && track.legacyInstrumentId) {
+        const useSynthButton = createElement('button', {
           className: 'btn-danger btn-small btn-small--remove',
-          text: hasSynth ? 'Use Synth' : 'Remove',
-          title: hasSynth
-            ? `Remove ${track.name} and restore its built-in synth track`
-            : `Remove ${track.name}; it has no built-in synth counterpart`,
+          text: 'Use Synth',
+          title: `Remove ${track.name} base sample and restore its built-in synth track`,
         });
-        removeButton.addEventListener('click', () => this.onRemoveSample(track));
-        actions.appendChild(removeButton);
+        useSynthButton.addEventListener('click', () => this.onRemoveSample(track));
+        actions.appendChild(useSynthButton);
+      } else if (sample && !track.legacyInstrumentId) {
+        // No synth counterpart: base removal is blocked (Replace base only).
+        const replaceHint = createElement('span', {
+          className: 'kit-slot-note',
+          text: 'Replace base only',
+          attributes: { title: 'This track has no built-in synth counterpart; replace the base sample instead of removing it.' },
+        });
+        actions.appendChild(replaceHint);
       }
 
       row.append(info, actions);

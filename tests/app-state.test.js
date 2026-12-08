@@ -283,21 +283,21 @@ test('kit snapshots restore samples, synth rows and mixer maps for Undo', () => 
   const data = 'data:audio/wav;base64,AAAA';
   state.replaceKitSamples([
     { id: 'smp_kick', instrumentId: 'kick', label: 'kick 1', data },
-    { id: 'smp_mystery', instrumentId: '', label: 'mystery', data },
+    { id: 'smp_snare', instrumentId: 'snare', label: 'snare 1', data },
   ]);
   state.setTrackVolume('smp_kick', 0.4);
-  state.setTrackVisible('smp_mystery', false);
+  state.setTrackVisible('smp_snare', false);
   const snapshot = state.captureKitsState();
 
   assert.equal(state.removeTrackSample('smp_kick'), true);
-  assert.equal(state.removeTrackSample('smp_mystery'), true);
-  assert.deepEqual(state.trackIds, ['kick']);
+  assert.equal(state.removeTrackSample('smp_snare'), true);
+  assert.deepEqual(state.trackIds.sort(), ['kick', 'snare']);
   assert.deepEqual(state.workspace.kits.samples, []);
 
   assert.equal(state.restoreKitsState(snapshot), true);
-  assert.deepEqual(state.trackIds, ['smp_kick', 'smp_mystery']);
+  assert.deepEqual(state.trackIds, ['smp_kick', 'smp_snare']);
   assert.equal(state.getTrackVolume('smp_kick'), 0.4);
-  assert.equal(state.workspace.visibleTracks.smp_mystery, false);
+  assert.equal(state.workspace.visibleTracks.smp_snare, false);
   assert.equal(state.workspace.kits.samples[0].data, data);
 
   state.clearKitSamples();
@@ -515,4 +515,182 @@ test('legacy workspaces without row order keep the samples-first layout', () => 
   const normalized = normalizeWorkspace(legacy);
   assert.equal(normalized.kits.trackOrder[0], 'smp_snare');
   assert.equal(normalized.kits.trackOrder.includes('snare'), false);
+});
+
+test('default kits include empty trackLayers (v3 compat)', () => {
+  const kits = createDefaultKits();
+  assert.equal(kits.version, 3);
+  assert.deepEqual(kits.trackLayers, {});
+});
+
+test('normalizeWorkspace defaults missing trackLayers and keeps old workspaces valid', () => {
+  const data = createDefaultWorkspace();
+  delete data.kits.trackLayers;
+  data.kits.version = 2;
+  const normalized = normalizeWorkspace(data);
+  assert.ok(normalized);
+  assert.deepEqual(normalized.kits.trackLayers, {});
+  assert.equal(normalized.kits.version, 3);
+});
+
+test('track layers normalize: drops invalid refs, clamps gain, caps at 3', () => {
+  const data = createDefaultWorkspace();
+  data.kits.samples.push({
+    id: 'smp_base',
+    instrumentId: 'snare',
+    label: 'snare',
+    fileName: 'snare.wav',
+    path: 'samples/snare.wav',
+    kitId: 'k1',
+    kitName: 'K1',
+    mimeType: 'audio/wav',
+    data: 'data:audio/wav;base64,AAAA',
+  });
+  data.kits.trackOrder = ['smp_base', ...data.kits.trackOrder.filter(id => id !== 'snare')];
+  data.kits.synthTracks = data.kits.synthTracks.filter(id => id !== 'snare');
+  data.kits.samples.push({
+    id: 'lyr_s1',
+    instrumentId: '',
+    label: 'layer1',
+    fileName: 'l1.wav',
+    path: 'samples/l1.wav',
+    kitId: 'k1',
+    kitName: 'K1',
+    mimeType: 'audio/wav',
+    data: 'data:audio/wav;base64,BBBB',
+    isLayerAsset: true,
+  });
+  data.kits.samples.push({
+    id: 'lyr_s2',
+    instrumentId: '',
+    label: 'layer2',
+    fileName: 'l2.wav',
+    path: 'samples/l2.wav',
+    kitId: 'k1',
+    kitName: 'K1',
+    mimeType: 'audio/wav',
+    data: 'data:audio/wav;base64,CCCC',
+    isLayerAsset: true,
+  });
+  data.kits.trackLayers = {
+    smp_base: [
+      { id: 'lyr_1', sampleId: 'lyr_s1', gain: 120, muted: false },
+      { id: 'lyr_2', sampleId: 'lyr_s2', gain: -5, muted: 1 },
+      { id: 'lyr_3', sampleId: 'missing', gain: 50, muted: false },
+      { id: 'lyr_4', sampleId: 'lyr_s1', gain: 50, muted: false },
+      { id: 'lyr_5', sampleId: 'lyr_s1', gain: 50, muted: false },
+    ],
+    unknown_track: [{ id: 'x', sampleId: 'lyr_s1', gain: 50, muted: false }],
+  };
+
+  const normalized = normalizeWorkspace(data);
+  assert.ok(normalized);
+  const layers = normalized.kits.trackLayers.smp_base;
+  assert.equal(Array.isArray(layers), true);
+  assert.equal(layers.length, 3); // missing dropped, capped to 3
+  assert.deepEqual(layers.map(l => l.sampleId), ['lyr_s1', 'lyr_s2', 'lyr_s1']);
+  assert.equal(layers[0].gain, 100);
+  assert.equal(layers[1].gain, 0);
+  assert.equal(layers[1].muted, true);
+  assert.equal(normalized.kits.trackLayers.unknown_track, undefined);
+  // layer assets kept only when referenced
+  assert.ok(normalized.kits.samples.some(s => s.id === 'lyr_s1' && s.isLayerAsset === true));
+  assert.ok(normalized.kits.samples.some(s => s.id === 'lyr_s2' && s.isLayerAsset === true));
+  // no ghost tracks created from layer assets
+  assert.equal(normalized.kits.trackOrder.includes('lyr_s1'), false);
+});
+
+test('add/remove/mute/gain track layers and enforce cap', () => {
+  const state = new AppState();
+  state.selectPattern('pat_rock_1');
+  const trackId = 'kick';
+
+  const l1 = state.addTrackLayer(trackId, { id: 's1', data: 'data:audio/wav;base64,AAAA', label: 'L1', fileName: 'l1.wav' });
+  const l2 = state.addTrackLayer(trackId, { id: 's2', data: 'data:audio/wav;base64,BBBB', label: 'L2', fileName: 'l2.wav' });
+  const l3 = state.addTrackLayer(trackId, { id: 's3', data: 'data:audio/wav;base64,CCCC', label: 'L3', fileName: 'l3.wav' });
+  const l4 = state.addTrackLayer(trackId, { id: 's4', data: 'data:audio/wav;base64,DDDD', label: 'L4', fileName: 'l4.wav' });
+
+  assert.equal(l1.ok, true);
+  assert.equal(l2.ok, true);
+  assert.equal(l3.ok, true);
+  assert.equal(l4.ok, false);
+  assert.equal(l4.reason, 'limit');
+  assert.equal(state.getTrackLayers(trackId).length, 3);
+  assert.equal(state.getTrackSourceCount(trackId), 4);
+
+  const layerId = state.getTrackLayers(trackId)[0].id;
+  assert.equal(state.setTrackLayerGain(trackId, layerId, 42), 42);
+  assert.equal(state.setTrackLayerGain(trackId, layerId, 999), 100);
+  assert.equal(state.setTrackLayerGain(trackId, layerId, -1), 0);
+  assert.equal(state.toggleTrackLayerMute(trackId, layerId), true);
+  assert.equal(state.toggleTrackLayerMute(trackId, layerId), false);
+
+  assert.equal(state.removeTrackLayer(trackId, layerId), true);
+  assert.equal(state.getTrackLayers(trackId).length, 2);
+  // orphan layer asset removed
+  assert.equal(state.workspace.kits.samples.some(s => s.id === 's1'), false);
+  // still present referenced ones
+  assert.equal(state.workspace.kits.samples.some(s => s.id === 's2'), true);
+});
+
+test('replaceKitSamples clears trackLayers and layer assets', () => {
+  const state = new AppState();
+  state.addTrackLayer('kick', { id: 's1', data: 'data:audio/wav;base64,AAAA', label: 'L1', fileName: 'l1.wav' });
+  assert.equal(state.getTrackLayers('kick').length, 1);
+
+  state.replaceKitSamples([{ id: 'base1', data: 'data:audio/wav;base64,ZZZZ', label: 'Base', fileName: 'base.wav' }]);
+  assert.deepEqual(state.workspace.kits.trackLayers, {});
+  assert.equal(state.workspace.kits.samples.length, 1);
+  assert.equal(state.workspace.kits.samples[0].id, 'base1');
+});
+
+test('clearKitSamples resets trackLayers', () => {
+  const state = new AppState();
+  state.addTrackLayer('kick', { id: 's1', data: 'data:audio/wav;base64,AAAA', label: 'L1', fileName: 'l1.wav' });
+  state.clearKitSamples();
+  assert.deepEqual(state.workspace.kits.trackLayers, {});
+  assert.deepEqual(state.workspace.kits, createDefaultKits());
+});
+
+test('setTrackSample preserves layers and removeTrackSample base rules', () => {
+  const state = new AppState();
+  state.addTrackLayer('kick', { id: 's1', data: 'data:audio/wav;base64,AAAA', label: 'L1', fileName: 'l1.wav' });
+  assert.equal(state.getTrackLayers('kick').length, 1);
+
+  // assign base sample on synth track: becomes sample base, keeps layers
+  const assigned = state.setTrackSample('kick', { data: 'data:audio/wav;base64,BBBB', fileName: 'kick.wav', label: 'Kick' });
+  assert.equal(assigned, true);
+  assert.equal(state.getTrack('kick').kind, 'sample');
+  assert.equal(state.getTrackLayers('kick').length, 1);
+
+  // remove base on synth-backed sample track: restores synth, keeps layers
+  const removed = state.removeTrackSample('kick');
+  assert.equal(removed, true);
+  assert.equal(state.getTrack('kick').kind, 'synth');
+  assert.equal(state.getTrackLayers('kick').length, 1);
+
+  // no-synth sample track: removal blocked (replace base only)
+  state.replaceKitSamples([{ id: 'only', instrumentId: '', data: 'data:audio/wav;base64,CCCC', label: 'Only', fileName: 'only.wav' }]);
+  state.addTrackLayer('only', { id: 's2', data: 'data:audio/wav;base64,DDDD', label: 'L2', fileName: 'l2.wav' });
+  const blocked = state.removeTrackSample('only');
+  assert.equal(blocked, false);
+  assert.equal(state.getTrack('only').kind, 'sample');
+  assert.equal(state.getTrackLayers('only').length, 1);
+});
+
+test('removeTrackSample moves layers when sample track id differs from restored synth id', () => {
+  const state = new AppState();
+  state.replaceKitSamples([{ id: 'smp_sn', instrumentId: 'snare', data: 'data:audio/wav;base64,AAAA', label: 'Snare', fileName: 'snare.wav' }]);
+  assert.equal(state.getTrack('smp_sn').legacyInstrumentId, 'snare');
+
+  const added = state.addTrackLayer('smp_sn', { id: 'lyr1', data: 'data:audio/wav;base64,BBBB', label: 'L1', fileName: 'l1.wav' });
+  assert.equal(added.ok, true);
+  assert.equal(state.getTrackLayers('smp_sn').length, 1);
+
+  const removed = state.removeTrackSample('smp_sn');
+  assert.equal(removed, true);
+  assert.equal(state.getTrack('snare').kind, 'synth');
+  assert.equal(state.getTrackLayers('snare').length, 1);
+  assert.equal(state.getTrackLayers('smp_sn').length, 0);
+  assert.ok(state.workspace.kits.samples.some(s => s.id === 'lyr1'));
 });

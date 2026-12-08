@@ -15,6 +15,8 @@ export class SequencerGrid {
     onOpenKit,
     onApplyVisibilityPreset,
     onRequestSample,
+    onAddLayer,
+    onOpenLayers,
   }) {
     this.state = state;
     this.kitManager = kitManager;
@@ -24,6 +26,8 @@ export class SequencerGrid {
     this.onOpenKit = onOpenKit;
     this.onApplyVisibilityPreset = onApplyVisibilityPreset;
     this.onRequestSample = onRequestSample;
+    this.onAddLayer = onAddLayer || (() => {});
+    this.onOpenLayers = onOpenLayers || (() => {});
 
     this.matrix = byId('sequencerMatrix');
     this.padsByStep = [];
@@ -150,6 +154,9 @@ export class SequencerGrid {
     const isMuted = Boolean(this.state.workspace.muted[track.id]);
     const isSolo = Boolean(this.state.workspace.solo[track.id]);
     const volumePercent = Math.round(getChannelVolume(this.state.workspace, track.id) * 100);
+    const layerCount = this.state.getTrackLayers(track.id).length;
+    const sourceCount = 1 + layerCount; // base + layers
+    const atLayerLimit = layerCount >= 3;
 
     const dragGrip = createElement('span', {
       className: 'track-drag-grip',
@@ -173,8 +180,18 @@ export class SequencerGrid {
     nameWrap.append(
       dragGrip,
       createElement('span', { className: 'custom-dot', title: 'Custom sample loaded' }),
-      createElement('span', { text: track.name }),
+      createElement('span', { className: 'track-name-text', text: track.name }),
     );
+    if (layerCount > 0) {
+      nameWrap.append(
+        createElement('span', {
+          className: 'track-layer-badge',
+          text: `+${layerCount}`,
+          title: `${sourceCount}/4 sound sources`,
+          attributes: { 'aria-label': `${sourceCount} of 4 sound sources` },
+        }),
+      );
+    }
 
     const initialHeaderWidth = parseInt(
       document.body.style.getPropertyValue('--track-header-width')
@@ -240,11 +257,18 @@ export class SequencerGrid {
       title: `Solo ${track.name}`,
       dataset: { act: 'solo' },
     });
-    const loadButton = createElement('button', {
-      className: 'track-mini-btn',
-      text: '+',
-      title: `Load WAV/MP3 for ${track.name}`,
-      dataset: { act: 'load' },
+    const addLayerButton = createElement('button', {
+      className: 'track-mini-btn' + (atLayerLimit ? ' is-disabled' : ''),
+      text: 'Add layer…',
+      title: atLayerLimit ? `Maximum 4 sources reached for ${track.name}` : `Add sample layer to ${track.name}`,
+      dataset: { act: 'add-layer' },
+      attributes: atLayerLimit ? { 'aria-disabled': 'true' } : {},
+    });
+    const layersButton = createElement('button', {
+      className: 'track-mini-btn track-mini-btn--layers',
+      text: `Layers… (${layerCount}/4)`,
+      title: `Manage layers for ${track.name} (${sourceCount}/4 sources)`,
+      dataset: { act: 'layers' },
     });
     const hideButton = createElement('button', {
       className: 'track-mini-btn hide-btn',
@@ -257,7 +281,7 @@ export class SequencerGrid {
       className: 'track-actions-menu',
       attributes: { role: 'menu', 'aria-label': `Actions for ${track.name}` },
     });
-    actionsMenu.append(muteButton, soloButton, loadButton, hideButton);
+    actionsMenu.append(muteButton, soloButton, addLayerButton, layersButton, hideButton);
 
     const moreButton = createElement('button', {
       className: 'track-more-btn',
@@ -353,8 +377,17 @@ export class SequencerGrid {
       this.render();
       return;
     }
-    if (action === 'load') {
-      this.onRequestSample(track);
+    if (action === 'add-layer') {
+      const layerCount = this.state.getTrackLayers(track.id).length;
+      if (layerCount >= 3) {
+        this.toast.show('This track already has 4 sound sources (max).');
+        return;
+      }
+      this.onAddLayer(track);
+      return;
+    }
+    if (action === 'layers') {
+      this.onOpenLayers(track);
       return;
     }
     if (action === 'hide') {
@@ -370,17 +403,69 @@ export class SequencerGrid {
     if (!track) return;
 
     try {
-      const handle = await this.audioEngine.audition(
-        track.id,
-        this.kitManager.getBuffer(track.id),
-        track.legacyInstrumentId,
-        getChannelVolume(this.state.workspace, track.id),
-      );
+      await this.audioEngine.ensureStarted();
+      const workspace = this.state.workspace;
+      const trackGain = getChannelVolume(workspace, track.id);
+      const layers = this.state.getTrackLayers(track.id);
+      const handles = [];
+
+      const baseBuffer = this.kitManager.getBuffer(track.id);
+      const hasBase = Boolean(baseBuffer || track.legacyInstrumentId);
+      if (hasBase) {
+        const baseHandle = this.audioEngine.play(
+          track.id,
+          this.audioEngine.currentTime,
+          baseBuffer,
+          track.legacyInstrumentId,
+          trackGain,
+        );
+        if (baseHandle) handles.push(baseHandle);
+      }
+
+      for (const layer of layers) {
+        if (!layer || layer.muted) continue;
+        const layerBuffer = this.kitManager.getBuffer(layer.sampleId);
+        if (!layerBuffer) continue;
+        const gain = trackGain * (Math.max(0, Math.min(100, Number(layer.gain) || 0)) / 100);
+        const layerHandle = this.audioEngine.play(track.id, this.audioEngine.currentTime, layerBuffer, '', gain);
+        if (layerHandle) handles.push(layerHandle);
+      }
+
       if (flashElement) {
         flashElement.classList.add('flash-audition');
         setTimeout(() => flashElement.classList.remove('flash-audition'), 110);
       }
-      return handle;
+
+      if (handles.length === 0) return null;
+      if (handles.length === 1) return handles[0];
+
+      let endedCount = 0;
+      const composite = {
+        duration: Math.max(...handles.map(handle => handle.duration || 0)),
+        stopped: false,
+        onEnded: null,
+        stop() {
+          if (composite.stopped) return false;
+          composite.stopped = true;
+          for (const handle of handles) {
+            if (handle && typeof handle.stop === 'function') handle.stop();
+          }
+          return true;
+        },
+      };
+      for (const handle of handles) {
+        const previous = handle.onEnded;
+        handle.onEnded = () => {
+          if (typeof previous === 'function') previous();
+          endedCount += 1;
+          if (endedCount >= handles.length && !composite.stopped && typeof composite.onEnded === 'function') {
+            const callback = composite.onEnded;
+            composite.onEnded = null;
+            callback();
+          }
+        };
+      }
+      return composite;
     } catch (error) {
       this.toast.show(`Audio could not start: ${error.message}`);
       return null;

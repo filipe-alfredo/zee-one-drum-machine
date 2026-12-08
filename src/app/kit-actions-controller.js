@@ -21,16 +21,18 @@ export class KitActionsController {
     this.tracksPanel = null;
   }
 
-  bind({ grid, kitPanel, tracksPanel }) {
+  bind({ grid, kitPanel, tracksPanel, trackLayersModal = null }) {
     this.grid = grid;
     this.kitPanel = kitPanel;
     this.tracksPanel = tracksPanel;
+    this.trackLayersModal = trackLayersModal;
   }
 
   _refreshKitUi() {
     if (this.grid) this.grid.render();
     if (this.kitPanel) this.kitPanel.refreshIfOpen();
     if (this.tracksPanel) this.tracksPanel.refreshIfOpen();
+    if (this.trackLayersModal) this.trackLayersModal.refreshIfOpen();
   }
 
   applyGridVisibilityPreset(preset) {
@@ -92,24 +94,36 @@ export class KitActionsController {
   }
 
   removeSample(track) {
-    if (!track || !this.kitManager.getSample(track.id)) return;
+    if (!track || !this.kitManager.getSample(track.id)) return null;
 
     const snapshot = captureKitSnapshot(this.state, this.kitManager);
     const hadSynth = Boolean(track.legacyInstrumentId);
+    const oldTrackId = track.id;
+    const modalWasOnTrack = Boolean(
+      this.trackLayersModal && this.trackLayersModal.isOpen() && this.trackLayersModal.trackId === oldTrackId
+    );
     this.kitManager.removeSample(track.id);
 
     if (!this.state.removeTrackSample(track.id)) {
       this.kitManager.replaceSamples(snapshot.runtimeSamples);
-      return;
+      return null;
     }
 
+    // When a sample base is removed and a synth counterpart exists, the track
+    // identity changes (sample id -> legacyInstrumentId). Reopen the layers
+    // modal on the new id so it doesn't lose context.
+    const nextTrackId = hadSynth ? track.legacyInstrumentId : track.id;
     this._refreshKitUi();
+    if (modalWasOnTrack && this.trackLayersModal) {
+      this.trackLayersModal.open(nextTrackId);
+    }
     const message = hadSynth
       ? `${track.name} restored to the built-in synth`
       : `${track.name} removed (no built-in synth counterpart)`;
     this.toast.show(`${message} — Undo available`, () => {
       this.restoreCustomSamples(snapshot.kitsState, snapshot.runtimeSamples, `${track.name} sample restored`);
     });
+    return nextTrackId;
   }
 
   restoreCustomSamples(snapshot, runtimeSamples, message) {

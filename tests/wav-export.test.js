@@ -105,3 +105,92 @@ test('WAV encoder can stop at a cropped frame count', async () => {
   assert.equal(view.getInt16(48, true), 32767);
   assert.equal(view.getInt16(50, true), -32768);
 });
+
+test('renderPatternToAudioBuffer mixes base and unmuted layers with layer gain', async () => {
+  const created = [];
+  class FakeGain {
+    constructor() { this.gain = { value: 1 }; this.connections = []; }
+    connect(target) { this.connections.push(target); }
+  }
+  class FakeBufferSource {
+    constructor() { this.buffer = null; this.connections = []; this.startedAt = null; }
+    connect(target) { this.connections.push(target); }
+    start(time) { this.startedAt = time; }
+  }
+  class FakeOfflineAudioContext {
+    constructor(channels, length, sampleRate) {
+      this.numberOfChannels = channels;
+      this.length = length;
+      this.sampleRate = sampleRate;
+      this.destination = { kind: 'destination' };
+      this.sources = [];
+      this.gains = [];
+      created.push(this);
+    }
+    createGain() { const g = new FakeGain(); this.gains.push(g); return g; }
+    createBufferSource() { const s = new FakeBufferSource(); this.sources.push(s); return s; }
+    createBuffer(channels, length, sampleRate) {
+      return {
+        numberOfChannels: channels,
+        length,
+        sampleRate,
+        getChannelData() { return new Float32Array(length); },
+      };
+    }
+    async startRendering() {
+      return {
+        numberOfChannels: 2,
+        length: this.length,
+        sampleRate: this.sampleRate,
+        getChannelData() { return new Float32Array(this.length); },
+      };
+    }
+  }
+
+  const prev = globalThis.window;
+  globalThis.window = { OfflineAudioContext: FakeOfflineAudioContext };
+  try {
+    const { renderPatternToAudioBuffer } = await import('../src/audio/wav-export.js');
+    const pattern = {
+      id: 'p1', name: 'P', bpm: 120, timeSignature: '4/4',
+      grid: { kick: [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false] },
+    };
+    const workspace = {
+      globalVolume: 1,
+      visibleTracks: { kick: true },
+      muted: { kick: false },
+      solo: {},
+      trackVolumes: { kick: 0.8 },
+    };
+    const tracks = [{ id: 'kick', name: 'Kick', kind: 'sample', sampleId: 'kick', legacyInstrumentId: '', patternKey: 'kick' }];
+    const baseBuffer = { duration: 0.1 };
+    const layerBuffer = { duration: 0.2 };
+    const mutedBuffer = { duration: 0.2 };
+    const customBuffers = new Map([
+      ['kick', baseBuffer],
+      ['layer1', layerBuffer],
+      ['layerMuted', mutedBuffer],
+    ]);
+    const trackLayers = {
+      kick: [
+        { id: 'l1', sampleId: 'layer1', gain: 50, muted: false },
+        { id: 'l2', sampleId: 'layerMuted', gain: 100, muted: true },
+      ],
+    };
+
+    await renderPatternToAudioBuffer({ pattern, workspace, customBuffers, tracks, trackLayers });
+    const ctx = created[created.length - 1];
+    // 1 master + 1 base track gain + 1 layer gain = 3 gain nodes
+    assert.equal(ctx.gains.length, 3);
+    assert.equal(ctx.gains[0].gain.value, 1); // master
+    assert.equal(ctx.gains[1].gain.value, 0.8); // base track gain
+    assert.equal(ctx.gains[2].gain.value, 0.4); // layer gain (0.8 * 0.5)
+    // 2 sources (base + unmuted layer), muted layer skipped
+    assert.equal(ctx.sources.length, 2);
+    assert.equal(ctx.sources[0].buffer, baseBuffer);
+    assert.equal(ctx.sources[1].buffer, layerBuffer);
+  } finally {
+    if (prev === undefined) delete globalThis.window;
+    else globalThis.window = prev;
+  }
+});

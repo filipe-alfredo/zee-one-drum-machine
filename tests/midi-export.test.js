@@ -227,3 +227,33 @@ test('loop MIDI export preserves mixed per-row BPM absolute timing', async () =>
   // Row 2 (60 BPM): beat 4 starts at 4.0s => 3840 ticks
   assert.deepEqual(noteOns.map(e => e.tick).sort((a, b) => a - b), [1920, 3840]);
 });
+
+test('MIDI export remains one note per hit per track when track layers exist', () => {
+  const workspace = {
+    visibleTracks: { kick: true },
+    muted: {},
+    solo: {},
+    globalVolume: 0.85,
+    kits: {
+      trackLayers: {
+        kick: [
+          { id: 'l1', sampleId: 's1', gain: 100, muted: false },
+          { id: 'l2', sampleId: 's2', gain: 50, muted: false },
+        ],
+      },
+    },
+  };
+  const tracks = [{ id: 'kick', name: 'Kick', kind: 'synth', sampleId: null, legacyInstrumentId: 'kick', patternKey: 'kick' }];
+  const pattern = {
+    id: 'p1', name: 'P', bpm: 120, timeSignature: '4/4',
+    grid: { kick: [true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false] },
+  };
+
+  const bytes = buildMidiFileForPattern({ pattern, workspace, tracks });
+  const events = parseTrackEvents(bytes);
+  const noteOns = events.filter(event => event.type === 'noteOn');
+  const noteOffs = events.filter(event => event.type === 'noteOff');
+  assert.equal(noteOns.length, 1);
+  assert.equal(noteOffs.length, 1);
+  assert.deepEqual(noteOns.map(e => e.note), [36]);
+});
