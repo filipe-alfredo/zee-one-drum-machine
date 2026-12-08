@@ -5,6 +5,9 @@ export class Controls {
   constructor({
     onPlayToggle,
     onStop,
+    onTogglePerformance,
+    onTapTempo,
+    onCancelCue,
     onTempoChange,
     onTimeSignatureChange,
     onSwingChange,
@@ -28,6 +31,9 @@ export class Controls {
   }) {
     this.onPlayToggle = onPlayToggle;
     this.onStop = onStop;
+    this.onTogglePerformance = onTogglePerformance || (() => {});
+    this.onTapTempo = onTapTempo || (() => {});
+    this.onCancelCue = onCancelCue || (() => {});
     this.onTempoChange = onTempoChange;
     this.onTimeSignatureChange = onTimeSignatureChange;
     this.onSwingChange = onSwingChange || (() => {});
@@ -52,6 +58,10 @@ export class Controls {
     this.playButton = byId('btnPlay');
     this.tempoSlider = byId('tempoSlider');
     this.tempoNumber = byId('tempoNumber');
+    this.tapTempoButton = byId('btnTapTempo');
+    this.performanceButton = byId('btnPerformanceMode');
+    this.perfCueLabel = byId('perfCueLabel');
+    this.cancelCueButton = byId('btnCancelCue');
     this.timeSignatureSelect = byId('timeSigSelect');
     this.groovePresetSelect = byId('groovePresetSelect');
     this.swingSlider = byId('swingSlider');
@@ -72,6 +82,7 @@ export class Controls {
     this.bindGlobalVolume();
     this.bindWorkspaceFileInput();
     this.bindKeyboardShortcuts();
+    this.bindPerformanceControls();
   }
 
   bindFileMenu() {
@@ -253,6 +264,45 @@ export class Controls {
       this.humanizeNumber.addEventListener('change', event => {
         this.onHumanizeChange(event.target.value);
       });
+    }
+  }
+
+  bindPerformanceControls() {
+    if (this.tapTempoButton) {
+      this.tapTempoButton.addEventListener('click', () => this.onTapTempo());
+    }
+    if (this.performanceButton) {
+      this.performanceButton.addEventListener('click', () => {
+        const next = this.performanceButton.getAttribute('aria-pressed') !== 'true';
+        this.onTogglePerformance(next);
+      });
+    }
+    if (this.cancelCueButton) {
+      this.cancelCueButton.addEventListener('click', () => this.onCancelCue());
+    }
+  }
+
+  setPerformanceState({ enabled = false, cue = null } = {}) {
+    if (this.performanceButton) {
+      this.performanceButton.setAttribute('aria-pressed', String(Boolean(enabled)));
+      this.performanceButton.classList.toggle('is-active', Boolean(enabled));
+      this.performanceButton.title = enabled
+        ? 'Performance mode on (click to disable)'
+        : 'Performance mode off (click to enable)';
+    }
+    if (this.tapTempoButton) {
+      this.tapTempoButton.disabled = !enabled;
+      this.tapTempoButton.title = enabled ? 'Tap tempo (2+ taps)' : 'Enable Performance mode to use Tap Tempo';
+    }
+    if (this.perfCueLabel) {
+      let label = 'Cue: none';
+      if (!enabled) label = 'Cue: off';
+      else if (cue && cue.type === 'pattern') label = 'Cue: pattern armed';
+      else if (cue && cue.type === 'loopRestart') label = 'Cue: loop restart';
+      this.perfCueLabel.textContent = label;
+    }
+    if (this.cancelCueButton) {
+      this.cancelCueButton.hidden = !(enabled && cue);
     }
   }
 

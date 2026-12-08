@@ -1063,3 +1063,19 @@
         width: min(160px, 42vw);
       }
     }
+
+/* Setlist (Performance MVP) */
+.setlist-panel{margin:8px 10px;padding:8px;border:1px solid #2f2f35;border-radius:6px;background:#17171a;}
+.setlist-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;}
+.setlist-title{font-size:11px;font-weight:700;color:#ffb36a;text-transform:uppercase;letter-spacing:.04em;}
+.setlist-actions{display:flex;gap:4px;flex-wrap:wrap;}
+.setlist-items{display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto;}
+.setlist-item{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid #2d2d33;border-radius:4px;background:#1b1b1f;}
+.setlist-item.is-active{border-color:#ff6b00;background:#241b14;}
+.setlist-item.is-cued{box-shadow:inset 0 0 0 1px #ffb36a;}
+.setlist-index{width:16px;color:#888;font-size:11px;text-align:right;}
+.setlist-name{flex:1;min-width:0;text-align:left;background:none;border:none;color:#eee;font-size:12px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.setlist-name:hover{color:#ffb36a;}
+.setlist-item-actions{display:flex;gap:2px;}
+.setlist-empty{font-size:11px;color:#888;padding:4px 2px;}
+.loop-btn.is-armed{border-color:#ff6b00;color:#ffb36a;background:#2a1c12;}

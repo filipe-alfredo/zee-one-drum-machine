@@ -86,8 +86,16 @@ export class PlaybackController {
 
   afterLoopModeChanged() {
     this.clearPatternPreview();
-    this.stopPlayback();
     const enabled = this.state.arrangement.enabled;
+    // Pattern cue is only valid in pattern mode playback.
+    if (enabled && this.sequencer.getArmedCue()?.type === 'pattern') {
+      this.sequencer.cancelCue();
+    }
+    // Loop restart cue is only meaningful in loop mode.
+    if (!enabled && this.sequencer.getArmedCue()?.type === 'loopRestart') {
+      this.sequencer.cancelCue();
+    }
+    this.stopPlayback();
     this.toast.show(enabled
       ? 'Loop Mode on: the bottom arrangement will play'
       : 'Loop Mode off: the active pattern will play');

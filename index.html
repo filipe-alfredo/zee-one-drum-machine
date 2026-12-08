@@ -157,9 +157,23 @@
       </button>
     </div>
 
+    <div class="toolbar-section toolbar-section--primary toolbar-section--performance">
+      <button class="tb-btn" id="btnPerformanceMode" title="Performance mode (opt-in)" aria-label="Performance mode" aria-pressed="false">
+        <span class="perf-dot" aria-hidden="true"></span>
+        <span>Perf</span>
+      </button>
+      <div class="perf-cue-status" id="perfCueStatus" aria-live="polite">
+        <span class="perf-cue-label" id="perfCueLabel">Cue: off</span>
+        <button class="tap-tempo-btn perf-cue-cancel" id="btnCancelCue" type="button" title="Cancel armed cue" aria-label="Cancel armed cue" hidden>Cancel</button>
+      </div>
+    </div>
+
     <div class="toolbar-section toolbar-section--more toolbar-section--tempo">
       <div class="control-box control-box--tempo">
-        <span class="control-label">Tempo</span>
+        <div class="tempo-top-row">
+          <span class="control-label">Tempo</span>
+          <button class="tap-tempo-btn" id="btnTapTempo" type="button" title="Tap tempo (2+ taps)" aria-label="Tap tempo">Tap</button>
+        </div>
         <div class="tempo-readout">
           <input type="number" class="num-input" id="tempoNumber" min="40" max="240" value="100" />
           <span class="tempo-unit">bpm</span>
@@ -281,6 +295,18 @@
         </div>
       </div>
 
+      <div class="setlist-panel" id="setlistPanel" hidden>
+        <div class="setlist-head">
+          <span class="setlist-title">Setlist</span>
+          <div class="setlist-actions">
+            <button class="mini-pill-btn accent-outline" id="btnSetlistAddCurrent" type="button" title="Add active pattern to setlist">+ Add</button>
+            <button class="mini-pill-btn" id="btnSetlistPrev" type="button" title="Previous setlist pattern">Prev</button>
+            <button class="mini-pill-btn" id="btnSetlistNext" type="button" title="Next setlist pattern">Next</button>
+          </div>
+        </div>
+        <div class="setlist-items" id="setlistItems"></div>
+      </div>
+
       <div class="patterns-col-head">
         <span>Group / Pattern</span>
         <span>BPM</span>
@@ -337,6 +363,7 @@
           <span class="loop-btn-label">Loop</span>
         </button>
         <button class="loop-btn loop-btn--accent" id="btnAddLoopPattern" title="Choose workspace patterns to add as loop rows">+ Pattern</button>
+        <button class="loop-btn" id="btnCueLoopStart" title="Cue jump to loop start at next cycle boundary (Performance mode)" aria-label="Cue loop start">Cue Start</button>
         <button class="loop-btn" id="btnClearLoop" title="Clear painted blocks or reset the whole loop grid" aria-label="Clear Loop">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="3 6 5 6 21 6"></polyline>

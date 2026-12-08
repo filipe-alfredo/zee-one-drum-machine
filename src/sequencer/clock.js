@@ -11,6 +11,7 @@ export class SchedulerClock {
     getEvents,
     getCycleDuration,
     onEvent,
+    onCycleWrap = null,
     lookaheadMs = 25,
     scheduleAheadSec = 0.12,
     startDelaySec = 0.105,
@@ -19,6 +20,7 @@ export class SchedulerClock {
     this.getEvents = getEvents;
     this.getCycleDuration = getCycleDuration;
     this.onEvent = onEvent;
+    this.onCycleWrap = onCycleWrap;
     this.lookaheadMs = lookaheadMs;
     this.scheduleAheadSec = scheduleAheadSec;
     this.startDelaySec = startDelaySec;
@@ -59,6 +61,7 @@ export class SchedulerClock {
         if (this.cursor === 0 && events.length === 0) {
           this.cycleStart = horizon;
           this.cycleIndex += 1;
+          if (typeof this.onCycleWrap === 'function') this.onCycleWrap({ cycleIndex: this.cycleIndex, empty: true });
           break;
         }
         const nextStart = this.cycleStart + duration;
@@ -66,6 +69,7 @@ export class SchedulerClock {
         this.cycleStart = nextStart;
         this.cursor = 0;
         this.cycleIndex += 1;
+        if (typeof this.onCycleWrap === 'function') this.onCycleWrap({ cycleIndex: this.cycleIndex, empty: false });
         continue;
       }
 
