@@ -132,6 +132,21 @@ export function setTimeSignature(state, value) {
   return { timeSignature, totalSteps: newStepCount };
 }
 
+export function makeUniquePatternName(state, baseName) {
+  const base = String(baseName || 'Generated Pattern').trim() || 'Generated Pattern';
+  const existing = new Set(
+    (state.workspace.patterns || []).map(pattern => String(pattern.name || '').toLocaleLowerCase()),
+  );
+  if (!existing.has(base.toLocaleLowerCase())) return base;
+  let suffix = 2;
+  let candidate = `${base} (${suffix})`;
+  while (existing.has(candidate.toLocaleLowerCase())) {
+    suffix += 1;
+    candidate = `${base} (${suffix})`;
+  }
+  return candidate;
+}
+
 export function addPattern(state, { name, groupId, bpm, timeSignature, grid, swing, humanize }) {
   const group = state.getGroup(groupId) || state.workspace.groups[0];
   const signature = isValidTimeSignature(timeSignature) ? timeSignature : '4/4';
@@ -153,6 +168,23 @@ export function addPattern(state, { name, groupId, bpm, timeSignature, grid, swi
   state.workspace.patterns.push(pattern);
   group.collapsed = false;
   group.hidden = false;
+  state.persist();
+  return pattern;
+}
+
+export function removeGeneratedPattern(state, { patternId, previousActivePatternId }) {
+  const pattern = state.getPattern(patternId);
+  if (!pattern) return null;
+  if (state.workspace.patterns.length <= 1) return null;
+
+  state.workspace.patterns = state.workspace.patterns.filter(item => item.id !== patternId);
+  removePatternFromArrangement(state.arrangement, patternId);
+
+  const fallbackActiveId = state.workspace.patterns.some(item => item.id === previousActivePatternId)
+    ? previousActivePatternId
+    : state.workspace.patterns[0].id;
+  state.workspace.activePatternId = fallbackActiveId;
+  syncPatternTracks(state, state.activePattern);
   state.persist();
   return pattern;
 }

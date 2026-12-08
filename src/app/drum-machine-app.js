@@ -18,7 +18,9 @@ import { KitImportDialog } from '../ui/kit-import.js';
 import { KitPanel } from '../ui/kit-panel.js';
 import { LoopPanel } from '../ui/loop-panel.js';
 import { NewWorkspaceDialog } from '../ui/new-workspace-dialog.js';
-import { ConfirmDialog, ItemEditorDialog } from '../ui/modals.js';
+import { ConfirmDialog, ItemEditorDialog, GeneratePatternDialog } from '../ui/modals.js';
+import { generatePatternGrid, getGeneratorStyleLabel, getKnownInstrumentTrackKeys } from '../sequencer/pattern-generator.js';
+import { applyGeneratedPatternCreate, undoGeneratedPatternCreate } from './undoable-actions.js';
 import { PatternsPanel } from '../ui/patterns-panel.js';
 import { installResizeHandles, installTrackNameResize } from '../ui/resize-handles.js';
 import { StartupDialog } from '../ui/startup-dialog.js';
@@ -63,6 +65,9 @@ export class DrumMachineApp {
       getGroups: () => this.state.workspace.groups,
       toast: this.toast,
     });
+    this.generatePatternDialog = new GeneratePatternDialog({
+      toast: this.toast,
+    });
 
     this.sequencer = new Sequencer({
       audioEngine: this.audioEngine,
@@ -103,6 +108,7 @@ export class DrumMachineApp {
       confirmDialog: this.confirmDialog,
       itemEditor: this.itemEditor,
       onPatternSelected: (pattern, hiddenTracks) => this.afterPatternSelected(pattern, hiddenTracks),
+      onGeneratePattern: () => this.openGeneratePatternDialog(),
       onChange: () => this.refreshWorkspaceUI(),
     });
 
@@ -316,6 +322,73 @@ export class DrumMachineApp {
       onCancel: () => {
         this.toast.show(`Kept ${count} track${count === 1 ? '' : 's'} hidden; only visible tracks will sound`);
       },
+    });
+  }
+
+  openGeneratePatternDialog() {
+    const activePattern = this.state.activePattern;
+    const trackPatternKeys = this.state.trackPatternKeys;
+    const knownKeys = getKnownInstrumentTrackKeys(trackPatternKeys);
+    const unknownSampleCount = Math.max(0, trackPatternKeys.length - knownKeys.length);
+    const context = {
+      bpm: activePattern ? activePattern.bpm : 120,
+      timeSignature: activePattern ? activePattern.timeSignature : '4/4',
+      swing: activePattern ? activePattern.swing : 0,
+      humanize: activePattern ? activePattern.humanize : 0,
+      knownInstrumentCount: knownKeys.length,
+      unknownSampleCount,
+    };
+
+    this.generatePatternDialog.open({
+      defaults: {
+        style: 'rock_pop',
+        density: 'medium',
+        seed: '',
+      },
+      context,
+      onGenerate: ({ style, density, seed }) => {
+        this.createGeneratedPattern({ style, density, seed, context });
+      },
+    });
+  }
+
+  createGeneratedPattern({ style, density, seed, context }) {
+    const activePattern = this.state.activePattern;
+    const groupId = activePattern
+      ? activePattern.groupId
+      : (this.state.workspace.groups[0] ? this.state.workspace.groups[0].id : null);
+    const bpm = activePattern ? activePattern.bpm : context.bpm;
+    const timeSignature = activePattern ? activePattern.timeSignature : context.timeSignature;
+    const swing = activePattern ? activePattern.swing : context.swing;
+    const humanize = activePattern ? activePattern.humanize : context.humanize;
+    const trackPatternKeys = this.state.trackPatternKeys;
+
+    const generated = generatePatternGrid({
+      style,
+      density,
+      seed,
+      timeSignature,
+      trackPatternKeys,
+    });
+
+    const name = this.state.makeUniquePatternName(
+      `Gen ${getGeneratorStyleLabel(generated.style)} ${generated.seed}`,
+    );
+
+    const snapshot = applyGeneratedPatternCreate(this.state, {
+      name,
+      groupId,
+      bpm,
+      timeSignature,
+      grid: generated.grid,
+      swing,
+      humanize,
+    });
+
+    this.refreshWorkspaceUI();
+    this.toast.show(`Created "${name}"`, () => {
+      undoGeneratedPatternCreate(this.state, snapshot);
+      this.refreshWorkspaceUI();
     });
   }
 

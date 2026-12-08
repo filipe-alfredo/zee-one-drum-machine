@@ -43,6 +43,41 @@
 
 
 
+  <!-- ================= GENERATE PATTERN MODAL ================= -->
+  <div class="modal-backdrop" id="generatePatternModal">
+    <div class="modal-box modal-box--generate">
+      <div class="modal-header">
+        <span id="generatePatternTitle">Generate Pattern</span>
+        <button class="modal-close" id="closeGeneratePatternBtn" aria-label="Close generate pattern dialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <label class="field-label" for="generatePatternStyle">Style</label>
+          <select class="modal-select" id="generatePatternStyle"></select>
+        </div>
+        <div>
+          <label class="field-label" for="generatePatternDensity">Density</label>
+          <select class="modal-select" id="generatePatternDensity"></select>
+        </div>
+        <div>
+          <label class="field-label" for="generatePatternSeed">Seed</label>
+          <div class="generate-seed-row">
+            <input type="text" class="modal-input" id="generatePatternSeed" maxlength="12" autocomplete="off" spellcheck="false" placeholder="e.g. a1b2c3" />
+            <button type="button" class="btn-secondary generate-seed-random" id="generatePatternSeedRandom" aria-label="Randomize seed" title="Randomize seed">Randomize</button>
+          </div>
+        </div>
+        <p class="modal-text generate-context" id="generatePatternContext" aria-live="polite"></p>
+        <p class="modal-text generate-warning" id="generatePatternWarning" hidden></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancelGeneratePatternBtn">Cancel</button>
+        <button class="btn-accent" id="confirmGeneratePatternBtn">Generate</button>
+      </div>
+    </div>
+  </div>
+
+
+
   <!-- ================= STARTUP / PROJECT PICKER ================= -->
   <div class="modal-backdrop open" id="startupModal">
     <div class="modal-box modal-box--startup">
