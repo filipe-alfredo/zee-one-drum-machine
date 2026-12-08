@@ -83,6 +83,28 @@
     </div>
   </div>
 
+  <!-- ================= TRACK LAYERS MODAL ================= -->
+  <div class="modal-backdrop" id="trackLayersModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span id="trackLayersTitle">Track Layers</span>
+        <button class="modal-close" id="closeTrackLayersBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-text">
+          Mix up to 4 sound sources for this track. The base sound keeps the track identity; extra layers are samples that play together on each hit.
+        </p>
+        <div class="track-layers-summary" id="trackLayersSummary">Sources: 1/4</div>
+        <div id="trackLayersList" class="track-layers-list"></div>
+        <div class="track-layers-status" id="trackLayersStatus" aria-live="polite"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="addTrackLayerBtn">Add layer</button>
+        <button class="btn-accent" id="doneTrackLayersBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= DRUM KIT IMPORT WIZARD ================= -->
   <div class="modal-backdrop" id="kitImportModal">
     <div class="modal-box modal-box--import">

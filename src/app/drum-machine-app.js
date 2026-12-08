@@ -23,6 +23,7 @@ import { installResizeHandles, installTrackNameResize } from '../ui/resize-handl
 import { StartupDialog } from '../ui/startup-dialog.js';
 import { Toast } from '../ui/toast.js';
 import { TracksPanel } from '../ui/tracks-panel.js';
+import { TrackLayersModal } from '../ui/track-layers-modal.js';
 
 
 export class DrumMachineApp {
@@ -91,6 +92,8 @@ export class DrumMachineApp {
       onOpenKit: () => this.kitPanel.open(),
       onApplyVisibilityPreset: preset => this.applyGridVisibilityPreset(preset),
       onRequestSample: track => this.kitPanel.assignFile(track),
+      onAddLayer: track => this.requestTrackLayer(track),
+      onOpenLayers: track => this.trackLayersModal.open(track),
     });
 
     this.patternsPanel = new PatternsPanel({
@@ -132,13 +135,23 @@ export class DrumMachineApp {
       kitManager: this.kitManager,
       state: this.state,
       toast: this.toast,
-      onSamplesChanged: () => this.grid.render(),
+      onSamplesChanged: () => this.refreshAfterKitChange(),
       onPreview: track => this.grid.auditionInstrument(track),
       onImportKit: () => this.kitImport.open(),
       onRemoveSample: track => this.removeSample(track),
       onUnloadSamples: () => this.unloadSamples(),
+      onAddLayer: track => this.requestTrackLayer(track),
+      onOpenLayers: track => this.trackLayersModal.open(track),
     });
-    this.kitActions.bind({ grid: this.grid, kitPanel: this.kitPanel, tracksPanel: this.tracksPanel });
+    this.trackLayersModal = new TrackLayersModal({
+      state: this.state,
+      kitManager: this.kitManager,
+      toast: this.toast,
+      onChanged: action => this.handleTrackLayerAction(action),
+      onRequestAddLayer: track => this.requestTrackLayer(track),
+      onRequestReplaceBase: track => this.kitPanel.assignFile(track),
+    });
+    this.kitActions.bind({ grid: this.grid, kitPanel: this.kitPanel, tracksPanel: this.tracksPanel, trackLayersModal: this.trackLayersModal });
 
     this.controls = new Controls({
       onPlayToggle: () => this.togglePlayback(),
@@ -237,6 +250,7 @@ export class DrumMachineApp {
     this.stopPlayback();
     this.tracksPanel.refreshIfOpen();
     this.kitPanel.refreshIfOpen();
+    this.trackLayersModal.refreshIfOpen();
     this.grid.render();
   }
 
@@ -378,7 +392,98 @@ export class DrumMachineApp {
     return this.exportController.exportAudio(kind, formatId);
   }
 
-  removeSample(track) { this.kitActions.removeSample(track); }
+  refreshAfterKitChange() {
+    this.grid.render();
+    this.kitPanel.refreshIfOpen();
+    this.tracksPanel.refreshIfOpen();
+    if (this.trackLayersModal) this.trackLayersModal.refreshIfOpen();
+  }
+
+  requestTrackLayer(track) {
+    if (!track) return;
+    const layerCount = this.state.getTrackLayers(track.id).length;
+    if (layerCount >= 3) {
+      this.toast.show('This track already has 4 sound sources (max).');
+      if (this.trackLayersModal) this.trackLayersModal.refreshIfOpen(track.id);
+      return;
+    }
+
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'audio/*';
+    input.hidden = true;
+    document.body.appendChild(input);
+
+    input.addEventListener('change', async () => {
+      const file = input.files && input.files[0];
+      if (!file) {
+        input.remove();
+        return;
+      }
+      try {
+        if (this.trackLayersModal) this.trackLayersModal.setStatus(`Loading "${file.name}"…`);
+        const metadata = await this.kitManager.loadLayerFile(file);
+        const result = this.state.addTrackLayer(track.id, metadata);
+        if (!result.ok) {
+          this.kitManager.removeSample(metadata.id);
+          const message = result.reason === 'limit'
+            ? 'This track already has 4 sound sources (max).'
+            : 'Could not add layer sample.';
+          this.toast.show(message);
+          if (this.trackLayersModal) this.trackLayersModal.setStatus(message);
+          return;
+        }
+        this.toast.show(`Added layer "${file.name}" to ${track.name}`);
+        this.refreshAfterKitChange();
+      } catch (_) {
+        this.toast.show('Could not decode audio file');
+        if (this.trackLayersModal) this.trackLayersModal.setStatus('Could not decode audio file.');
+      } finally {
+        input.remove();
+        if (this.trackLayersModal) this.trackLayersModal.refreshIfOpen(track.id);
+      }
+    });
+
+    input.click();
+  }
+
+  handleTrackLayerAction(action) {
+    if (!action || !action.trackId) return;
+    const track = this.state.getTrack(action.trackId);
+    if (!track) return;
+
+    if (action.type === 'remove-layer') {
+      const removed = this.state.removeTrackLayer(track.id, action.layerId);
+      if (removed) {
+        // Remove runtime buffer if no longer referenced by any layer.
+        const stillReferenced = new Set();
+        for (const layers of Object.values(this.state.workspace.kits.trackLayers || {})) {
+          for (const layer of Array.isArray(layers) ? layers : []) stillReferenced.add(layer.sampleId);
+        }
+        if (action.sampleId && !stillReferenced.has(action.sampleId)) {
+          this.kitManager.removeSample(action.sampleId);
+        }
+        this.toast.show('Layer removed');
+        this.refreshAfterKitChange();
+      }
+      return;
+    }
+
+    if (action.type === 'remove-base') {
+      const nextTrackId = this.removeSample(track);
+      if (this.trackLayersModal) this.trackLayersModal.refreshIfOpen(nextTrackId || track.id);
+      return;
+    }
+
+    // gain/mute already persisted by modal; refresh grid badge/counts.
+    if (action.type === 'layer-gain' || action.type === 'layer-mute') {
+      this.grid.render();
+      this.kitPanel.refreshIfOpen();
+      this.tracksPanel.refreshIfOpen();
+    }
+  }
+
+  removeSample(track) { return this.kitActions.removeSample(track); }
 
   restoreCustomSamples(snapshot, runtimeSamples, message) { this.kitActions.restoreCustomSamples(snapshot, runtimeSamples, message); }
 
