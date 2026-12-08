@@ -45,6 +45,9 @@ export class LoopPanel {
     this.cueStartButton = byId('btnCueLoopStart');
     this.clearButton = byId('btnClearLoop');
     this.exportButton = byId('btnExportLoop');
+    this.moreWrapper = byId('loopMore');
+    this.moreButton = byId('btnLoopMore');
+    this.moreMenu = byId('loopMoreMenu');
     this.grid = byId('loopGrid');
     this.meta = byId('loopMeta');
 
@@ -62,7 +65,10 @@ export class LoopPanel {
   }
 
   bindEvents() {
-    this.toggleButton.addEventListener('click', () => this.onToggleCollapse());
+    this.toggleButton.addEventListener('click', () => {
+      this.setMoreOpen(false);
+      this.onToggleCollapse();
+    });
     this.maximizeButton.addEventListener('click', () => this.onToggleMaximize());
 
     this.modeButton.addEventListener('click', () => {
@@ -100,6 +106,48 @@ export class LoopPanel {
     });
 
     this.exportButton.addEventListener('click', () => this.onExportWav());
+    this.bindMoreMenu();
+  }
+
+  bindMoreMenu() {
+    if (!this.moreWrapper || !this.moreButton || !this.moreMenu) return;
+
+    this.moreButton.addEventListener('click', () => {
+      this.setMoreOpen(!this.isMoreOpen());
+    });
+    document.addEventListener('click', event => {
+      if (this.isMoreOpen() && !this.moreWrapper.contains(event.target)) {
+        this.setMoreOpen(false);
+      }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !this.isMoreOpen()) return;
+      this.setMoreOpen(false);
+      const narrow = !window.matchMedia || window.matchMedia('(max-width: 900px)').matches;
+      if (narrow) this.moreButton.focus();
+    });
+    // Cue/Clear keep their own handlers; the menu just closes afterwards.
+    if (this.cueStartButton) {
+      this.cueStartButton.addEventListener('click', () => this.setMoreOpen(false));
+    }
+    if (this.clearButton) {
+      this.clearButton.addEventListener('click', () => this.setMoreOpen(false));
+    }
+    const desktopQuery = window.matchMedia?.('(min-width: 901px)');
+    desktopQuery?.addEventListener?.('change', event => {
+      if (event.matches) this.setMoreOpen(false);
+    });
+  }
+
+  isMoreOpen() {
+    return Boolean(this.moreWrapper?.classList.contains('is-open'));
+  }
+
+  setMoreOpen(open) {
+    if (!this.moreWrapper || !this.moreButton) return;
+    const isOpen = Boolean(open);
+    this.moreWrapper.classList.toggle('is-open', isOpen);
+    this.moreButton.setAttribute('aria-expanded', String(isOpen));
   }
 
   closeClearLoop() {
