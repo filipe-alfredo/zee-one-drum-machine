@@ -371,6 +371,11 @@ export class AppState {
     return patternOps.replacePatternGrid(this, patternId, grid);
   }
 
+  /** Replace name/grid of one pattern in one persist (AI candidate apply). */
+  applyPatternReplacement(patternId, replacement) {
+    return patternOps.applyPatternReplacement(this, patternId, replacement);
+  }
+
   /** Snapshot of one pattern, used to undo a factory restore. */
   capturePatternState(patternId = null) {
     return patternOps.capturePatternState(this, patternId);
