@@ -1,0 +1,550 @@
+/* ================= AI ASSISTANT (fixed right side menu) ================= */
+/* Desktop >=1025px: panel is an in-flow column inside `.workspace`, right
+   after `.drum-panel` (the grid shrinks beside it). Tablet/mobile <=1024px:
+   the same node becomes a fixed right drawer over a backdrop. Mobile
+   preview minimizes to the bottom peek bar so the grid stays visible.
+   z-index 540 sits below modals (600) and toasts (999). */
+
+.ai-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ai-fab {
+  position: fixed;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--orange-primary);
+  background: var(--bg-elevated);
+  color: var(--orange-bright);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 540;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.ai-fab.is-dragging {
+  cursor: grabbing;
+}
+
+.ai-fab:hover,
+.ai-fab:focus-visible {
+  background: var(--orange-primary);
+  color: #0b0b0c;
+}
+
+/* Desktop default: in-flow right column in `.workspace` (after the drum
+   grid). `hidden` removes it from the flex row so the grid regains full
+   width; when shown it stretches to the workspace height and scrolls
+   internally. */
+.ai-panel {
+  flex: 0 0 380px;
+  width: 380px;
+  min-width: 0;
+  align-self: stretch;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: var(--text-primary);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: ai-panel-in 0.16s ease-out;
+}
+
+@keyframes ai-panel-in {
+  from { opacity: 0; transform: translateX(8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.ai-panel[hidden],
+.ai-fab[hidden],
+.ai-peek[hidden],
+.ai-backdrop[hidden] {
+  display: none !important;
+}
+
+/* Drawer backdrop: only ever rendered at <=1024px (see media query below);
+   on desktop the in-flow panel needs no scrim. */
+.ai-backdrop {
+  display: none;
+}
+
+.ai-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ai-panel-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.ai-panel-header-actions {
+  display: flex;
+  gap: 7px;
+  flex: none;
+}
+
+.ai-icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-deep);
+  color: var(--text-secondary);
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  flex: none;
+}
+
+.ai-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-settings-btn[aria-expanded="true"] {
+  border-color: var(--orange-primary);
+  color: var(--orange-bright);
+}
+
+.ai-field-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.ai-input,
+.ai-prompt {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-deep);
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  color: var(--text-primary);
+  font-size: 13px;
+  padding: 10px;
+}
+
+.ai-prompt {
+  min-height: 64px;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.4;
+}
+
+.ai-select {
+  min-height: 44px;
+  appearance: auto;
+}
+
+.ai-manual-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-manual-wrap[hidden] {
+  display: none !important;
+}
+
+.ai-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.ai-checkbox {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--orange-primary);
+}
+
+.ai-check-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.ai-config-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ai-config-actions .ai-btn {
+  flex: 1 1 auto;
+}
+
+.ai-input:focus-visible,
+.ai-prompt:focus-visible,
+.ai-select:focus-visible {
+  outline: 2px solid var(--orange-primary);
+  outline-offset: 1px;
+}
+
+.ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ai-chip {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ai-chip:hover {
+  border-color: var(--orange-primary);
+  color: var(--orange-bright);
+}
+
+.ai-mode-group {
+  display: flex;
+  gap: 7px;
+}
+
+.ai-mode-btn {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-deep);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ai-mode-btn.is-active {
+  border-color: var(--orange-primary);
+  background: var(--orange-tint);
+  color: var(--orange-bright);
+}
+
+.ai-new-target {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ai-new-target[hidden] {
+  display: none !important;
+}
+
+.ai-btn {
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ai-btn--primary {
+  background: var(--orange-primary);
+  border-color: var(--orange-primary);
+  color: #0b0b0c;
+}
+
+.ai-btn--primary:hover {
+  background: var(--orange-bright);
+}
+
+.ai-btn--secondary:hover,
+.ai-btn--ghost:hover {
+  border-color: var(--orange-primary);
+  color: var(--orange-bright);
+}
+
+.ai-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.ai-btn--danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.ai-btn--danger-ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--danger);
+}
+
+.ai-generate-btn {
+  width: 100%;
+}
+
+.ai-config {
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  background: var(--bg-cell);
+}
+
+.ai-config[hidden] {
+  display: none !important;
+}
+
+.ai-config-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 12px 12px;
+}
+
+.ai-config-status {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.45;
+}
+
+.ai-remove-confirm {
+  border: 1px solid var(--danger);
+  border-radius: 7px;
+  padding: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+}
+
+.ai-remove-confirm[hidden] {
+  display: none !important;
+}
+
+.ai-remove-confirm p {
+  margin: 0;
+  flex-basis: 100%;
+}
+
+.ai-privacy {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.ai-error {
+  border: 1px solid var(--danger);
+  background: rgba(239, 68, 68, 0.1);
+  border-radius: 7px;
+  color: #fca5a5;
+  font-size: 12.5px;
+  line-height: 1.5;
+  padding: 10px 12px;
+}
+
+.ai-error[hidden],
+.ai-status[hidden],
+.ai-warnings[hidden],
+.ai-preview[hidden],
+.ai-config-status[hidden],
+.ai-phase-details[hidden],
+#aiUndoBtn[hidden],
+#aiLocalFallbackBtn[hidden] {
+  display: none !important;
+}
+
+.ai-phase-details {
+  margin-top: 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--bg-cell);
+}
+
+.ai-phase-summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 4px 0;
+}
+
+.ai-phase-body {
+  margin: 6px 0 4px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.ai-status {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.ai-preview {
+  border: 1px solid var(--orange-primary);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: var(--bg-cell);
+}
+
+.ai-preview-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--orange-bright);
+}
+
+.ai-candidate-source {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.ai-preview-legend {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.ai-warnings {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.ai-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ai-preview-actions .ai-btn {
+  flex: 1 1 auto;
+}
+
+.ai-peek {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  min-height: 64px;
+  padding: 10px calc(12px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  background: var(--bg-surface);
+  border-top: 1px solid var(--orange-primary);
+  display: none;
+  gap: 8px;
+  align-items: center;
+  z-index: 540;
+  box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.65);
+  animation: ai-panel-in 0.16s ease-out;
+}
+
+.ai-peek .ai-btn {
+  flex: 1;
+}
+
+.ai-peek-apply {
+  flex: 1.4 !important;
+}
+
+/* Tablet/mobile: same panel node becomes a fixed right drawer with a
+   backdrop that closes/minimizes it (click handled in JS). */
+@media (max-width: 1024px) {
+  .ai-backdrop:not([hidden]) {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 535;
+  }
+
+  .ai-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100dvh;
+    width: min(380px, 92vw);
+    max-width: 92vw;
+    flex: none;
+    align-self: auto;
+    border: none;
+    border-left: 1px solid var(--border-strong);
+    border-radius: 0;
+    box-shadow: -12px 0 32px rgba(0, 0, 0, 0.6);
+    padding-top: calc(14px + var(--safe-top));
+    padding-bottom: calc(14px + var(--safe-bottom));
+    padding-left: calc(14px + var(--safe-left));
+    padding-right: calc(14px + var(--safe-right));
+    z-index: 540;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Minimized preview: bottom peek bar keeps the grid visible for auditions;
+     its Details button expands back to the right drawer above. */
+  .ai-peek:not([hidden]) {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-panel,
+  .ai-peek,
+  .ai-fab {
+    animation: none !important;
+    transition: none !important;
+  }
+}

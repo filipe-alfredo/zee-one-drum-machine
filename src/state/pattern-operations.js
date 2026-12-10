@@ -258,6 +258,7 @@ export function capturePatternState(state, patternId = null) {
   if (!pattern) return null;
   return {
     id: pattern.id,
+    name: pattern.name,
     bpm: pattern.bpm,
     timeSignature: pattern.timeSignature,
     swing: normalizeSwing(pattern.swing),
@@ -277,6 +278,7 @@ export function restorePatternState(state, snapshot) {
   const timeSignature = isValidTimeSignature(snapshot.timeSignature)
     ? snapshot.timeSignature
     : '4/4';
+  if (typeof snapshot.name === 'string') pattern.name = snapshot.name;
   pattern.timeSignature = timeSignature;
   pattern.bpm = clampBpm(snapshot.bpm);
   pattern.swing = normalizeSwing(snapshot.swing);
@@ -287,6 +289,28 @@ export function restorePatternState(state, snapshot) {
   ]);
   state.persist();
   return true;
+}
+
+/**
+ * Replace one pattern's name/grid in a single persist. Optional
+ * bpm/swing/humanize (AI candidate proposal) are applied only when present;
+ * otherwise the inherited values stay untouched. timeSignature is never
+ * changed here. Undo restores the pre-apply snapshot via restorePatternState.
+ */
+export function applyPatternReplacement(state, patternId, { name, grid, bpm, swing, humanize } = {}) {
+  const pattern = state.getPattern(patternId);
+  if (!pattern) return null;
+  if (typeof name === 'string' && name) pattern.name = name;
+  if (bpm !== undefined) pattern.bpm = clampBpm(bpm);
+  if (swing !== undefined) pattern.swing = normalizeSwing(swing);
+  if (humanize !== undefined) pattern.humanize = normalizeHumanize(humanize);
+  pattern.grid = normalizeGrid(grid, getStepCountForSig(pattern.timeSignature), [
+    ...state.trackPatternKeys,
+    ...Object.keys(grid || {}),
+    ...Object.keys(pattern.grid || {}),
+  ]);
+  state.persist();
+  return pattern;
 }
 
 export function restoreActiveFactoryPattern(state) {

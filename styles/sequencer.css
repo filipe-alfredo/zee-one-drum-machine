@@ -63,7 +63,10 @@
       color: var(--orange-bright);
     }
 
-    /* Sequencer Matrix Viewport */
+    /* Sequencer Matrix Viewport. Safe centering: the container aligns to
+       flex-start and the table's auto inline margins center it only when
+       it fits; on overflow the auto margins compute to 0, so the table
+       starts at the left edge (never cut off) and scrolls normally. */
     .matrix-viewport {
       flex: 1;
       overflow: auto;
@@ -71,7 +74,7 @@
       padding: 12px 14px;
       display: flex;
       flex-direction: column;
-      align-items: center;
+      align-items: flex-start;
       background-color: #0e0e11;
     }
 
@@ -80,6 +83,7 @@
       flex-direction: column;
       min-width: 760px;
       max-width: 100%;
+      margin-inline: auto;
     }
 
     .seq-row {
@@ -438,6 +442,33 @@
         inset 0 0 9px rgba(255, 180, 80, 0.7);
     }
 
+    /* AI candidate preview (ghost notes): shape, not color alone.
+       Added = dashed inset outline + diagonal hatch on an inactive pad.
+       Removed = dimmed hit crossed by an X. */
+    .step-pad.preview-added {
+      outline: 2px dashed var(--orange-bright, #ff8a00);
+      outline-offset: -4px;
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255, 138, 0, 0.35) 0 4px,
+        rgba(255, 138, 0, 0.08) 4px 8px
+      );
+    }
+
+    .step-pad.preview-removed {
+      filter: saturate(0.25) brightness(0.75);
+    }
+
+    .step-pad.preview-removed::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to top right, transparent calc(50% - 1px), #ff5a4e calc(50% - 1px), #ff5a4e calc(50% + 1px), transparent calc(50% + 1px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1px), #ff5a4e calc(50% - 1px), #ff5a4e calc(50% + 1px), transparent calc(50% + 1px));
+      pointer-events: none;
+    }
+
     .leds-bar {
       display: flex;
       margin-left: var(--track-header-width, 320px);
@@ -512,31 +543,16 @@
       }
     }
 
-    /* Permanently for viewport > 640px (same start-docked behaviour as the
-       <=640px rules below, where it is not gated either): dock the table to
-       the start instead of centering it — centering overflows to the left
-       and cuts off the track list whenever the drum panel is narrower than
-       the 760px table (open sidebar, splitter drag, wider track-header).
-       No pinning: the track headers (name, volume and mini-buttons) and the
-       LEDs bar scroll together with the pads, exactly as at <=640px — the
-       base .leds-bar margin-left already offsets it by the header width.
-       This must not depend on panel width or a container query: such gates
-       silently dropped the left-alignment in some WebViews and whenever
-       the panel grew past the threshold while still overflowing. On wide
-       screens the table simply stays left-aligned instead of centered. */
-    @media (min-width: 641px) {
-      .matrix-viewport {
-        align-items: flex-start;
-      }
-    }
-
+    /* No pinning at any width: track headers and the LEDs bar scroll
+       together with the pads (base .leds-bar margin offsets by header
+       width). Centering when the table fits is handled by the base
+       margin-inline:auto on .matrix-table — see .matrix-viewport above. */
     @media (max-width: 640px) {
       :root {
         --row-height: 40px;
       }
 
       .matrix-viewport {
-        align-items: flex-start;
         padding: 8px;
       }
 

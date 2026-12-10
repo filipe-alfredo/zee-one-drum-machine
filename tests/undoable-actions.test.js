@@ -2,12 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  applyAiPatternCandidate,
   applyClearPattern,
   applyFactoryPatternRestore,
   applyVisibilityReset,
+  captureAiPatternSnapshot,
   captureClearPattern,
   captureKitSnapshot,
   captureVisibilityReset,
+  undoAiPatternCandidate,
   undoClearPattern,
   undoFactoryPatternRestore,
   undoKitSnapshot,
@@ -70,6 +73,72 @@ test('kit snapshot capture/undo restores state and runtime samples', () => {
   undoKitSnapshot(state, kitManager, snapshot);
   assert.deepEqual(state.restored, snapshot.kitsState);
   assert.equal(kitManager.replaced, snapshot.runtimeSamples);
+});
+
+test('AI candidate capture/apply/undo round-trips name, grid and groove', () => {
+  const pattern = {
+    id: 'p1', name: 'Before', bpm: 100, timeSignature: '4/4', swing: 12, humanize: 20,
+    grid: { kick: [true, false] },
+  };
+  const state = {
+    trackPatternKeys: ['kick'],
+    getPattern(id) { return id === 'p1' ? pattern : null; },
+    applyPatternReplacement(id, { name, grid, bpm, swing, humanize }) {
+      assert.equal(id, 'p1');
+      pattern.name = name;
+      pattern.grid = grid;
+      if (bpm !== undefined) pattern.bpm = bpm;
+      if (swing !== undefined) pattern.swing = swing;
+      if (humanize !== undefined) pattern.humanize = humanize;
+      return pattern;
+    },
+    restorePatternState(snapshot) {
+      pattern.name = snapshot.name;
+      pattern.bpm = snapshot.bpm;
+      pattern.timeSignature = snapshot.timeSignature;
+      pattern.swing = snapshot.swing;
+      pattern.humanize = snapshot.humanize;
+      pattern.grid = snapshot.grid;
+      return true;
+    },
+  };
+  const candidate = {
+    patternId: 'p1',
+    pattern: {
+      id: 'p1', name: 'IA · thrash', grid: { kick: [false, true] },
+      bpm: 180, swing: 5, humanize: 0,
+    },
+  };
+
+  const snapshot = captureAiPatternSnapshot(state, candidate);
+  assert.deepEqual(
+    { name: snapshot.name, bpm: snapshot.bpm, swing: snapshot.swing, humanize: snapshot.humanize },
+    { name: 'Before', bpm: 100, swing: 12, humanize: 20 },
+  );
+  assert.notEqual(snapshot.grid.kick, pattern.grid.kick);
+
+  const applied = applyAiPatternCandidate(state, candidate);
+  assert.equal(applied.name, 'Before');
+  assert.equal(pattern.name, 'IA · thrash');
+  assert.deepEqual(pattern.grid.kick, [false, true]);
+  // Proposed settings applied together with name+grid.
+  assert.equal(pattern.bpm, 180);
+  assert.equal(pattern.swing, 5);
+  assert.equal(pattern.humanize, 0);
+
+  // Mutating the applied grid must not corrupt the snapshot.
+  pattern.grid.kick[0] = true;
+  assert.equal(undoAiPatternCandidate(state, applied), true);
+  assert.equal(pattern.name, 'Before');
+  // Undo restores bpm/swing/humanize as well as name+grid.
+  assert.equal(pattern.bpm, 100);
+  assert.equal(pattern.swing, 12);
+  assert.equal(pattern.humanize, 20);
+  assert.deepEqual(pattern.grid.kick, [true, false]);
+
+  assert.equal(captureAiPatternSnapshot(state, null), null);
+  assert.equal(applyAiPatternCandidate(state, null), null);
+  assert.equal(undoAiPatternCandidate(state, null), false);
 });
 
 test('factory pattern restore apply/undo delegates to state', () => {

@@ -1,9 +1,13 @@
 import { byId, qs } from '../utils/dom.js';
-import { getGroovePresetId, GROOVE_PRESETS } from '../sequencer/pattern.js';
+import { getGroovePresetId, getStepCountForSig, GROOVE_PRESETS } from '../sequencer/pattern.js';
+import { ALL_INSTRUMENT_IDS, INSTRUMENT_BY_ID } from '../kits/instruments.js';
 import { AudioEngine } from '../audio/audio-engine.js';
 import { ExportController } from './export-controller.js';
 import { ViewController } from './view-controller.js';
 import { PlaybackController } from './playback-controller.js';
+import { AiPatternService } from './ai-pattern-service.js';
+import { createAiAssistantController } from './ai-assistant-controller.js';
+import { AiAssistantPanel } from '../ui/ai-assistant-panel.js';
 import { PerformanceController } from './performance-controller.js';
 import { KitActionsController } from './kit-actions-controller.js';
 import { KitManager } from '../kits/kit-manager.js';
@@ -20,7 +24,7 @@ import { KitPanel } from '../ui/kit-panel.js';
 import { LoopPanel } from '../ui/loop-panel.js';
 import { NewWorkspaceDialog } from '../ui/new-workspace-dialog.js';
 import { ConfirmDialog, ItemEditorDialog, GeneratePatternDialog } from '../ui/modals.js';
-import { generatePatternGrid, getGeneratorStyleLabel, getKnownInstrumentTrackKeys } from '../sequencer/pattern-generator.js';
+import { generatePatternGrid, getGeneratorStyleLabel, getKnownInstrumentTrackKeys, selectPrimaryTracks } from '../sequencer/pattern-generator.js';
 import { applyGeneratedPatternCreate, undoGeneratedPatternCreate } from './undoable-actions.js';
 import { PatternsPanel } from '../ui/patterns-panel.js';
 import { installResizeHandles, installTrackNameResize } from '../ui/resize-handles.js';
@@ -113,6 +117,29 @@ export class DrumMachineApp {
       onRequestSample: track => this.kitPanel.assignFile(track),
       onAddLayer: track => this.requestTrackLayer(track),
       onOpenLayers: track => this.trackLayersModal.open(track),
+    });
+
+    this.aiPatternService = new AiPatternService({
+      state: this.state,
+      playback: this.playback,
+      grid: this.grid,
+      toast: this.toast,
+      onStateChanged: () => this.refreshWorkspaceUI(),
+    });
+
+    this.aiAssistantController = createAiAssistantController();
+    this.aiAssistantPanel = new AiAssistantPanel({
+      controller: this.aiAssistantController,
+      getContext: () => this.getAiAssistantContext(),
+      createCandidate: (validated, options) => this.createAiPatternCandidate(validated, options),
+      startPreview: (candidate) => this.previewAiPatternCandidate(candidate),
+      stopPreview: () => this.stopAiPatternPreview(),
+      discardCandidate: () => this.discardAiPatternCandidate(),
+      applyCandidate: (candidate) => this.applyAiPatternCandidate(candidate),
+      undoLastApply: () => this.undoAiPatternApply(),
+      canUndo: () => this.aiPatternService.canUndo(),
+      isPreviewActive: () => this.aiPatternService.isPreviewActive(),
+      getPatternGroups: () => this.getAiPatternGroups(),
     });
 
     this.patternsPanel = new PatternsPanel({
@@ -425,6 +452,7 @@ export class DrumMachineApp {
     this.controls.setPlaying(this.sequencer.isPlaying);
     this.refreshPerformanceUI();
     this.patternsPanel.render();
+    if (this.aiAssistantPanel) this.aiAssistantPanel.refreshPatternGroups();
     this.grid.render();
     this.loopPanel.render();
   }
@@ -520,10 +548,108 @@ export class DrumMachineApp {
     this.kitPanel.refreshIfOpen();
   }
 
-  async togglePlayback() { return this.playback.togglePlayback(); }
-  stopPlayback() { this.playback.stopPlayback(); }
+  async togglePlayback() {
+    // Pressing the main transport ends any candidate preview (audio +
+    // overlay) without resuming anything on the candidate's behalf.
+    if (this.aiPatternService && this.aiPatternService.isPreviewActive()) {
+      this.aiPatternService.stopPreview();
+    }
+    return this.playback.togglePlayback();
+  }
+  stopPlayback() {
+    if (this.aiPatternService) this.aiPatternService.stopPreview();
+    else this.playback.stopPlayback();
+  }
   clearPatternPreview() { this.playback.clearPatternPreview(); }
-  async setPatternPreview(pattern, shouldPlay = true) { return this.playback.setPatternPreview(pattern, shouldPlay); }
+  async setPatternPreview(pattern, shouldPlay = true) {
+    if (this.aiPatternService) this.aiPatternService.stopPreview();
+    return this.playback.setPatternPreview(pattern, shouldPlay);
+  }
+
+  // AI candidate (Slice 1): no floating UI yet — reusable by the future panel.
+  createAiPatternCandidate(validated, options = {}) {
+    return this.aiPatternService.createCandidate(validated, options);
+  }
+  async previewAiPatternCandidate(candidate) { return this.aiPatternService.startPreview(candidate); }
+  stopAiPatternPreview() { this.aiPatternService.stopPreview(); }
+  applyAiPatternCandidate(candidate) { return this.aiPatternService.applyCandidate(candidate); }
+  discardAiPatternCandidate() { this.aiPatternService.discardCandidate(); }
+  undoAiPatternApply() { return this.aiPatternService.undoLastApply(); }
+  getAiPatternCandidate() { return this.aiPatternService.getCandidate(); }
+
+  /** Groups for the AI panel's "Novo" target select (default: active pattern's group). */
+  getAiPatternGroups() {
+    const groups = Array.isArray(this.state.workspace.groups) ? this.state.workspace.groups : [];
+    const active = this.state.activePattern;
+    return {
+      groups: groups.filter(group => group && group.id).map(group => ({ id: group.id, name: group.name || group.id })),
+      activeGroupId: active && active.groupId ? active.groupId : (groups[0] ? groups[0].id : null),
+    };
+  }
+
+  /**
+   * Abstract context for the AI assistant. Only known instrument ids are
+   * exposed (never sample names/paths); Variation summaries carry sparse
+   * hit indices for those ids only. The exposed set is one primary
+   * audible/visible instrument per role (see selectPrimaryTracks), so the
+   * model never sees sibling variants of the same role to mix together.
+   */
+  getAiAssistantContext() {
+    const pattern = this.state.activePattern;
+    if (!pattern) return null;
+    const knownIds = new Set(ALL_INSTRUMENT_IDS);
+    const candidateTracks = this.state.trackPatternKeys.filter(id => knownIds.has(id));
+    const steps = getStepCountForSig(pattern.timeSignature);
+    // Abstract, safe per-track context: catalog label + kind + mixer state.
+    // Never the imported sample's name/path.
+    const workspace = this.state.workspace || {};
+    const candidateInfo = {};
+    const fullAllowed = candidateTracks.length ? candidateTracks : [...ALL_INSTRUMENT_IDS];
+    for (const id of fullAllowed) {
+      const track = this.state.tracks.find(item => item.patternKey === id)
+        || this.state.getTrack?.(id)
+        || null;
+      const mixerId = track ? track.id : id;
+      const volume = track && typeof this.state.getTrackVolume === 'function'
+        ? this.state.getTrackVolume(mixerId)
+        : 1;
+      candidateInfo[id] = {
+        label: INSTRUMENT_BY_ID.get(id)?.name || id,
+        kind: track && track.kind === 'sample' ? 'sample' : 'synth',
+        volume: Math.round(Math.min(1, Math.max(0, Number(volume) || 0)) * 100) / 100,
+        muted: Boolean(workspace.muted?.[mixerId]),
+        solo: Boolean(workspace.solo?.[mixerId]),
+        visible: workspace.visibleTracks?.[mixerId] !== false,
+      };
+    }
+    // One primary audible/visible instrument per role (perc ≤ 2), using the
+    // same selection as the local generator: muted/hidden/volume-0 variants
+    // are dropped in favour of the next audible variant of the role, an
+    // active solo restricts the set to soloed tracks, and a role with no
+    // audible variant is omitted. Only when nothing audible remains do we
+    // fall back to the previous full known-track list.
+    const primaryTracks = selectPrimaryTracks(fullAllowed, candidateInfo);
+    const effectiveAllowed = primaryTracks.length ? primaryTracks : fullAllowed;
+    const trackInfo = {};
+    const currentTracks = {};
+    for (const id of effectiveAllowed) {
+      trackInfo[id] = candidateInfo[id];
+      const row = Array.isArray(pattern.grid?.[id]) ? pattern.grid[id] : [];
+      const indices = [];
+      row.forEach((hit, index) => { if (hit) indices.push(index); });
+      if (indices.length) currentTracks[id] = indices;
+    }
+    return {
+      bpm: pattern.bpm,
+      swing: pattern.swing,
+      humanize: pattern.humanize,
+      timeSignature: pattern.timeSignature,
+      steps,
+      allowedTracks: effectiveAllowed,
+      currentTracks,
+      trackInfo,
+    };
+  }
   afterLoopModeChanged() { this.playback.afterLoopModeChanged(); }
 
   setSidebarCollapsed(collapsed) { this.view.setSidebarCollapsed(collapsed); }
