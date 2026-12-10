@@ -5,6 +5,37 @@ import { TrackMenuController } from './grid/track-menu.js';
 import { TrackReorderController } from './grid/track-reorder.js';
 import { TrackVolumeDrawer } from './grid/track-volume-drawer.js';
 
+/**
+ * Normalize a preview overlay `{ patternId, added, removed }` (rowKey -> step
+ * indices) into deduped, sorted plain maps. Returns null for empty/invalid
+ * input so a null overlay renders exactly like the normal grid.
+ */
+export function normalizePreviewOverlay(overlay) {
+  if (!overlay || typeof overlay !== 'object' || !overlay.patternId) return null;
+  const normalizeMap = (map) => {
+    const out = {};
+    if (!map || typeof map !== 'object') return out;
+    for (const [rowKey, steps] of Object.entries(map)) {
+      if (!Array.isArray(steps)) continue;
+      const unique = [...new Set(steps.filter(step => Number.isInteger(step) && step >= 0))].sort((a, b) => a - b);
+      if (unique.length) out[rowKey] = unique;
+    }
+    return out;
+  };
+  const added = normalizeMap(overlay.added);
+  const removed = normalizeMap(overlay.removed);
+  if (!Object.keys(added).length && !Object.keys(removed).length) return null;
+  return { patternId: overlay.patternId, added, removed };
+}
+
+/** 'added' | 'removed' | null for one pad under a (normalized) overlay. */
+export function getPreviewOverlayState(overlay, rowKey, stepIndex) {
+  if (!overlay) return null;
+  if (Array.isArray(overlay.added?.[rowKey]) && overlay.added[rowKey].includes(stepIndex)) return 'added';
+  if (Array.isArray(overlay.removed?.[rowKey]) && overlay.removed[rowKey].includes(stepIndex)) return 'removed';
+  return null;
+}
+
 export class SequencerGrid {
   constructor({
     state,
@@ -30,6 +61,7 @@ export class SequencerGrid {
     this.onOpenLayers = onOpenLayers || (() => {});
 
     this.matrix = byId('sequencerMatrix');
+    this.previewOverlay = null;
     this.padsByStep = [];
     this.ledElements = [];
     this.currentPlayheadStep = null;
@@ -54,6 +86,20 @@ export class SequencerGrid {
       },
     });
   }
+
+  /**
+   * Show (or clear, with null) a candidate preview overlay. Only touches
+   * rendering: pads the candidate adds get `preview-added`, pads it removes
+   * get `preview-removed`; an overlay for another pattern is ignored.
+   */
+  setPreviewOverlay(overlay) {
+    const next = normalizePreviewOverlay(overlay);
+    const hadOverlay = Boolean(this.previewOverlay);
+    this.previewOverlay = next;
+    if (hadOverlay || next) this.render();
+  }
+
+  clearPreviewOverlay() { this.setPreviewOverlay(null); }
 
   closeTrackMenus(exceptMenu = null) { this.trackMenu.close(exceptMenu); }
 
@@ -340,13 +386,21 @@ export class SequencerGrid {
       const isAlt = beatGroup % 2 === 1;
       const isDivider = (step + 1) % groupSize === 0 && step !== totalSteps - 1;
       const isActive = Boolean(pattern.grid[rowKey][step]);
+      const previewState = this.previewOverlay && this.previewOverlay.patternId === pattern.id
+        ? getPreviewOverlayState(this.previewOverlay, rowKey, step)
+        : null;
 
       const pad = createElement('div', {
         className: 'step-pad'
           + (isAlt ? ' beat-alt' : '')
           + (isDivider ? ' beat-divider' : '')
-          + (isActive ? ' active' : ''),
-        dataset: { step },
+          + (isActive ? ' active' : '')
+          + (previewState === 'added' ? ' preview-added' : '')
+          + (previewState === 'removed' ? ' preview-removed' : ''),
+        dataset: previewState ? { step, preview: previewState } : { step },
+        attributes: previewState
+          ? { 'aria-label': previewState === 'added' ? 'Preview: note added by candidate' : 'Preview: note removed by candidate' }
+          : {},
       });
 
       pad.addEventListener('click', () => {
