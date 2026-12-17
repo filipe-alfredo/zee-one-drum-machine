@@ -846,6 +846,55 @@
       gap: 3px;
     }
 
+    .group-more-btn {
+      display: none;
+    }
+
+    .group-actions-menu {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .group-menu-item {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-size: 11px;
+      width: 20px;
+      height: 20px;
+      min-width: 20px;
+      padding: 0;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .group-menu-item:hover {
+      background-color: var(--bg-deep);
+      border-color: var(--border-strong);
+      color: var(--orange-bright);
+    }
+
+    .group-menu-item.danger:hover {
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+
+    .group-menu-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .group-menu-label {
+      display: none;
+    }
+
     .icon-micro-btn {
       background: transparent;
       border: 1px solid transparent;
@@ -992,19 +1041,14 @@
         gap: 8px;
       }
 
-      /* Desktop More labels are section labels (not mobile tabs): match
-         the .control-label typography. The two-class selector outranks
-         .toolbar-more-tab's font/color: inherit. Label-to-control spacing
-         comes from the section gap above, so margin-right is reset. */
-      .main-toolbar .toolbar-more-label {
-        font-family: "Rajdhani", sans-serif;
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        color: var(--text-secondary);
-        line-height: 1.15;
-        margin-right: 0;
+      /* Desktop secondary row has no Edit/Groove/Live section labels: the
+         .toolbar-more-tab buttons stay in the DOM for the mobile tabs and
+         the data-more-target JS, but are hidden here so they occupy no
+         space or flex gap. Mobile (<=640px) tab styling is unaffected. */
+      .toolbar-section--edit > .toolbar-more-label,
+      .toolbar-section--groove > .toolbar-more-label,
+      .toolbar-section--live > .toolbar-more-label {
+        display: none;
       }
 
       .toolbar-section--more-toggle-wrap {
@@ -1153,6 +1197,48 @@
       #liveSection .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) .perf-cue-label {
         color: var(--orange-bright);
         font-weight: 700;
+      }
+
+      /* COUNT-IN (desktop): same compact single-row pattern as the Live
+         toggle above — 36px row, perf-dot + label, orange tint + lit dot
+         when on (.is-on, kept in sync with aria-pressed by
+         setCountInEnabled). No On/Off text span on desktop; the mobile
+         toggle (#btnCountInToggleMobile, Performance tab) keeps its
+         .countin-state span in the DOM (JS-synced, visually hidden in
+         the compact row). */
+      .toolbar-section--countin #btnCountInToggle {
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
+        min-height: 36px;
+        padding: 6px 12px;
+        min-width: 0;
+        border-radius: 6px;
+        box-sizing: border-box;
+        flex-shrink: 0;
+      }
+
+      .toolbar-section--countin #btnCountInToggle .perf-dot {
+        margin-right: 0;
+        flex-shrink: 0;
+      }
+
+      .toolbar-section--countin #btnCountInToggle.is-on {
+        background-color: rgba(255, 107, 0, 0.14);
+        border-color: rgba(255, 107, 0, 0.5);
+        color: var(--orange-bright);
+      }
+
+      .toolbar-section--countin #btnCountInToggle.is-on:hover {
+        background-color: rgba(255, 107, 0, 0.2);
+        border-color: var(--orange-primary);
+      }
+
+      .toolbar-section--countin #btnCountInToggle.is-on .perf-dot {
+        background: #ff6b00;
+        box-shadow: 0 0 6px rgba(255, 107, 0, 0.8);
       }
     }
 
@@ -1780,7 +1866,7 @@
         order: 10;
         align-items: stretch;
         flex-wrap: nowrap;
-        gap: 8px;
+        gap: 6px;
         box-sizing: border-box;
         min-height: 62px;
         padding: 8px 10px;
@@ -2043,16 +2129,70 @@
       }
 
       /* Live inside the mobile card: one 44px row in every state. In the
-         base states (off / on without a cue) Live, Tap and Cue are three
-         equal thirds: Live takes flex 1, the strip takes flex 2 beside it,
-         and Tap/Cue split that strip evenly. The strip basis is 60px, not
-         0: a border-box flex-basis of 0 is clamped up to each item's
-         padding+border (26px on Live/Tap), so 60px (= 2x26px + the 8px
-         outer gap) is what makes the three visible widths exactly equal;
-         the Cue pill matches Tap's 12px inline padding for the same
-         reason. With a cue armed the strip redistributes by content
-         instead (dedicated >400px sub-breakpoint below; <=400px wraps,
-         also below). */
+         base states (off / on without a cue) Count-in, Live, Tap and Cue
+         share the row with weights 1.5 / 1 / 0.6 / 0.8: the mobile
+         Count-in toggle takes flex 1.5 and Live flex 1, the strip takes
+         flex 1.4 beside them (Tap+Cue = 0.6+0.8), and Tap/Cue split that
+         strip 0.6/0.8 so Tap alone is narrower and Count-in absorbs the
+         space freed by shrinking Cue alone. The strip basis is 60px,
+         not 0: a border-box flex-basis of 0 is clamped up to each item's
+         padding+border (26px on Live/Tap), so 60px (= 2x26px + the 6px
+         strip gap) keeps the strip's grow share proportional; Tap and
+         the Cue pill both use 6px inline padding for the same reason. With
+         a cue armed Count-in/Live go fixed-compact and the strip
+         redistributes by content instead (dedicated >400px sub-breakpoint
+         below; <=400px wraps, also below). */
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnCountInToggleMobile {
+        display: flex;
+        flex: 1.5 1 0;
+        width: auto;
+        min-width: 0;
+        height: 44px;
+        min-height: 44px;
+        box-sizing: border-box;
+        flex-direction: row;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 0 6px;
+        background-color: #1f1f24;
+        border: 1px solid #34343d;
+        border-radius: 6px;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.04),
+          0 1px 2px rgba(0, 0, 0, 0.35);
+        color: var(--text-primary);
+        font-family: "Rajdhani", sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        cursor: pointer;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnCountInToggleMobile:hover {
+        border-color: rgba(255, 107, 0, 0.7);
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnCountInToggleMobile .perf-dot {
+        margin-right: 0;
+        flex-shrink: 0;
+      }
+
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnCountInToggleMobile .countin-toggle-label {
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* The On/Off pill from the old full-width Tempo row does not fit
+         this compact cell, so the state shows via the lit dot + orange
+         tint (.is-on / aria-pressed) instead.
+         The span stays in the DOM so setCountInEnabled keeps it synced. */
+      .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnCountInToggleMobile .countin-state {
+        display: none;
+      }
+
       .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnPerformanceMode {
         flex: 1 1 0;
         width: auto;
@@ -2079,12 +2219,12 @@
 
       .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active {
         display: flex;
-        flex: 2 1 60px;
+        flex: 1.4 1 60px;
         width: auto;
         min-width: 0;
         min-height: 44px;
         align-items: stretch;
-        gap: 8px;
+        gap: 6px;
         padding: 0;
         flex-wrap: nowrap;
       }
@@ -2096,12 +2236,12 @@
          gets matching muted treatment until Live activates the strip. */
       .main-toolbar.toolbar-expanded[data-more-active="live"] .toolbar-more-live-content[data-more-content="live"] .perf-live-strip {
         display: flex;
-        flex: 2 1 60px;
+        flex: 1.4 1 60px;
         width: auto;
         min-width: 0;
         min-height: 44px;
         align-items: stretch;
-        gap: 8px;
+        gap: 6px;
         padding: 0;
         flex-wrap: nowrap;
       }
@@ -2112,7 +2252,10 @@
       }
 
       .main-toolbar.toolbar-expanded .toolbar-more-live-content #btnTapTempo {
-        flex: 1 1 0;
+        /* The intentionally narrow item (0.6 of the 1.5/1/0.6/0.8 split):
+           reduced inline padding is what lets "Tap" fit its ~41px cell
+           at 320px without pushing Cue to ellipsis. */
+        flex: 0.6 1 0;
         min-width: 0;
         height: 44px;
         min-height: 44px;
@@ -2120,7 +2263,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        padding: 0 12px;
+        padding: 0 6px;
         font-size: 12px;
         white-space: nowrap;
       }
@@ -2147,17 +2290,17 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        flex: 1 1 0;
+        flex: 0.8 1 0;
         min-width: 0;
         height: 44px;
         min-height: 44px;
         box-sizing: border-box;
-        padding: 0 12px;
+        padding: 0 6px;
         background-color: var(--bg-elevated);
         border: 1px solid var(--border-strong);
         border-radius: 6px;
         font-family: "JetBrains Mono", monospace;
-        font-size: 11px;
+        font-size: 10px;
         text-align: center;
         white-space: nowrap;
         overflow: hidden;
@@ -2337,12 +2480,25 @@
     }
 
     /* >400px with a cue armed (Cancel visible): one row, status in full.
-       The three-thirds split cannot also fit Tap|Cue|Cancel at 414px
-       ("Cue: pattern armed" alone measures ~119px of text), so the strip
-       grows from flex 2 to flex 3 (Live keeps flex 1, landing within
-       ~11px of its third at 414px) and Tap/Cancel go compact fixed while
-       Cue takes the rest of the strip. */
+       The base 1.5/1/0.6/0.8 split cannot also fit Count-in|Live|Tap|Cue|
+       Cancel at 414px ("Cue: pattern armed" alone measures ~125px of
+       text), so Count-in and Live go fixed-compact (64px/56px, reduced
+       padding) and the strip grows from flex 2 to flex 3 around them
+       while Tap/Cancel go compact fixed and Cue takes the rest of the
+       strip. */
     @media (min-width: 401px) and (max-width: 640px) {
+      .main-toolbar.toolbar-expanded[data-more-active="live"] .toolbar-more-live-content[data-more-content="live"]:has(.perf-live-strip.is-active #btnCancelCue:not([hidden])) #btnCountInToggleMobile {
+        flex: 0 0 64px;
+        width: 64px;
+        padding: 0 4px;
+      }
+
+      .main-toolbar.toolbar-expanded[data-more-active="live"] .toolbar-more-live-content[data-more-content="live"]:has(.perf-live-strip.is-active #btnCancelCue:not([hidden])) #btnPerformanceMode {
+        flex: 0 0 56px;
+        width: 56px;
+        padding: 0 6px;
+      }
+
       .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) {
         flex: 3 1 0;
         gap: 6px;
@@ -2380,15 +2536,20 @@
       }
     }
 
-    /* <=400px with a cue armed: Live | Tap | Cancel stay on the control
-       row and the cue status takes the full module width on the next row
-       (36px, text in full). */
+    /* <=400px with a cue armed: Count-in | Live | Tap | Cancel stay on
+       the control row and the cue status takes the full module width on
+       the next row (36px, text in full). */
     @media (max-width: 400px) {
       .main-toolbar.toolbar-expanded[data-more-active="live"] .toolbar-more-live-content[data-more-content="live"]:has(.perf-live-strip.is-active #btnCancelCue:not([hidden])) {
         flex-wrap: wrap;
       }
 
       .main-toolbar.toolbar-expanded[data-more-active="live"] .toolbar-more-live-content[data-more-content="live"]:has(.perf-live-strip.is-active #btnCancelCue:not([hidden])) #btnPerformanceMode {
+        flex: 0 0 72px;
+        width: 72px;
+      }
+
+      .main-toolbar.toolbar-expanded[data-more-active="live"] .toolbar-more-live-content[data-more-content="live"]:has(.perf-live-strip.is-active #btnCancelCue:not([hidden])) #btnCountInToggleMobile {
         flex: 0 0 72px;
         width: 72px;
       }
@@ -2401,7 +2562,7 @@
 
       .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) #btnTapTempo {
         order: 1;
-        /* Undo the base-state equal third: first row keeps its compact
+        /* Undo the base-state 0.6 Tap weight: first row keeps its compact
            Tap | Cancel pair, Cue alone wraps full-width below. */
         flex: 0 0 auto;
         min-width: 56px;
@@ -2411,14 +2572,15 @@
         order: 2;
       }
 
-      /* 100% of the strip + the 72px Live cell and the 8px card gap, pulled
-         back by the same 80px: the pill spans the full module width. */
+      /* 100% of the strip + the 72px Count-in and 72px Live cells and the
+         two 6px card gaps (156px), pulled back by the same 156px: the
+         pill spans the full module width. */
       .main-toolbar.toolbar-expanded .toolbar-more-live-content .perf-live-strip.is-active:has(#btnCancelCue:not([hidden])) .perf-cue-label {
         order: 3;
-        flex: 1 1 calc(100% + 80px);
+        flex: 1 1 calc(100% + 156px);
         height: 36px;
         min-height: 36px;
-        margin-left: -80px;
+        margin-left: -156px;
         overflow: visible;
         text-overflow: clip;
       }
@@ -2441,3 +2603,166 @@
 .perf-cue-status{display:flex;align-items:center;gap:8px;font-size:11px;color:#c9c9cf;min-width:120px;}
 .perf-cue-label{white-space:nowrap;}
 .perf-cue-cancel{padding:2px 6px;}
+
+/* ================= COUNT-IN TOGGLE (docs/COUNT-IN.md §3.2) ================= */
+/* Mobile Count-in toggle: hidden by default (desktop uses its own pill);
+   the <=640px Performance-tab rules above show it inside the Live card. */
+.countin-toggle-row { display: none; }
+
+.countin-toggle .countin-state,
+.countin-toggle-row .countin-state {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  background-color: var(--bg-deep);
+}
+
+.countin-toggle.is-on,
+.countin-toggle-row.is-on,
+.countin-toggle-row[aria-pressed="true"] {
+  border-color: rgba(255, 107, 0, 0.55);
+  color: var(--orange-bright);
+}
+
+/* Lit dot on the mobile toggle, mirroring the desktop pill + Live. */
+.countin-toggle-row.is-on .perf-dot,
+.countin-toggle-row[aria-pressed="true"] .perf-dot {
+  background: #ff6b00;
+  box-shadow: 0 0 6px rgba(255, 107, 0, 0.8);
+}
+
+.countin-toggle.is-on .countin-state,
+.countin-toggle-row.is-on .countin-state {
+  border-color: rgba(255, 107, 0, 0.5);
+  color: var(--orange-bright);
+  background-color: rgba(255, 107, 0, 0.14);
+}
+
+.countin-toggle:focus-visible,
+.countin-toggle-row:focus-visible {
+  outline: 2px solid var(--orange-bright);
+  outline-offset: 2px;
+}
+
+.tb-btn--more-toggle { position: relative; }
+
+.more-countin-dot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--orange-primary);
+  pointer-events: none;
+}
+
+.more-countin-dot[hidden] { display: none; }
+
+@media (max-width: 640px) {
+  /* Desktop pill lives only in the >=641px secondary row. */
+  .toolbar-section--countin .countin-toggle { display: none !important; }
+
+  /* Mobile Count-in lives in the Performance tab, before Live: styled
+     and shown by the .toolbar-more-live-content rules in the main
+     <=640px block above (data-more-content="live" drives tab visibility,
+     so nothing extra is needed here). */
+}
+
+/* Group action overflow menu (mobile: "..." trigger + labeled menu). */
+@media (max-width: 640px) {
+  .group-more-btn {
+    display: inline-flex;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    line-height: 1;
+    padding: 0;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    flex: 0 0 44px;
+  }
+
+  .group-more-btn:hover,
+  .group-more-btn:focus-visible {
+    background-color: var(--bg-deep);
+    border-color: var(--border-strong);
+    color: var(--orange-bright);
+  }
+
+  .group-actions-menu {
+    display: none;
+    position: fixed;
+    z-index: 1200;
+    min-width: 200px;
+    flex-direction: column;
+    padding: 4px;
+    gap: 2px;
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  .group-actions-menu.open {
+    display: flex;
+  }
+
+  .group-actions-menu .group-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-primary);
+    font-size: 13px;
+    text-align: left;
+    justify-content: flex-start;
+  }
+
+  .group-actions-menu .group-menu-item:hover,
+  .group-actions-menu .group-menu-item:focus-visible {
+    background-color: var(--bg-deep);
+    border-color: var(--border-strong);
+    color: var(--orange-bright);
+  }
+
+  .group-actions-menu .group-menu-item.danger {
+    color: #f87171;
+  }
+
+  .group-actions-menu .group-menu-item.danger:hover,
+  .group-actions-menu .group-menu-item.danger:focus-visible {
+    color: var(--danger);
+    border-color: rgba(239, 68, 68, 0.5);
+    background-color: rgba(239, 68, 68, 0.08);
+  }
+
+  .group-menu-icon {
+    width: 18px;
+    min-width: 18px;
+    text-align: center;
+    flex: 0 0 18px;
+  }
+
+  .group-menu-label {
+    display: inline;
+  }
+}

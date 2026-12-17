@@ -3,11 +3,14 @@
 :root {
   --loop-height: 176px;
   --loop-cell-size: 22px;
+  --loop-index-width: 28px;
   --loop-label-width: 236px;
 }
 
 .loop-panel {
   flex: 0 0 var(--loop-height);
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   margin: 0 8px 8px;
@@ -194,6 +197,8 @@ body.loop-maximized .loop-restore-icon {
 
 .loop-grid-viewport {
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
   overflow: auto;
   touch-action: pan-x pan-y;
   padding: 6px 8px 2px;
@@ -201,14 +206,14 @@ body.loop-maximized .loop-restore-icon {
 
 .loop-timeline {
   --loop-cols: 32;
-  width: calc(var(--loop-label-width) + var(--loop-cols) * var(--loop-cell-size));
+  width: calc(var(--loop-index-width) + var(--loop-label-width) + var(--loop-cols) * var(--loop-cell-size));
   min-width: 100%;
 }
 
 .loop-timeline-head,
 .loop-row {
   display: grid;
-  grid-template-columns: var(--loop-label-width) calc(var(--loop-cols) * var(--loop-cell-size));
+  grid-template-columns: var(--loop-index-width) var(--loop-label-width) calc(var(--loop-cols) * var(--loop-cell-size));
   align-items: center;
 }
 
@@ -217,10 +222,26 @@ body.loop-maximized .loop-restore-icon {
   margin-bottom: 3px;
 }
 
-.loop-head-label {
+.loop-head-index {
   position: sticky;
   left: 0;
-  z-index: 3;
+  z-index: 6;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.loop-head-label {
+  position: sticky;
+  left: var(--loop-index-width);
+  z-index: 5;
+  box-shadow: 8px 0 8px -6px rgba(0, 0, 0, 0.55);
   align-self: stretch;
   display: flex;
   align-items: center;
@@ -261,10 +282,26 @@ body.loop-maximized .loop-restore-icon {
   margin-bottom: 3px;
 }
 
-.loop-row-label {
+.loop-row-index-col {
   position: sticky;
   left: 0;
-  z-index: 3;
+  z-index: 6;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2px;
+  background-color: var(--bg-cell);
+  border: 1px solid var(--border-subtle);
+  border-right: none;
+  border-radius: 4px 0 0 4px;
+}
+
+.loop-row-label {
+  position: sticky;
+  left: var(--loop-index-width);
+  z-index: 5;
+  box-shadow: 8px 0 8px -6px rgba(0, 0, 0, 0.55);
   align-self: stretch;
   display: flex;
   align-items: center;
@@ -272,25 +309,30 @@ body.loop-maximized .loop-restore-icon {
   padding: 0 6px;
   background-color: var(--bg-cell);
   border: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-subtle);
   border-right-color: var(--border-strong);
-  border-radius: 4px 0 0 4px;
+  border-radius: 0;
 }
 
+.loop-row:nth-of-type(odd) .loop-row-index-col,
 .loop-row:nth-of-type(odd) .loop-row-label {
   background-color: var(--bg-cell-alt);
 }
 
+.loop-row.is-current .loop-row-index-col,
 .loop-row.is-current .loop-row-label {
   background-color: var(--orange-tint);
   border-color: var(--orange-primary);
 }
 
 .loop-row-index {
-  width: 18px;
+  flex-shrink: 0;
+  min-width: 0;
   font-family: "JetBrains Mono", monospace;
   font-size: 9px;
   color: var(--text-muted);
-  text-align: right;
+  text-align: center;
+  line-height: 1;
 }
 
 .loop-row-name {
@@ -305,6 +347,52 @@ body.loop-maximized .loop-restore-icon {
   cursor: default;
 }
 
+.loop-head-label-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Zero-width drag target between pattern name and BPM/signature controls.
+   Dragging resizes the shared label column for the whole loop grid. */
+.loop-label-resizer {
+  position: relative;
+  flex: 0 0 0;
+  width: 0;
+  margin-left: -2px;
+  margin-right: -2px;
+  align-self: stretch;
+  z-index: 3;
+  outline: none;
+}
+
+.loop-label-resizer::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: -2px;
+  width: 5px;
+  border-radius: 2px;
+  background-color: rgba(156, 163, 175, 0.18);
+  cursor: col-resize;
+  transition: background-color 0.12s ease;
+}
+
+.loop-label-resizer:hover::before,
+.loop-label-resizer:focus-visible::before,
+body.resizing-loop-label .loop-label-resizer::before {
+  background-color: rgba(255, 107, 0, 0.75);
+}
+
+body.resizing-loop-label,
+body.resizing-loop-label * {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
 .loop-row-signature {
   font-family: "JetBrains Mono", monospace;
   font-size: 9px;
@@ -312,6 +400,8 @@ body.loop-maximized .loop-restore-icon {
 }
 
 .loop-row-bpm {
+  flex-shrink: 0;
+  min-height: 0;
   width: 44px;
   height: 20px;
   padding: 0 3px;
@@ -333,6 +423,9 @@ body.loop-maximized .loop-restore-icon {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  min-width: 0;
+  min-height: 0;
   width: 20px;
   height: 20px;
   padding: 0;
@@ -371,6 +464,8 @@ body.loop-maximized .loop-restore-icon {
 .loop-cell {
   position: relative;
   z-index: 1;
+  min-width: 0;
+  min-height: 0;
   padding: 0;
   touch-action: manipulation;
   background: transparent;
@@ -697,9 +792,25 @@ body.loop-maximized .loop-toolbar {
 
 @media (max-width: 640px) {
   :root {
-    --loop-height: clamp(150px, 24dvh, 220px);
-    --loop-cell-size: 24px;
-    --loop-label-width: 110px;
+    /* Neutralizes the inherited 176px (and the max-height:760px 148px) so
+       the consumer fallback below engages; the inline custom property on
+       <body> still wins by origin + nearer-ancestor inheritance. */
+    --loop-height: initial;
+    --loop-index-width: 28px;
+    --loop-cell-size: 20px;
+    /* 120px details column (index is a separate 28px sticky column): name + resizer
+       + BPM 38 + remove 28 + gaps/padding leaves room for the pattern name. */
+    --loop-label-width: 120px;
+  }
+
+  /* The clamp is the fallback of the consuming property, not a :root
+     redefinition: the inline --loop-height written on <body> by the resize
+     handler (resize-handles.js) is inherited here and wins outright, with
+     no !important. min-height matches the handler floor (120px) instead of
+     main.css's 180px so a downward drag can actually shrink the panel. */
+  .loop-panel {
+    flex: 0 0 var(--loop-height, clamp(150px, 24dvh, 220px));
+    min-height: 120px;
   }
 
   /* M7: sidebar becomes a drawer; override the desktop rail rules. */
@@ -868,17 +979,49 @@ body.loop-maximized .loop-toolbar {
   }
 
   .loop-row {
-    height: 28px;
+    height: 44px;
+    min-height: 44px;
     margin-bottom: 4px;
   }
 
-  .loop-row-bpm {
-    height: 28px;
+  /* Signature duplicates info already in title/aria labels; hiding it
+     frees label width for the pattern name on narrow screens. */
+  .loop-row-signature {
+    display: none;
   }
 
-  .loop-row-remove {
+  /* Only the numeric index column stays sticky on mobile; details scroll. */
+  .loop-row-index-col,
+  .loop-head-index {
+    position: sticky;
+    left: 0;
+    z-index: 6;
+    box-shadow: 8px 0 8px -6px rgba(0, 0, 0, 0.55);
+  }
+
+  .loop-row-label,
+  .loop-head-label {
+    position: static;
+    left: auto;
+    z-index: auto;
+    box-shadow: none;
+  }
+
+  .loop-row-label {
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .loop-row .loop-row-bpm {
+    width: 38px;
+    height: 28px;
+    min-height: 28px;
+  }
+
+  .loop-row .loop-row-remove {
     width: 28px;
     height: 28px;
+    min-height: 28px;
   }
 
   body.loop-maximized .workspace {

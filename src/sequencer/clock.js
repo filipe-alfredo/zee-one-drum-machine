@@ -35,11 +35,19 @@ export class SchedulerClock {
     return this.timerId !== null;
   }
 
-  start() {
+  /**
+   * Start the cycle. `startAt` (absolute AudioContext time) optionally
+   * offsets the first cycleStart — used by the count-in so step 0 lands
+   * exactly one bar after the first click (docs/COUNT-IN.md §4.1).
+   * Without it, behavior is identical to before.
+   */
+  start(startAt = null) {
     if (this.timerId !== null) return false;
     this.currentStep = 0;
     this.cycleIndex = 0;
-    this.cycleStart = this.getCurrentTime() + this.startDelaySec;
+    this.cycleStart = (startAt !== null && startAt !== undefined && Number.isFinite(Number(startAt)))
+      ? Number(startAt)
+      : this.getCurrentTime() + this.startDelaySec;
     this.cursor = 0;
     this.timerId = setInterval(() => this.tick(), this.lookaheadMs);
     return true;

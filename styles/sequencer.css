@@ -812,3 +812,116 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.45);
     }
     .track-volume-drawer-readout { font-family: "JetBrains Mono", monospace; font-size: 14px; font-weight: 700; color: var(--orange-bright); }
+
+    /* ================= COUNT-IN OVERLAY (docs/COUNT-IN.md §3.3) ================= */
+    .matrix-stage {
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      display: flex;
+    }
+
+    .countin-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 550;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      background-color: rgba(14, 14, 17, 0.45);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+      animation: countin-fade-in 0.15s ease-out;
+    }
+
+    .countin-overlay[hidden] { display: none; }
+
+    @keyframes countin-fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .countin-overlay-label {
+      font-family: "Rajdhani", sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--orange-bright);
+    }
+
+    .countin-overlay-number {
+      font-family: "Rajdhani", sans-serif;
+      font-size: 72px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text-primary);
+    }
+
+    .countin-overlay-word {
+      font-family: "Rajdhani", sans-serif;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+    }
+
+    .countin-overlay-dots {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      max-width: 100%;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 0 12px;
+    }
+
+    .countin-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid var(--text-muted);
+      background: transparent;
+      transition: transform 0.1s ease, background-color 0.1s ease, opacity 0.1s ease;
+    }
+
+    .countin-dot.is-past { opacity: 0.35; }
+
+    .countin-dot.is-current {
+      background-color: var(--orange-primary);
+      border-color: var(--orange-bright);
+      transform: scale(1.45);
+    }
+
+    /* Step 0 "armed" outline during the whole count-in (playhead does not move). */
+    .matrix-table.countin-armed .step-pad[data-step="0"] {
+      box-shadow: inset 0 0 0 2px var(--orange-primary);
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .countin-overlay { animation: none; }
+      .countin-dot { transition: none; }
+      .countin-dot.is-current { transform: none; }
+    }
+
+    /* Mobile: keep the count readable while centered in the full viewport. */
+    @media (max-width: 640px) {
+      .countin-overlay-number { font-size: 44px; }
+      .countin-overlay-word { font-size: 16px; }
+      .countin-overlay-dots { margin-top: 6px; }
+    }

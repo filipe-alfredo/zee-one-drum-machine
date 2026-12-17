@@ -26,6 +26,7 @@ export class LoopPanel {
     onPreviewPattern,
     onRowEdited,
     onCueLoopRestart,
+    onTimelineRendered,
   }) {
     this.state = state;
     this.toast = toast;
@@ -36,6 +37,7 @@ export class LoopPanel {
     this.onPreviewPattern = onPreviewPattern || (() => Promise.resolve(false));
     this.onRowEdited = onRowEdited || (() => {});
     this.onCueLoopRestart = onCueLoopRestart || (() => {});
+    this.onTimelineRendered = onTimelineRendered || (() => {});
 
     this.panel = byId('loopPanel');
     this.toggleButton = byId('btnToggleLoopPanel');
@@ -325,7 +327,12 @@ export class LoopPanel {
     timeline.style.setProperty('--loop-cols', String(timelineBeats));
 
     const head = createElement('div', { className: 'loop-timeline-head' });
-    head.appendChild(createElement('div', { className: 'loop-head-label', text: 'PATTERN ROWS' }));
+    const headIndex = createElement('div', { className: 'loop-head-index', text: '#' });
+    head.appendChild(headIndex);
+    const headLabel = createElement('div', { className: 'loop-head-label' });
+    headLabel.appendChild(createElement('span', { className: 'loop-head-label-text', text: 'PATTERN ROWS' }));
+    headLabel.appendChild(this.buildLabelResizer());
+    head.appendChild(headLabel);
     const ticks = createElement('div', { className: 'loop-head-cells' });
     for (let beat = 0; beat < timelineBeats; beat += 1) {
       ticks.appendChild(createElement('span', {
@@ -342,6 +349,7 @@ export class LoopPanel {
         text: 'No pattern rows yet. Click + Pattern to choose patterns, then paint their cells to build the loop.',
       }));
       this.grid.replaceChildren(timeline);
+      this.onTimelineRendered();
       return;
     }
 
@@ -351,6 +359,20 @@ export class LoopPanel {
 
     this.grid.replaceChildren(timeline);
     this.applyPlayhead();
+    this.onTimelineRendered();
+  }
+
+  buildLabelResizer() {
+    return createElement('div', {
+      className: 'loop-label-resizer',
+      title: 'Drag to resize pattern column (double-click to fit)',
+      attributes: {
+        role: 'separator',
+        'aria-orientation': 'vertical',
+        'aria-label': 'Resize pattern name column',
+        tabindex: '0',
+      },
+    });
   }
 
   buildRow(row, index, arrangement, patternById, timelineBeats) {
@@ -364,9 +386,13 @@ export class LoopPanel {
       dataset: { rowId: row.id, patternId: row.patternId },
     });
 
+    const indexCol = createElement('div', { className: 'loop-row-index-col' });
+    indexCol.appendChild(createElement('span', { className: 'loop-row-index', text: String(index + 1) }));
+    rowElement.appendChild(indexCol);
+
     const label = createElement('div', { className: 'loop-row-label' });
-    label.appendChild(createElement('span', { className: 'loop-row-index', text: String(index + 1) }));
     label.appendChild(createElement('span', { className: 'loop-row-name', text: name, title: `${name} — ${signature}, ${beats} beats` }));
+    label.appendChild(this.buildLabelResizer());
     label.appendChild(createElement('span', { className: 'loop-row-signature', text: signature }));
 
     const bpm = createElement('input', {

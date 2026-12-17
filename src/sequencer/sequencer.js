@@ -30,6 +30,11 @@ export class Sequencer {
     this.playbackGeneration = 0;
     this.visualQueue = [];
     this.visualRafId = null;
+    this.countInPlan = null;
+    this.countInHandles = [];
+    this.countInFirstClickAt = null;
+    this.countInEndsAt = null;
+    this.onCountInStart = null;
     this.armedPatternCueId = null;
     this.armedLoopRestart = false;
     this._lastAppliedPatternCueId = null;
@@ -91,7 +96,42 @@ export class Sequencer {
     };
   }
 
-  async start() {
+  /**
+   * Count-in snapshot while armed/playing, or null. `active` is true only
+   * until the last click's bar elapses on the AudioContext clock.
+   */
+  getCountInState() {
+    if (!this.countInPlan) return null;
+    const now = Number(this.audioEngine.currentTime) || 0;
+    return {
+      plan: this.countInPlan,
+      firstClickAt: this.countInFirstClickAt,
+      endsAt: this.countInEndsAt,
+      active: Boolean(this.isPlaying && now < this.countInEndsAt),
+    };
+  }
+
+  cancelCountIn() {
+    const handles = this.countInHandles;
+    this.countInHandles = [];
+    this.countInPlan = null;
+    this.countInFirstClickAt = null;
+    this.countInEndsAt = null;
+    for (const handle of handles) {
+      try {
+        if (handle && typeof handle.stop === 'function') handle.stop();
+      } catch (_) { /* cancelling is idempotent */ }
+    }
+  }
+
+  /**
+   * Start playback. With a count-in plan (main Play-from-stopped only —
+   * preview overrides never count in), clicks are scheduled one-shot on
+   * the AudioContext clock with cancelable handles and the first cycle
+   * is offset by the plan's total duration (docs/COUNT-IN.md §4.1/§4.4).
+   * Clicks are never part of the cycle events returned by getEvents().
+   */
+  async start({ countIn = null } = {}) {
     if (this.isPlaying) return false;
 
     // AudioContext creation/resume is asynchronous. Re-check after awaiting so
@@ -99,13 +139,43 @@ export class Sequencer {
     await this.audioEngine.ensureStarted();
     if (this.isPlaying) return false;
 
+    const plan = (countIn && typeof this.getScheduleSourceOverride !== 'function')
+      ? countIn
+      : null;
+
     this.playbackGeneration += 1;
     this.visualQueue.length = 0;
+    this.cancelCountIn();
+
+    let startAt = null;
+    if (plan) {
+      const firstClickAt = Number(this.audioEngine.currentTime) + this.clock.startDelaySec;
+      for (let i = 0; i < plan.beats; i += 1) {
+        const handle = typeof this.audioEngine.playClick === 'function'
+          ? this.audioEngine.playClick(firstClickAt + i * plan.beatSec, { accented: i === 0 })
+          : null;
+        if (handle) this.countInHandles.push(handle);
+      }
+      this.countInPlan = plan;
+      this.countInFirstClickAt = firstClickAt;
+      this.countInEndsAt = firstClickAt + plan.totalSec;
+      startAt = this.countInEndsAt;
+    }
+
     this.startVisualLoop();
-    return this.clock.start();
+    const started = this.clock.start(startAt);
+    if (!started) {
+      this.cancelCountIn();
+      return false;
+    }
+    if (plan && typeof this.onCountInStart === 'function') {
+      this.onCountInStart(this.getCountInState());
+    }
+    return true;
   }
 
   stop() {
+    this.cancelCountIn();
     this.clock.stop();
     this.playbackGeneration += 1;
     this.stopVisualLoop();

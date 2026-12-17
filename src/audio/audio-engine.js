@@ -158,6 +158,52 @@ export class AudioEngine {
     return handle;
   }
 
+  /**
+   * Dedicated count-in click voice (docs/COUNT-IN.md §4.2): a short
+   * synthesized osc burst routed straight to the master gain — outside
+   * track mute/solo/volume and swing/humanize (the caller supplies the
+   * absolute AudioContext time). Returns a cancelable handle, or null
+   * when the context is not ready. No audio asset is involved.
+   */
+  playClick(time, { accented = false } = {}) {
+    if (!this.audioContext || !this.masterGain) return null;
+    const ctx = this.audioContext;
+    const when = Number.isFinite(Number(time)) ? Number(time) : ctx.currentTime;
+    const duration = accented ? 0.09 : 0.055;
+    const peak = accented ? 0.9 : 0.5;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.exponentialRampToValueAtTime(peak, when + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.001, when + duration);
+    gain.connect(this.masterGain);
+
+    const source = ctx.createOscillator();
+    source.type = 'sine';
+    source.frequency.setValueAtTime(accented ? 1568 : 1046, when);
+    source.connect(gain);
+    source.start(when);
+    source.stop(when + duration + 0.02);
+
+    const handle = {
+      time: when,
+      accented: Boolean(accented),
+      duration,
+      source,
+      gain,
+      stopped: false,
+      stop: () => {
+        if (handle.stopped) return false;
+        handle.stopped = true;
+        try { source.stop(ctx.currentTime); } catch (_) { /* already ended */ }
+        try { gain.disconnect(); } catch (_) { /* already disconnected */ }
+        try { source.disconnect(); } catch (_) { /* already disconnected */ }
+        return true;
+      },
+    };
+    return handle;
+  }
+
   /** Fade out one audition handle; sequencer notes keep their own gains. */
   stopAudition(handle) {
     if (!handle || handle.stopped || !this.audioContext) return false;

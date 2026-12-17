@@ -61,6 +61,9 @@ export class SequencerGrid {
     this.onOpenLayers = onOpenLayers || (() => {});
 
     this.matrix = byId('sequencerMatrix');
+    this.countInArmed = false;
+    this.countInOverlayState = null;
+    this.buildCountInOverlay();
     this.previewOverlay = null;
     this.padsByStep = [];
     this.ledElements = [];
@@ -85,6 +88,91 @@ export class SequencerGrid {
         this.toast.show(`Reordered: ${moved ? moved.name : 'Track'}`);
       },
     });
+  }
+
+  /**
+   * Non-modal count-in overlay over the full viewport (docs/COUNT-IN.md §3.3):
+   * big beat number, English word, and one dot per beat. Driven by the
+   * AudioContext clock via rAF; `pointer-events: none` in CSS. Step 0 gets
+   * an "armed" outline for the whole count-in without the playhead moving.
+   */
+  buildCountInOverlay() {
+    this.countInStatusEl = byId('countInStatus');
+    const host = document.body;
+    if (!host) return;
+    this.countInOverlayEl = createElement('div', {
+      className: 'countin-overlay',
+      dataset: { countInOverlay: '' },
+      attributes: { hidden: '', 'aria-hidden': 'true' },
+    });
+    this.countInOverlayLabel = createElement('div', { className: 'countin-overlay-label', text: 'Count-in' });
+    this.countInOverlayNumber = createElement('div', { className: 'countin-overlay-number', text: '1' });
+    this.countInOverlayWord = createElement('div', { className: 'countin-overlay-word', text: 'one' });
+    this.countInOverlayDots = createElement('div', { className: 'countin-overlay-dots' });
+    this.countInOverlayEl.append(
+      this.countInOverlayLabel,
+      this.countInOverlayNumber,
+      this.countInOverlayWord,
+      this.countInOverlayDots,
+    );
+    host.appendChild(this.countInOverlayEl);
+  }
+
+  showCountIn(plan, { firstClickAt, endsAt } = {}, onEnd = null) {
+    if (!this.countInOverlayEl || !plan) return;
+    this.hideCountIn();
+    this.countInArmed = true;
+    this.matrix.classList.add('countin-armed');
+    this.countInOverlayDots.replaceChildren(
+      ...Array.from({ length: plan.beats }, () => createElement('span', { className: 'countin-dot' })),
+    );
+    this.countInOverlayEl.hidden = false;
+    this.countInOverlayState = {
+      plan, firstClickAt, endsAt, onEnd, rafId: null, lastBeat: -1,
+    };
+    // Single screen-reader announcement for the whole count-in.
+    if (this.countInStatusEl) {
+      this.countInStatusEl.textContent = `Count-in, ${plan.beats} beats`;
+    }
+    const tick = () => this.updateCountInOverlay(tick);
+    this.updateCountInOverlay(tick);
+  }
+
+  updateCountInOverlay(nextTick) {
+    const state = this.countInOverlayState;
+    if (!state) return;
+    const now = Number(this.audioEngine && this.audioEngine.currentTime) || 0;
+    if (now >= state.endsAt) {
+      const onEnd = state.onEnd;
+      this.hideCountIn();
+      if (typeof onEnd === 'function') onEnd();
+      return;
+    }
+    const beat = Math.max(0, Math.min(
+      state.plan.beats - 1,
+      Math.floor((now - state.firstClickAt) / state.plan.beatSec),
+    ));
+    if (beat !== state.lastBeat) {
+      state.lastBeat = beat;
+      this.countInOverlayNumber.textContent = String(beat + 1);
+      this.countInOverlayWord.textContent = state.plan.words[beat] || String(beat + 1);
+      Array.from(this.countInOverlayDots.children).forEach((dot, index) => {
+        dot.classList.toggle('is-current', index === beat);
+        dot.classList.toggle('is-past', index < beat);
+      });
+    }
+    state.rafId = requestAnimationFrame(nextTick);
+  }
+
+  hideCountIn() {
+    if (this.countInOverlayState && this.countInOverlayState.rafId !== null) {
+      cancelAnimationFrame(this.countInOverlayState.rafId);
+    }
+    this.countInOverlayState = null;
+    this.countInArmed = false;
+    if (this.matrix) this.matrix.classList.remove('countin-armed');
+    if (this.countInOverlayEl) this.countInOverlayEl.hidden = true;
+    if (this.countInStatusEl) this.countInStatusEl.textContent = '';
   }
 
   /**
