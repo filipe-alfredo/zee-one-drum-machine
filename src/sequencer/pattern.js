@@ -43,6 +43,120 @@ export function getBeatGroupSize() {
   return 4;
 }
 
+/**
+ * The count-in has its own fixed tempo, independent of the pattern/loop BPM:
+ * nominal `COUNT_IN_BPM` (100), slowed by COUNT_IN_TEMPO_FACTOR, so
+ * effectiveBpm = COUNT_IN_BPM * COUNT_IN_TEMPO_FACTOR (85), beatSec =
+ * 60 / effectiveBpm, and the downbeat (firstClickAt + totalSec) shifts by
+ * the same factor. The nominal BPM is used directly (not clampBpm'd), so
+ * the plan's `bpm` field stays exactly COUNT_IN_BPM.
+ */
+export const COUNT_IN_BPM = 100;
+export const COUNT_IN_TEMPO_FACTOR = 0.85;
+
+/** English beat words for the count-in overlay, indexed by beat - 1. */
+export const COUNT_IN_BEAT_WORDS = Object.freeze([
+  'one', 'two', 'three', 'four', 'five', 'six',
+  'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+]);
+
+const MAX_COUNT_IN_BEATS = 32;
+
+/**
+ * Numerator (beats per bar) of a time signature such as '6/8' → 6.
+ * Falls back to 4 for unparseable input so a count-in can still be built.
+ */
+export function getBeatsPerBarForSig(timeSignature) {
+  const numerator = Number.parseInt(String(timeSignature ?? '').split('/')[0], 10);
+  if (!Number.isFinite(numerator) || numerator < 1) return 4;
+  return Math.min(MAX_COUNT_IN_BEATS, numerator);
+}
+
+function resolveRowStart(row) {
+  if (Number.isFinite(Number(row && row.start))) return Number(row.start);
+  if (Number.isFinite(Number(row && row.blockStart))) return Number(row.blockStart);
+  const blocks = row && Array.isArray(row.blocks) ? row.blocks : [];
+  let min = Infinity;
+  for (const block of blocks) {
+    const start = Number(block && block.start);
+    if (Number.isFinite(start) && start < min) min = start;
+  }
+  return min;
+}
+
+function isRowAudible(row) {
+  if (!row) return false;
+  if (typeof row.audible === 'boolean') return row.audible;
+  if (typeof row.hasAudibleEvent === 'boolean') return row.hasAudibleEvent;
+  // No explicit flag: a row with blocks is assumed audible (caller-resolved
+  // descriptors from the playback layer always pass an explicit flag).
+  return Array.isArray(row.blocks) ? row.blocks.length > 0 : true;
+}
+
+/**
+ * First audible loop row: smallest block start, ties broken by row order.
+ * Row descriptors: { timeSignature|beatsPerBar, start|blockStart|blocks, audible }.
+ * A row's `bpm`, if present, is ignored for the count-in tempo (COUNT_IN_BPM).
+ */
+export function selectFirstAudibleRow(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  let best = null;
+  let bestStart = Infinity;
+  for (const row of list) {
+    if (!isRowAudible(row)) continue;
+    const start = resolveRowStart(row);
+    if (!Number.isFinite(start)) continue;
+    if (start < bestStart) {
+      best = row;
+      bestStart = start;
+    }
+  }
+  return best;
+}
+
+function makeCountInPlan(beats) {
+  const safeBeats = Math.max(1, Math.min(MAX_COUNT_IN_BEATS, Math.round(Number(beats)) || 4));
+  const effectiveBpm = COUNT_IN_BPM * COUNT_IN_TEMPO_FACTOR;
+  const beatSec = 60 / effectiveBpm;
+  return Object.freeze({
+    bpm: COUNT_IN_BPM,
+    beats: safeBeats,
+    beatSec,
+    totalSec: safeBeats * beatSec,
+    accents: Object.freeze(Array.from({ length: safeBeats }, (_, i) => i === 0)),
+    words: Object.freeze(COUNT_IN_BEAT_WORDS.slice(0, Math.min(safeBeats, COUNT_IN_BEAT_WORDS.length))),
+  });
+}
+
+/**
+ * Pure count-in snapshot taken at Play-from-stopped time (docs/COUNT-IN.md §4.3).
+ * Returns null when disabled (`enabled: false`) or, in loop mode, when no row
+ * is audible. Pattern mode always yields a plan (even for an empty pattern).
+ * Never applies swing/humanize — those parameters are not accepted here.
+ * `patternBpm` / `row.bpm` are kept in the accepted input only for API
+ * compatibility: the tempo always comes from COUNT_IN_BPM; from the target
+ * only the beats (signature numerator) and, in loop mode, the audibility
+ * gate are taken.
+ */
+export function buildCountInPlan({ mode, patternBpm, patternBeatsPerBar, patternTimeSignature, rows, enabled = true } = {}) {
+  void patternBpm;
+  if (enabled === false) return null;
+
+  if (mode === 'loop') {
+    const row = selectFirstAudibleRow(rows);
+    if (!row) return null;
+    const beats = Number.isFinite(Number(row.beatsPerBar))
+      ? Number(row.beatsPerBar)
+      : getBeatsPerBarForSig(row.timeSignature);
+    return makeCountInPlan(beats);
+  }
+
+  const beats = Number.isFinite(Number(patternBeatsPerBar))
+    ? Number(patternBeatsPerBar)
+    : getBeatsPerBarForSig(patternTimeSignature);
+  return makeCountInPlan(beats);
+}
+
 export function getStepDurationSec(bpm) {
   return (60 / bpm) / 4;
 }

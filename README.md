@@ -19,12 +19,14 @@ Open <http://127.0.0.1:8765/index.html>. That is all — the app is plain static
 ## The short version
 
 - **24 factory patterns**, 23 synth tracks, BPM 40–240 and fixed signatures from 2/4 to 12/4.
+- **Count-in** (optional, in **More**) plays one bar of clicks before Play from a stopped state. It uses a fixed 100 BPM × 0.85 tempo (independent of pattern/loop BPM) and never runs on preview or export.
 - **Import a ZIP** and every audio file becomes its own track, with volume, mute/solo and its own pattern row.
 - **Loop Arrangement** paints patterns on a 32-beat timeline (up to 512 beats), each row with its own BPM.
 - **Export** the active pattern or the loop as WAV, MP3 or M4A. MP3 and M4A are accepted by WhatsApp Web.
 - **Save/Open** a workspace JSON. Chrome, Edge and Electron keep writing to the same file; Firefox and Safari download it and you re-open it to continue.
 - **Undo** covers sample removal and the active factory-pattern restore (`↺` in the Patterns panel).
 - Collapse/resize tweaks are visual only; track order and mix are saved.
+- **Mobile UX**: pattern-group actions use a `⋯` menu on small screens; the loop arrangement uses compact rows with a sticky index and a resizable/auto-fit pattern label.
 
 Want the details? See the [user guide](docs/USER_GUIDE.md).
 
@@ -53,7 +55,7 @@ The live GitHub Pages site follows **published releases**, not every push to `ma
 
 ## Workspaces and samples
 
-There is no `localStorage` autosave. Every launch shows a small **Start** dialog:
+There is no `localStorage` workspace autosave (the optional Count-in toggle is stored locally in its own key, outside workspaces). Every launch shows a small **Start** dialog:
 
 - **New Project** — keeps the 24 factory patterns. The toolbar **New** then offers **Blank Grid** or **Default Kit**.
 - **Open Workspace…** — picks a `.json` file.
@@ -83,6 +85,7 @@ Full module map: [Architecture](docs/ARCHITECTURE.md).
 | Guide | What it covers |
 | --- | --- |
 | [User guide](docs/USER_GUIDE.md) | Patterns, grid, loop, shortcuts, limitations |
+| [Count-in](docs/COUNT-IN.md) | Count-in toggle, timing, overlay, and implementation reference |
 | [Workspaces](docs/WORKSPACE.md) | Save/Open, autosave, browser vs Electron |
 | [Drumkits and samples](docs/DRUMKITS.md) | ZIP import, assignment, track model |
 | [Export formats](docs/EXPORT_FORMATS.md) | WAV / MP3 / M4A, WhatsApp, file names |

@@ -232,11 +232,21 @@
       </div>
     </div>
 
-
+    <div class="toolbar-section toolbar-section--secondary toolbar-section--countin">
+      <button type="button" class="tb-btn countin-toggle" id="btnCountInToggle" data-countin-toggle aria-pressed="false" title="Play one bar of clicks before the pattern starts">
+        <span class="perf-dot" aria-hidden="true"></span>
+        <span>Count-in</span>
+      </button>
+    </div>
 
 <div class="toolbar-section toolbar-section--secondary toolbar-section--performance toolbar-section--live" id="liveSection" data-more-panel="live">
       <button type="button" class="toolbar-more-label toolbar-more-tab" data-more-target="live" aria-pressed="false"><span class="toolbar-more-tab-label--desktop">Live</span><span class="toolbar-more-tab-label--mobile">Performance</span></button>
       <div class="toolbar-more-live-content" data-more-content="live">
+      <button type="button" class="countin-toggle-row" id="btnCountInToggleMobile" data-countin-toggle data-more-content="live" aria-pressed="false" title="Play one bar of clicks before the pattern starts">
+        <span class="perf-dot" aria-hidden="true"></span>
+        <span class="countin-toggle-label">Count-in</span>
+        <span class="countin-state">Off</span>
+      </button>
       <button class="tb-btn" id="btnPerformanceMode" title="Live mode (opt-in)" aria-label="Live mode" aria-pressed="false">
         <span class="perf-dot" aria-hidden="true"></span>
         <span>Live</span>
@@ -257,6 +267,7 @@
           <circle cx="5" cy="12" r="1.5" /><circle cx="12" cy="12" r="1.5" /><circle cx="19" cy="12" r="1.5" />
         </svg>
         <span>More</span>
+        <span class="more-countin-dot" id="moreCountInDot" aria-hidden="true" hidden></span>
       </button>
     </div>
 
@@ -354,9 +365,12 @@
         </div>
       </div>
 
-      <div class="matrix-viewport" id="matrixViewport">
-        <div class="matrix-table" id="sequencerMatrix"></div>
+      <div class="matrix-stage" id="matrixStage">
+        <div class="matrix-viewport" id="matrixViewport">
+          <div class="matrix-table" id="sequencerMatrix"></div>
+        </div>
       </div>
+      <div class="visually-hidden" id="countInStatus" role="status" aria-live="polite"></div>
     </section>
   </main>
 

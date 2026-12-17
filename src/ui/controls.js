@@ -8,6 +8,7 @@ export class Controls {
     onTogglePerformance,
     onTapTempo,
     onCancelCue,
+    onCountInToggle,
     onTempoChange,
     onTimeSignatureChange,
     onSwingChange,
@@ -34,6 +35,9 @@ export class Controls {
     this.onTogglePerformance = onTogglePerformance || (() => {});
     this.onTapTempo = onTapTempo || (() => {});
     this.onCancelCue = onCancelCue || (() => {});
+    this.onCountInToggle = onCountInToggle || (() => false);
+    this.countInEnabledValue = false;
+    this.countInActiveValue = false;
     this.onTempoChange = onTempoChange;
     this.onTimeSignatureChange = onTimeSignatureChange;
     this.onSwingChange = onSwingChange || (() => {});
@@ -89,6 +93,7 @@ export class Controls {
     this.bindKeyboardShortcuts();
     this.bindPerformanceControls();
     this.bindMoreTabs();
+    this.bindCountInToggle();
   }
 
   bindFileMenu() {
@@ -216,6 +221,7 @@ export class Controls {
         this.toolbarMoreButton.classList.toggle('active', expanded);
         if (!expanded) this.closeGroovePopover();
         if (expanded) this.syncMoreTabs();
+        this.refreshCountInDot();
       });
     }
     byId('btnDonation').addEventListener('click', () => this.onOpenDonation());
@@ -425,6 +431,53 @@ export class Controls {
     if (this.cancelCueButton) {
       this.cancelCueButton.hidden = !(isEnabled && cue);
     }
+  }
+
+  /**
+   * Count-in toggle(s): one desktop toggle in the expanded secondary row and
+   * one mobile toggle in the Performance tab (before Live), kept in sync
+   * (docs §3.2). aria-pressed is the source of truth on both. The mobile
+   * toggle keeps an On/Off text span in the DOM (visually hidden in the
+   * compact row); the desktop toggle is Live-style (dot + orange tint when
+   * .is-on, no text span) so setCountInEnabled guards the state lookup.
+   */
+  bindCountInToggle() {
+    this.countInToggles = Array.from(document.querySelectorAll('[data-countin-toggle]'));
+    this.moreCountInDot = byId('moreCountInDot');
+    for (const toggle of this.countInToggles) {
+      toggle.addEventListener('click', () => {
+        const next = toggle.getAttribute('aria-pressed') !== 'true';
+        this.setCountInEnabled(Boolean(this.onCountInToggle(next)));
+      });
+    }
+    this.refreshCountInDot();
+  }
+
+  setCountInEnabled(enabled) {
+    this.countInEnabledValue = Boolean(enabled);
+    for (const toggle of this.countInToggles || []) {
+      toggle.setAttribute('aria-pressed', String(this.countInEnabledValue));
+      toggle.classList.toggle('is-on', this.countInEnabledValue);
+      const state = toggle.querySelector('.countin-state');
+      if (state) state.textContent = this.countInEnabledValue ? 'On' : 'Off';
+    }
+    this.refreshCountInDot();
+  }
+
+  /** Orange dot on More while count-in is on and the panel is closed. */
+  refreshCountInDot() {
+    if (!this.moreCountInDot) return;
+    const expanded = this.toolbarMoreButton
+      && this.toolbarMoreButton.getAttribute('aria-expanded') === 'true';
+    this.moreCountInDot.hidden = !(this.countInEnabledValue && !expanded);
+  }
+
+  /** During a count-in the snapshot is armed: BPM/TS disabled, Stop stays on. */
+  setCountInActive(active) {
+    this.countInActiveValue = Boolean(active);
+    if (this.tempoSlider) this.tempoSlider.disabled = this.countInActiveValue;
+    if (this.tempoNumber) this.tempoNumber.disabled = this.countInActiveValue;
+    if (this.timeSignatureSelect) this.timeSignatureSelect.disabled = this.countInActiveValue;
   }
 
   bindGlobalVolume() {

@@ -5,6 +5,7 @@ import { AudioEngine } from '../audio/audio-engine.js';
 import { ExportController } from './export-controller.js';
 import { ViewController } from './view-controller.js';
 import { PlaybackController } from './playback-controller.js';
+import { loadCountInEnabled, saveCountInEnabled } from './count-in-settings.js';
 import { AiPatternService } from './ai-pattern-service.js';
 import { createAiAssistantController } from './ai-assistant-controller.js';
 import { AiAssistantPanel } from '../ui/ai-assistant-panel.js';
@@ -27,7 +28,7 @@ import { ConfirmDialog, ItemEditorDialog, GeneratePatternDialog } from '../ui/mo
 import { generatePatternGrid, getGeneratorStyleLabel, getKnownInstrumentTrackKeys, selectPrimaryTracks } from '../sequencer/pattern-generator.js';
 import { applyGeneratedPatternCreate, undoGeneratedPatternCreate } from './undoable-actions.js';
 import { PatternsPanel } from '../ui/patterns-panel.js';
-import { installResizeHandles, installTrackNameResize } from '../ui/resize-handles.js';
+import { installResizeHandles, installTrackNameResize, installLoopLabelResize } from '../ui/resize-handles.js';
 import { StartupDialog } from '../ui/startup-dialog.js';
 import { Toast } from '../ui/toast.js';
 import { TracksPanel } from '../ui/tracks-panel.js';
@@ -88,10 +89,15 @@ export class DrumMachineApp {
       },
     });
 
+    // Count-in toggle is app-global localStorage state (default OFF),
+    // deliberately outside the workspace model (docs/COUNT-IN.md §2.3).
+    this.countInEnabled = loadCountInEnabled();
+
     this.playback = new PlaybackController({
       sequencer: this.sequencer,
       state: this.state,
       toast: this.toast,
+      isCountInEnabled: () => this.countInEnabled,
     });
 
     this.performance = new PerformanceController({
@@ -163,6 +169,7 @@ export class DrumMachineApp {
       onToggleCollapse: () => this.toggleLoopPanel(),
       onToggleMaximize: () => this.toggleLoopMaximize(),
       onPreviewPattern: (pattern, shouldPlay) => this.setPatternPreview(pattern, shouldPlay),
+      onTimelineRendered: () => this.loopLabelResize?.refit(),
     });
 
     this.tracksPanel = new TracksPanel({
@@ -208,6 +215,7 @@ export class DrumMachineApp {
       onTogglePerformance: (enabled) => this.handlePerformanceToggle(enabled),
       onTapTempo: () => this.handleTapTempo(),
       onCancelCue: () => this.handleCancelCue(),
+      onCountInToggle: enabled => this.setCountInEnabled(enabled),
       onTempoChange: value => this.changeTempo(value),
       onTimeSignatureChange: value => this.changeTimeSignature(value),
       onSwingChange: value => this.changeSwing(value),
@@ -230,7 +238,8 @@ export class DrumMachineApp {
       onResetWorkspace: () => this.resetWorkspace(),
     });
     this.view.bind({ controls: this.controls, loopPanel: this.loopPanel });
-    this.playback.bind({ controls: this.controls });
+    this.playback.bind({ controls: this.controls, grid: this.grid });
+    this.controls.setCountInEnabled(this.countInEnabled);
     this.performance.bind({
       onStateChanged: () => this.refreshPerformanceUI(),
       onPatternSelected: (patternId) => this.selectPatternImmediate(patternId),
@@ -253,6 +262,7 @@ export class DrumMachineApp {
     this.audioEngine.installFirstGestureUnlock();
     installResizeHandles();
     installTrackNameResize();
+    this.loopLabelResize = installLoopLabelResize();
     window.addEventListener('resize', () => this.onViewportResize());
     byId('sidebarBackdrop')?.addEventListener('click', () => {
       if (this.view.sidebarCompact) this.setSidebarCollapsed(true);
@@ -490,6 +500,15 @@ export class DrumMachineApp {
     // applyTapTempoBpm already persisted + notified; refresh UI.
     this.refreshWorkspaceUI();
     this.toast.show(`Tempo: ${bpm} BPM`);
+  }
+
+  setCountInEnabled(enabled) {
+    this.countInEnabled = saveCountInEnabled(Boolean(enabled));
+    if (this.controls) this.controls.setCountInEnabled(this.countInEnabled);
+    this.toast.show(this.countInEnabled
+      ? 'Count-in on: one bar of clicks before playback'
+      : 'Count-in off');
+    return this.countInEnabled;
   }
 
   handleCancelCue() {

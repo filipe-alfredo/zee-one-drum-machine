@@ -8,7 +8,7 @@ The app opens on a small **Start** dialog. Pick **New Project** to keep the fact
 
 ## Patterns and the Drum Grid
 
-- There are **24 factory patterns** in two groups, plus groups and patterns you create yourself.
+- There are **24 factory patterns** in two groups, plus groups and patterns you create yourself. On small screens (≤ 640px), group actions (add/rename/hide/delete) collapse into a single `⋯` button that opens a floating menu (closes on outside tap, Esc, scroll/resize, or after an action).
 - **BPM** runs from 40 to 240, with a slider and a number field. The time signature is chosen from fixed presets: 2/4 (8 steps), 3/4 (12), 4/4 (16), 5/4 (20), 6/4 (24), 8/4 (32) and 12/4 (48). Every preset uses four 16th-note steps per beat. An invalid value shows a short message listing the presets.
 - **Play / Stop** uses lookahead scheduling and a playhead that follows the audio time.
 - The `↺` button beside **+ Pattern** restores the **active factory pattern** — its steps, BPM and signature. It is disabled for custom patterns, asks for confirmation, leaves imported samples, visible rows, row order and other patterns untouched, and offers **Undo** in the toast.
@@ -16,6 +16,14 @@ The app opens on a small **Start** dialog. Pick **New Project** to keep the fact
 - Each Drum Grid row has mute, solo, a preview button and a **Vol** slider (0–100 %). **Master Volume** sits in the top toolbar. Both are saved and applied to playback, audition and every export format.
 - **Hide Tracks** hides rows without deleting them. If you select a pattern with notes on hidden rows, a dialog offers **Restore Tracks** or **Keep As Is**. Hidden rows stay silent in playback and export either way.
 - Active pads use a crisp orange border drawn inside the cell, so the grid never shifts width. Toolbar buttons stay neutral until hover, focus, press or the active playing state; **Save** is the single softly filled primary action.
+
+## Count-in
+
+- **Count-in** is a global toggle (default OFF, remembered in browser `localStorage` outside the workspace). Desktop: open **More** and use the compact **Count-in** button in the secondary row (after **Groove**, before **Live**). Mobile: open **More > Performance** and use **Count-in** before **Live** in the `Count-in | Live | Tap | Cue` row.
+- When enabled, pressing **Play** from a stopped state plays one bar of clicks before the pattern/loop starts. It does **not** run on pattern preview or on export (WAV/MP3/M4A/MIDI).
+- The count-in uses its own fixed tempo (100 BPM with a 0.85 factor, effective 85 BPM), independent of the pattern/loop BPM. Only the beat count comes from the target: the active pattern time signature, or the first audible loop row in Loop mode. A 4/4 count gives 4 clicks.
+- A full-screen centered overlay (dimmed backdrop + blur) shows the current beat number/word/dots and disappears when the count-in finishes or when you press **Stop**. Stop cancels the pending start.
+- Implementation/spec reference: [COUNT-IN.md](COUNT-IN.md).
 
 ## Tracks and samples
 
@@ -33,9 +41,11 @@ The bottom panel is a vertical list of pattern rows against a horizontal timelin
 - **+ Pattern** opens a modal with every workspace pattern, multiple selection and a ▶/⏸ preview per pattern. Added rows are silent until you paint cells.
 - One **☐** cell is one quarter beat. Painting a 2/4 pattern fills 2 cells, 4/4 fills 4 and 12/4 fills 12; the painted block appears as one continuous orange strip. Clicking the strip removes the whole block.
 - Rows may overlap in the same column. Each row has its own BPM — there is no global loop BPM. **✕** removes a row.
+- The pattern-name column auto-fits to the longest visible name by default and can be resized manually (drag the handle; on touch, hold then drag; tap to fit; double-click to fit; keyboard arrows/Home). Manual width is kept until reset.
 - **Clear Loop** asks whether to clear only the cells or both cells and rows.
 - The timeline starts at 32 beats and grows in pages of 8, up to 512. There are caps of 64 rows and 512 blocks.
 - **Loop Mode** repeats the painted cycle while the selected pattern stays editable. The toggle is graphite with a gray dot when off and a quiet red tint when on.
+- On mobile (≤ 640px), only the row index stays sticky while the pattern details scroll; loop rows use a compact uniform height (44px) with smaller cells.
 - Older `sequence[]` and `lanes[].blocks[]` workspaces are migrated to painted rows when opened. See [SEQUENCER.md](SEQUENCER.md).
 
 ## Export

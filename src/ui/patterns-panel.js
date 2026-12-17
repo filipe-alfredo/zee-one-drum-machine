@@ -3,6 +3,7 @@ import {
   applyFactoryPatternRestore,
   undoFactoryPatternRestore,
 } from '../app/undoable-actions.js';
+import { GroupMenuController } from './group-menu.js';
 
 export class PatternsPanel {
   constructor({
@@ -67,6 +68,12 @@ export class PatternsPanel {
         if (this.performance) this.performance.stepSetlist(1);
       });
     }
+
+    this.groupMenu = new GroupMenuController({ container: this.container });
+  }
+
+  destroy() {
+    if (this.groupMenu) this.groupMenu.destroy();
   }
 
   render() {
@@ -108,37 +115,78 @@ export class PatternsPanel {
       );
 
       const actions = createElement('div', { className: 'group-actions' });
-      actions.append(
-        createElement('button', {
-          className: 'icon-micro-btn',
-          text: '+',
+      const moreBtn = createElement('button', {
+        className: 'group-more-btn',
+        text: '⋯',
+        attributes: {
+          type: 'button',
+          'aria-label': `Actions for ${group.name}`,
+          'aria-haspopup': 'menu',
+          'aria-expanded': 'false',
+        },
+      });
+      const menu = createElement('div', {
+        className: 'group-actions-menu',
+        attributes: {
+          role: 'menu',
+          'aria-label': 'Group actions',
+        },
+      });
+
+      const makeMenuItem = ({ action, icon, label, danger = false, title }) => {
+        const btn = createElement('button', {
+          className: 'group-menu-item' + (danger ? ' danger' : ''),
+          attributes: { type: 'button', role: 'menuitem' },
+          dataset: { gact: action },
+          title: title || label,
+        });
+        btn.append(
+          createElement('span', { className: 'group-menu-icon', text: icon }),
+          createElement('span', { className: 'group-menu-label', text: label }),
+        );
+        return btn;
+      };
+
+      menu.append(
+        makeMenuItem({
+          action: 'add',
+          icon: '+',
+          label: 'Add pattern',
           title: `Add pattern to ${group.name}`,
-          dataset: { gact: 'add' },
         }),
-        createElement('button', {
-          className: 'icon-micro-btn',
-          text: '✎',
-          title: 'Rename group',
-          dataset: { gact: 'rename' },
+        makeMenuItem({
+          action: 'rename',
+          icon: '✎',
+          label: 'Rename group',
         }),
-        createElement('button', {
-          className: 'icon-micro-btn',
-          text: group.hidden ? '◉' : '👁',
+        makeMenuItem({
+          action: 'hide',
+          icon: group.hidden ? '◉' : '👁',
+          label: group.hidden ? 'Show group' : 'Hide group',
           title: group.hidden ? 'Unhide group' : 'Hide group from view',
-          dataset: { gact: 'hide' },
         }),
       );
       if (!group.isFactory) {
-        actions.append(createElement('button', {
-          className: 'icon-micro-btn danger',
-          text: '✕',
-          title: 'Delete group',
-          dataset: { gact: 'delete' },
+        menu.append(makeMenuItem({
+          action: 'delete',
+          icon: '✕',
+          label: 'Delete group',
+          danger: true,
         }));
       }
 
+      actions.append(moreBtn, menu);
+
       header.append(headerLeft, actions);
       header.addEventListener('click', event => {
+        if (event.target.closest('.group-more-btn') || event.target.closest('.group-actions-menu')) {
+          const actionButton = event.target.closest('[data-gact]');
+          if (actionButton) {
+            event.stopPropagation();
+            this.handleGroupAction(group, actionButton.dataset.gact);
+          }
+          return;
+        }
         const actionButton = event.target.closest('[data-gact]');
         if (actionButton) {
           event.stopPropagation();
@@ -225,6 +273,7 @@ export class PatternsPanel {
   }
 
   handleGroupAction(group, action) {
+    if (this.groupMenu) this.groupMenu.close();
     if (action === 'add') {
       this.createPatternInGroup(group.id);
       return;

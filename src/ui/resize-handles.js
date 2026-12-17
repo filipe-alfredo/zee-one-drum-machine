@@ -301,3 +301,227 @@ export function installTrackNameResize() {
     document.body.classList.remove('resizing-track-name');
   };
 }
+
+/**
+ * Resizes the pattern-name column in the Loop Arrangement. Handles live inside
+ * rows that are rebuilt on every render, so events are delegated from the loop
+ * grid viewport. Default mode is auto-fit (widest visible row name, clamped);
+ * a manual drag switches to manual mode until fit/reset. Visual only (CSS var).
+ */
+export function installLoopLabelResize({ gridEl = byId('loopGrid') } = {}) {
+  if (!gridEl) return { refit: () => {}, cleanup: () => {} };
+
+  const isMobile = () => window.innerWidth <= 640;
+  const minWidth = () => (isMobile() ? 120 : 180);
+  const defaultWidth = () => (isMobile() ? 120 : 236);
+  const maxWidth = () => {
+    const vw = window.innerWidth;
+    // Mobile details column scrolls (index is a separate 28px sticky column), so
+    // reserve index + a small visible-steps floor when clamping the details width.
+    if (isMobile()) return Math.min(220, Math.floor(vw - 32 - 28 - 96));
+    return Math.max(minWidth(), Math.min(420, vw - 420));
+  };
+
+  let mode = 'auto'; // 'auto' | 'manual'
+  let current = null;
+  let active = null;
+
+  const syncAria = () => {
+    const value = String(Math.round(current ?? defaultWidth()));
+    for (const handle of gridEl.querySelectorAll('.loop-label-resizer')) {
+      handle.setAttribute('aria-valuenow', value);
+      handle.setAttribute('aria-valuemin', String(minWidth()));
+      handle.setAttribute('aria-valuemax', String(maxWidth()));
+    }
+  };
+
+  const applyWidth = (value, { manual = false } = {}) => {
+    if (manual) mode = 'manual';
+    current = clamp(value, minWidth(), maxWidth());
+    document.body.style.setProperty('--loop-label-width', `${Math.round(current)}px`);
+    syncAria();
+  };
+
+  const measureNeeded = () => {
+    const names = [...gridEl.querySelectorAll('.loop-row-name')];
+    if (names.length === 0) return defaultWidth();
+    let needed = minWidth();
+    for (const name of names) {
+      const label = name.closest('.loop-row-label');
+      if (!label) continue;
+      // Overhead = fixed chrome (index, gaps, padding, signature/bpm/remove, handle).
+      // scrollWidth gives the full name width even when ellipsized.
+      const overhead = label.getBoundingClientRect().width - name.getBoundingClientRect().width;
+      needed = Math.max(needed, Math.ceil(overhead + name.scrollWidth + 8));
+    }
+    return clamp(needed, minWidth(), maxWidth());
+  };
+
+  const refit = () => {
+    if (mode === 'auto') {
+      current = measureNeeded();
+    } else {
+      current = clamp(current ?? defaultWidth(), minWidth(), maxWidth());
+    }
+    document.body.style.setProperty('--loop-label-width', `${Math.round(current)}px`);
+    syncAria();
+  };
+
+  const fitAuto = () => {
+    mode = 'auto';
+    refit();
+  };
+
+  const handleFrom = event => event.target.closest?.('.loop-label-resizer');
+
+  const clearTouchHold = state => {
+    if (state?.holdTimer) {
+      clearTimeout(state.holdTimer);
+      state.holdTimer = null;
+    }
+  };
+
+  const beginResize = state => {
+    clearTouchHold(state);
+    state.resizing = true;
+    state.size = current ?? defaultWidth();
+    document.body.classList.add('resizing-loop-label');
+  };
+
+  const onPointerDown = event => {
+    const handle = handleFrom(event);
+    if (!handle || event.button !== 0) return;
+    if (event.pointerType === 'touch') {
+      // Touch: quick tap = fit/auto, hold then drag = resize, quick drag = scroll.
+      // touch-action:none only during the gesture so normal scroll still works.
+      handle.style.touchAction = 'none';
+      try { handle.setPointerCapture(event.pointerId); } catch {}
+      active = {
+        pointerId: event.pointerId,
+        start: event.clientX,
+        lastX: event.clientX,
+        size: current ?? defaultWidth(),
+        handle,
+        moved: false,
+        scrollIntent: false,
+        touch: true,
+        resizing: false,
+        holdTimer: null,
+        viewport: gridEl,
+      };
+      active.holdTimer = setTimeout(() => {
+        if (!active || active.pointerId !== event.pointerId || active.scrollIntent) return;
+        beginResize(active);
+      }, 280);
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    active = {
+      pointerId: event.pointerId,
+      start: event.clientX,
+      size: current ?? defaultWidth(),
+      handle,
+      moved: false,
+      touch: false,
+      resizing: true,
+    };
+    try { handle.setPointerCapture(event.pointerId); } catch {}
+    document.body.classList.add('resizing-loop-label');
+  };
+
+  const onPointerMove = event => {
+    if (!active || event.pointerId !== active.pointerId) return;
+    const delta = event.clientX - active.start;
+    if (Math.abs(delta) > 8) active.moved = true;
+    if (Math.abs(delta) > 18) active.scrollIntent = true;
+    if (active.touch && !active.resizing) {
+      if (active.scrollIntent) {
+        clearTouchHold(active);
+        // Manual horizontal scroll so the gesture isn't lost to the hold.
+        const dx = event.clientX - active.lastX;
+        active.viewport.scrollLeft -= dx;
+        active.lastX = event.clientX;
+      }
+      return;
+    }
+    if (active.touch) event.preventDefault();
+    applyWidth(active.size + delta, { manual: true });
+  };
+
+  const onPointerEnd = event => {
+    if (!active || event.pointerId !== active.pointerId) return;
+    const { handle, moved, touch, resizing } = active;
+    clearTouchHold(active);
+    active = null;
+    if (touch) handle.style.touchAction = '';
+    if (resizing || !touch) {
+      document.body.classList.remove('resizing-loop-label');
+    }
+    try { if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId); } catch {}
+    if (event.type === 'pointerup' && !moved) fitAuto();
+  };
+
+  const onDoubleClick = event => {
+    if (!handleFrom(event)) return;
+    event.preventDefault();
+    fitAuto();
+  };
+
+  const onKeyDown = event => {
+    if (!handleFrom(event) || !['ArrowLeft', 'ArrowRight', 'Home', 'Enter'].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (event.key === 'Home' || event.key === 'Enter') {
+      fitAuto();
+      return;
+    }
+    const step = event.shiftKey ? 40 : 10;
+    applyWidth((current ?? defaultWidth()) + (event.key === 'ArrowRight' ? step : -step), { manual: true });
+  };
+
+  const onDragStart = event => {
+    if (!handleFrom(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
+  const onClick = event => {
+    if (handleFrom(event)) event.stopPropagation();
+  };
+
+  const onWindowResize = () => {
+    // Re-clamp/re-measure on viewport changes (mobile/desktop/orientation).
+    // Auto mode re-measures; manual mode is only re-clamped.
+    refit();
+  };
+
+  gridEl.addEventListener('pointerdown', onPointerDown);
+  gridEl.addEventListener('pointermove', onPointerMove);
+  gridEl.addEventListener('pointerup', onPointerEnd);
+  gridEl.addEventListener('pointercancel', onPointerEnd);
+  gridEl.addEventListener('dblclick', onDoubleClick);
+  gridEl.addEventListener('keydown', onKeyDown);
+  gridEl.addEventListener('dragstart', onDragStart);
+  gridEl.addEventListener('click', onClick, true);
+  window.addEventListener('resize', onWindowResize);
+
+  // Initial fit (defaults to auto).
+  refit();
+
+  return {
+    refit,
+    cleanup() {
+      gridEl.removeEventListener('pointerdown', onPointerDown);
+      gridEl.removeEventListener('pointermove', onPointerMove);
+      gridEl.removeEventListener('pointerup', onPointerEnd);
+      gridEl.removeEventListener('pointercancel', onPointerEnd);
+      gridEl.removeEventListener('dblclick', onDoubleClick);
+      gridEl.removeEventListener('keydown', onKeyDown);
+      gridEl.removeEventListener('dragstart', onDragStart);
+      gridEl.removeEventListener('click', onClick, true);
+      window.removeEventListener('resize', onWindowResize);
+      document.body.classList.remove('resizing-loop-label');
+    },
+  };
+}
